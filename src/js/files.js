@@ -8,8 +8,8 @@ const FILE_MAX = 40 * 1024 * 1024;
 const FILE_EXT = (n = '') => (String(n).match(/\.([A-Za-z0-9]{1,6})$/) || [, ''])[1].toLowerCase();
 // kind -> [label, badge colour]
 const FILE_KINDS = {
-  pdf: ['PDF', '#e5484d'], image: ['Image', '#12a9c7'], audio: ['Audio', '#8e5cf7'], video: ['Video', '#8e5cf7'], doc: ['Document', '#4772fa'],
-  sheet: ['Spreadsheet', '#34b36b'], slides: ['Slides', '#f4a62a'], text: ['Text', '#7c828d'], archive: ['Archive', '#b16286'], other: ['File', '#7c828d'],
+  pdf: ['PDF', '#e5484d'], image: ['图片', '#12a9c7'], audio: ['音频', '#8e5cf7'], video: ['视频', '#8e5cf7'], doc: ['文档', '#4772fa'],
+  sheet: ['电子表格', '#34b36b'], slides: ['演示文稿', '#f4a62a'], text: ['文本', '#7c828d'], archive: ['压缩包', '#b16286'], other: ['文件', '#7c828d'],
 };
 function fileKind(f) {
   const t = String(f.type || '').toLowerCase(), e = FILE_EXT(f.name);
@@ -40,7 +40,7 @@ async function filePut(file) {
   const id = uid(), rec = await fileRecord(file, { name: file.name, type: file.type || '', size: file.size }, Date.now());
   await idb('readwrite', s => s.put(rec, 'file:' + id));
   const back = await fileGet(id); // never keep a record whose bytes did not make it into storage
-  if (!back || back.size !== file.size) { try { await idb('readwrite', s => s.delete('file:' + id)); } catch (e) { /* nothing to clean */ } throw new Error('the file was not saved completely'); }
+  if (!back || back.size !== file.size) { try { await idb('readwrite', s => s.delete('file:' + id)); } catch (e) { /* nothing to clean */ } throw new Error('文件未完整保存'); }
   return { id, name: file.name || 'file', type: file.type || '', size: file.size, added: Date.now() };
 }
 // a stored record -> a Blob (null when it is gone, or sealed with a key this device does not hold)
@@ -113,13 +113,13 @@ function nameFromPath(p) {
 }
 function fileReadError(kind, name, detail) {
   const e = new Error(({
-    permission: `OpenTick is not allowed to read “${name}”. Choose it again from the file picker (for example from Downloads or Documents). If this keeps happening, copy the file to your device's internal storage first.`,
-    missing: `“${name}” could not be found. It may have been moved or deleted — pick it again.`,
-    provider: `“${name}” could not be opened from its storage provider. If it is in a cloud drive, open the drive app and make it available offline, then try again.`,
-    empty: `“${name}” is empty (0 bytes), so nothing was attached.`,
-    big: `“${name}” is larger than ${FILE_MAX / 1048576} MB, so it was not attached.`,
-    read: `“${name}” could not be read${detail ? ' (' + detail + ')' : ''}. Try picking it again.`,
-  })[kind] || `“${name}” could not be read.`);
+    permission: `OpenTick 无权读取“${name}”。请从文件选择器中重新选择（例如从“下载”或“文档”中选择）。如果问题持续出现，请先将文件复制到设备的内部存储空间。`,
+    missing: `“${name}”未找到。它可能已被移动或删除——请重新选择。`,
+    provider: `“${name}”无法从其存储提供方打开。如果它位于云盘中，请打开云盘应用并将其设为可离线使用，然后重试。`,
+    empty: `“${name}”为空文件（0 字节），因此未添加任何附件。`,
+    big: `“${name}”大于 ${FILE_MAX / 1048576} MB，因此未添加为附件。`,
+    read: `“${name}”无法读取${detail ? ' (' + detail + ')' : ''}。请尝试重新选择。`,
+  })[kind] || `“${name}”无法读取.`);
   e.kind = kind; e.file = name; return e;
 }
 // what a thrown value from the dialog / fs plugin means for the person
@@ -135,10 +135,10 @@ const toBytes = r => { const t = Object.prototype.toString.call(r); return t ===
 let PICK_BUSY = false, PICK_N = 0;
 // read one path / content URI picked in the native dialog into a File, with a real name and type
 async function readPicked(T, p) {
-  let name = nameFromPath(p), label = name || 'the selected file';
+  let name = nameFromPath(p), label = name || '所选文件';
   try { if (T.fs.stat) { const st = await T.fs.stat(p); if (st && st.size > FILE_MAX) throw fileReadError('big', label); } } catch (e) { if (e && e.kind) throw e; /* a content:// URI may not support stat */ }
   let bytes; try { bytes = toBytes(await T.fs.readFile(p)); } catch (e) { throw classifyReadError(e, label); }
-  if (!bytes) throw fileReadError('read', label, 'unexpected data');
+  if (!bytes) throw fileReadError('read', label, '数据异常');
   if (!bytes.length) throw fileReadError('empty', label);
   if (bytes.length > FILE_MAX) throw fileReadError('big', label);
   let type = mimeFromName(name); const sn = sniffFile(bytes);
@@ -146,17 +146,17 @@ async function readPicked(T, p) {
   else if (!type && sn) type = sn[1];
   return new File([bytes], name, { type });
 }
-const pickMsg = (n, fails) => `${fails.length === 1 ? fails[0].message : `${fails.length} of ${n} files could not be attached. ${fails[0].message}`}`;
+const pickMsg = (n, fails) => `${fails.length === 1 ? fails[0].message : `${fails.length} / ${n} 个文件无法添加为附件。${fails[0].message}`}`;
 async function pickFiles(accept = '', multiple = true) {
   const T = TAURI();
   if (T && T.dialog && T.fs) {
     if (PICK_BUSY) return []; // a second tap while the picker is open must not open another one (the native dialog always settles, so the flag cannot stick)
     PICK_BUSY = true;
     try {
-      let r; try { r = await T.dialog.open({ multiple }); } catch (e) { toast('The file picker could not be opened: ' + String((e && e.message) || e).slice(0, 120), { label: 'OK', fn() {} }); return []; }
+      let r; try { r = await T.dialog.open({ multiple }); } catch (e) { toast('无法打开文件选择器：' + String((e && e.message) || e).slice(0, 120), { label: 'OK', fn() {} }); return []; }
       const paths = [...new Set([].concat(r || []).map(pathOf).filter(Boolean))]; // the same file picked twice counts once
       const out = [], fails = [];
-      for (const p of paths) { try { out.push(await readPicked(T, p)); } catch (e) { fails.push(classifyReadError(e, nameFromPath(p) || 'the selected file')); } }
+      for (const p of paths) { try { out.push(await readPicked(T, p)); } catch (e) { fails.push(classifyReadError(e, nameFromPath(p) || '所选文件')); } }
       if (fails.length) toast(pickMsg(paths.length, fails), { label: 'OK', fn() {} });
       return out;
     } finally { PICK_BUSY = false; }
@@ -186,13 +186,13 @@ async function filesAdd(k, id, list) {
   const added = [], skipped = [];
   for (const f of list) {
     if (!f || !f.name) continue;
-    if (!f.size) { skipped.push(`“${f.name}” is empty`); continue; }
-    if (f.size > FILE_MAX) { skipped.push(`“${f.name}” is larger than ${FILE_MAX / 1048576} MB`); continue; }
-    if (await fileDuplicate(o, f)) { skipped.push(`“${f.name}” is already attached`); continue; }
-    try { const rec = await filePut(f); (o.files = filesOf(o)).push(rec); added.push(rec); } catch (e) { skipped.push('“' + f.name + '” could not be stored: ' + (e.message || 'storage error')); }
+    if (!f.size) { skipped.push(`“${f.name}”为空文件`); continue; }
+    if (f.size > FILE_MAX) { skipped.push(`“${f.name}”大于 ${FILE_MAX / 1048576} MB`); continue; }
+    if (await fileDuplicate(o, f)) { skipped.push(`“${f.name}”已添加为附件`); continue; }
+    try { const rec = await filePut(f); (o.files = filesOf(o)).push(rec); added.push(rec); } catch (e) { skipped.push('“' + f.name + '”无法存储：' + (e.message || '存储错误')); }
   }
-  if (added.length) { if (k === 'note') o.updated = Date.now(); save(); sfx('add'); toast(added.length === 1 ? `Attached “${added[0].name}”` : `Attached ${added.length} files`); filesRefresh(k, id); }
-  if (skipped.length) toast((added.length ? 'Not attached: ' : '') + skipped.join('; '), { label: 'OK', fn() {} });
+  if (added.length) { if (k === 'note') o.updated = Date.now(); save(); sfx('add'); toast(added.length === 1 ? `已添加附件“${added[0].name}”` : `已添加 ${added.length} 个文件`); filesRefresh(k, id); }
+  if (skipped.length) toast((added.length ? '未添加：' : '') + skipped.join('; '), { label: 'OK', fn() {} });
   return added;
 }
 // the kind of an attachment by id (searched across everything that can hold files), '' when unknown
@@ -202,9 +202,9 @@ const fileMd = f => `${['image', 'audio', 'video'].includes(fileKind(f)) ? '!' :
 /* ---------- the attachments block ---------- */
 function filesHtml(k, id) {
   const o = fileOwner(k, id), fs = filesOf(o), mdOk = k === 'task' || k === 'note', at = `data-k="${k}" data-o="${esc(id)}"`;
-  return `<div class="fsec" ${at}><div class="fh"><b>${ic('paperclip', 14)} Attachments</b>${fs.length ? `<span class="fcnt">${fs.length}</span>` : ''}<button type="button" class="btn sm" data-fa="add" ${at}>${ic('plus', 13)} Add file</button></div>`
-    + fs.map(f => `<div class="frow" data-fa="open" ${at} data-id="${f.id}" data-file="${f.id}" tabindex="0" role="button" aria-label="Open ${esc(f.name)}">${fileKind(f) === 'image' ? `<img class="fth" data-file="${f.id}" alt="">` : fileBadge(f)}<div class="fn"><b>${esc(f.name)}</b><small>${esc(FILE_KINDS[fileKind(f)][0])} · ${fileSize(f.size)}<em class="fmiss"> · not on this device</em></small></div>${mdOk ? `<button type="button" class="ib sm" data-fa="ins" ${at} data-id="${f.id}" title="Insert a link in the text" aria-label="Insert a link in the text">${ic('link', 15)}</button>` : ''}<button type="button" class="ib sm" data-fa="dl" ${at} data-id="${f.id}" title="Save a copy" aria-label="Save a copy">${ic('download', 15)}</button><button type="button" class="ib sm" data-fa="rm" ${at} data-id="${f.id}" title="Remove" aria-label="Remove">${ic('x', 15)}</button></div>`).join('')
-    + `<div class="fdrop hint">${fs.length ? '' : 'PDFs, images, documents, spreadsheets, audio, video… '}Drop files here${mdOk ? ', paste an image into the text' : ''}, or use Add file. Files stay on this device.</div></div>`;
+  return `<div class="fsec" ${at}><div class="fh"><b>${ic('paperclip', 14)} 附件</b>${fs.length ? `<span class="fcnt">${fs.length}</span>` : ''}<button type="button" class="btn sm" data-fa="add" ${at}>${ic('plus', 13)} 添加文件</button></div>`
+    + fs.map(f => `<div class="frow" data-fa="open" ${at} data-id="${f.id}" data-file="${f.id}" tabindex="0" role="button" aria-label="打开 ${esc(f.name)}">${fileKind(f) === 'image' ? `<img class="fth" data-file="${f.id}" alt="">` : fileBadge(f)}<div class="fn"><b>${esc(f.name)}</b><small>${esc(FILE_KINDS[fileKind(f)][0])} · ${fileSize(f.size)}<em class="fmiss"> · 不在此设备上</em></small></div>${mdOk ? `<button type="button" class="ib sm" data-fa="ins" ${at} data-id="${f.id}" title="在文本中插入链接" aria-label="在文本中插入链接">${ic('link', 15)}</button>` : ''}<button type="button" class="ib sm" data-fa="dl" ${at} data-id="${f.id}" title="保存副本" aria-label="保存副本">${ic('download', 15)}</button><button type="button" class="ib sm" data-fa="rm" ${at} data-id="${f.id}" title="移除" aria-label="移除">${ic('x', 15)}</button></div>`).join('')
+    + `<div class="fdrop hint">${fs.length ? '' : 'PDF、图片、文档、电子表格、音频、视频……'}将文件拖放到此处${mdOk ? '，将图片粘贴到文本中' : ''}，或使用“添加文件”。文件保留在此设备上。</div></div>`;
 }
 function filesRefresh(k, id) {
   $$(`.fsec[data-k="${k}"][data-o="${id}"]`).forEach(el => { el.outerHTML = filesHtml(k, id); });
@@ -215,8 +215,8 @@ function filesRefresh(k, id) {
 async function filesHydrate(root) {
   for (const el of $$('[data-file], [data-fe]', root || document)) {
     if (el.dataset.fh) continue; el.dataset.fh = '1'; const id = el.dataset.file || el.dataset.fe;
-    if (el.tagName === 'IMG') { const u = await fileUrl(id); if (u) el.src = u; else { el.alt = el.alt || 'Image not on this device'; el.classList.add('fmissing'); } }
-    else if (el.dataset.fe) { const u = await fileUrl(id), k = fileKindById(id); el.innerHTML = !u ? `<span class="hint">${esc(el.dataset.alt || 'File')} is not on this device. Attach it again to play it here.</span>` : k === 'audio' ? `<audio controls preload="metadata" src="${u}"></audio>` : k === 'video' ? `<video controls preload="metadata" playsinline src="${u}"></video>` : `<iframe src="${u}" title="${esc(el.dataset.alt || 'PDF')}" loading="lazy"></iframe>`; el.classList.toggle('miss', !u); }
+    if (el.tagName === 'IMG') { const u = await fileUrl(id); if (u) el.src = u; else { el.alt = el.alt || '图片不在此设备上'; el.classList.add('fmissing'); } }
+    else if (el.dataset.fe) { const u = await fileUrl(id), k = fileKindById(id); el.innerHTML = !u ? `<span class="hint">${esc(el.dataset.alt || '文件')} 不在此设备上。请重新添加附件以便在此播放。</span>` : k === 'audio' ? `<audio controls preload="metadata" src="${u}"></audio>` : k === 'video' ? `<video controls preload="metadata" playsinline src="${u}"></video>` : `<iframe src="${u}" title="${esc(el.dataset.alt || 'PDF')}" loading="lazy"></iframe>`; el.classList.toggle('miss', !u); }
     else if (el.classList.contains('frow') || el.classList.contains('fl')) { if (!(await fileGet(id))) el.classList.add('miss'); }
   }
 }
@@ -228,26 +228,26 @@ if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' &
 async function fileView(k, o, id) {
   const own = fileOwner(k, o), f = filesOf(own).find(x => x.id === id); if (!f) return;
   const blob = await fileGet(id);
-  if (!blob) { toast('“' + f.name + '” was attached on another device and is not stored here. Attach it again to open it.'); return; }
+  if (!blob) { toast('“' + f.name + '”是在另一台设备上添加的附件，未存储在此处。请重新添加附件以打开它。'); return; }
   if ($('#modal.on')) { // an editor dialog is open: do not replace it (that would lose the edits), open the file beside it instead
     if (TAURI()) { try { await saveBlob(f.name, blob); } catch (e) { /* cancelled */ } } else window.open(URL.createObjectURL(blob), '_blank');
     return;
   }
   const url = URL.createObjectURL(blob), kind = fileKind(f);
   let body;
-  if (kind === 'pdf') body = `<iframe class="fv-pdf" src="${url}" title="${esc(f.name)}"></iframe><p class="hint fv-note">If the PDF stays blank (some phones cannot show PDFs here), use <b>Open</b> or <b>Save</b>.</p>`;
+  if (kind === 'pdf') body = `<iframe class="fv-pdf" src="${url}" title="${esc(f.name)}"></iframe><p class="hint fv-note">如果 PDF 仍为空白（某些手机无法在此处显示 PDF），请使用<b>打开</b>或<b>保存</b>。</p>`;
   else if (kind === 'image') body = `<div class="fv-img"><img src="${url}" alt="${esc(f.name)}"></div>`;
   else if (kind === 'audio') body = `<div class="fv-med"><audio controls src="${url}"></audio></div>`;
   else if (kind === 'video') body = `<div class="fv-med"><video controls playsinline src="${url}"></video></div>`;
   else if (kind === 'text' && f.size < 600 * 1024) {
     const txt = await blob.text(), e = FILE_EXT(f.name);
     body = /^(md|markdown)$/.test(e) ? `<div class="md fv-txt">${md(txt)}</div>` : `<pre class="fv-txt">${esc(txt)}</pre>`;
-  } else body = `<div class="empty">${fileBadge(f)}<p>No preview for this kind of file.<br>${esc(f.name)} · ${fileSize(f.size)}</p><button class="btn pri" data-fv="save">${ic('download', 16)} Save a copy</button></div>`;
+  } else body = `<div class="empty">${fileBadge(f)}<p>无法预览此类文件。<br>${esc(f.name)} · ${fileSize(f.size)}</p><button class="btn pri" data-fv="save">${ic('download', 16)} 保存副本</button></div>`;
   const done = () => { URL.revokeObjectURL(url); closeModal(); };
-  openModal(`<div class="xhead"><button class="ib" data-fv="close" aria-label="Close">${ic('left', 20)}</button><div class="xt"><b>${esc(f.name)}</b><small>${esc(FILE_KINDS[kind][0])} · ${fileSize(f.size)}</small></div><button class="btn hide-m" data-fv="open">Open</button><button class="btn" data-fv="save">${ic('download', 15)} Save</button></div><div class="fv-body">${body}</div>`, m => {
+  openModal(`<div class="xhead"><button class="ib" data-fv="close" aria-label="关闭">${ic('left', 20)}</button><div class="xt"><b>${esc(f.name)}</b><small>${esc(FILE_KINDS[kind][0])} · ${fileSize(f.size)}</small></div><button class="btn hide-m" data-fv="open">打开</button><button class="btn" data-fv="save">${ic('download', 15)} 保存</button></div><div class="fv-body">${body}</div>`, m => {
     m.onclick = async e => {
       const b = e.target.closest('[data-fv]');
-      if (b && b.dataset.fv === 'save') { try { if (await saveBlob(f.name, blob)) toast('Saved'); } catch (err) { toast('Could not save: ' + (err.message || err)); } }
+      if (b && b.dataset.fv === 'save') { try { if (await saveBlob(f.name, blob)) toast('已保存'); } catch (err) { toast('无法保存：' + (err.message || err)); } }
       else if (b && b.dataset.fv === 'open') { if (TAURI()) { try { await saveBlob(f.name, blob); } catch (err) { /* cancelled */ } } else window.open(url, '_blank'); }
       else if ((b && b.dataset.fv === 'close') || e.target.classList.contains('mback')) done();
     };
@@ -260,10 +260,10 @@ function fileInsert(k, o, id) {
   const txt = fileMd(f), live = BE.cur && ((k === 'note' && BE.cur.o.pre === 'n') || (k === 'task' && BE.cur.o.pre === 'x')) ? $('textarea.bk-t', BE.cur.host) : null, ta = live || (k === 'note' ? $('#n-ta') : $('#x-ta') || $('textarea[data-f="notes"]'));
   if (ta && ta.setRangeText) {
     const a = ta.selectionStart == null ? ta.value.length : ta.selectionStart, pre = a > 0 && ta.value[a - 1] !== '\n' ? '\n\n' : '';
-    ta.setRangeText(pre + txt + '\n', a, ta.selectionEnd == null ? a : ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); toast('Link inserted'); return;
+    ta.setRangeText(pre + txt + '\n', a, ta.selectionEnd == null ? a : ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); toast('链接已插入'); return;
   }
   if (k === 'note') { own.body = (own.body ? own.body.replace(/\s*$/, '\n\n') : '') + txt + '\n'; own.updated = Date.now(); } else own.notes = (own.notes ? own.notes.replace(/\s*$/, '\n\n') : '') + txt + '\n';
-  save(); toast('Link added to the notes'); refresh();
+  save(); toast('链接已添加到笔记中'); refresh();
 }
 
 /* ---------- one handler for every [data-fa] control, in the page or in a dialog ---------- */
@@ -272,10 +272,10 @@ async function fileAction(el) {
   if (a === 'add') { const fs = await pickFiles(); if (fs.length) await filesAdd(k, o, fs); }
   else if (a === 'open') fileView(k, o, id);
   else if (a === 'ins') fileInsert(k, o, id);
-  else if (a === 'dl') { const own = fileOwner(k, o), f = filesOf(own).find(x => x.id === id), b = f && await fileGet(id); if (!b) { toast('This file is not stored on this device'); return; } try { if (await saveBlob(f.name, b)) toast('Saved'); } catch (e) { toast('Could not save: ' + (e.message || e)); } }
+  else if (a === 'dl') { const own = fileOwner(k, o), f = filesOf(own).find(x => x.id === id), b = f && await fileGet(id); if (!b) { toast('此文件未存储在此设备上'); return; } try { if (await saveBlob(f.name, b)) toast('已保存'); } catch (e) { toast('无法保存：' + (e.message || e)); } }
   else if (a === 'rm') {
     const own = fileOwner(k, o), f = filesOf(own).find(x => x.id === id); if (!f) return;
-    if (!$('#modal.on') && !await askConfirm(`Remove “${f.name}” from this ${k}?`, 'Remove')) return; // inside an editor dialog it is removed straight away
+    if (!$('#modal.on') && !await askConfirm(`从此${({ task: '任务', note: '笔记', slot: '时间段' })[k] || k}中移除“${f.name}”吗？`, '移除')) return; // inside an editor dialog it is removed straight away
     own.files = filesOf(own).filter(x => x.id !== id); if (k === 'note') own.updated = Date.now(); save(); sfx('trash'); filesRefresh(k, o);
   }
 }
