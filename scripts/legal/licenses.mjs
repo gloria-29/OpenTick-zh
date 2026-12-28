@@ -25,7 +25,7 @@ const CURATED_RUST = (name) => (name === 'tauri' || name === 'serde_json' || nam
 export function npmComponents(lock) {
   return Object.entries(lock.packages || {}).filter(([k]) => k).map(([k, v]) => ({
     name: k.replace(/^.*node_modules\//, ''), version: v.version || '', license: v.license || 'UNKNOWN', ecosystem: 'npm',
-    scope: v.dev ? 'Build tool (not part of the app you run)' : 'Bundled', url: `https://www.npmjs.com/package/${k.replace(/^.*node_modules\//, '')}`, source: 'package-lock.json',
+    scope: v.dev ? '构建工具（不是你运行的应用的一部分）' : '随附', url: `https://www.npmjs.com/package/${k.replace(/^.*node_modules\//, '')}`, source: 'package-lock.json',
   })).sort((a, b) => a.name.localeCompare(b.name));
 }
 export function cargoDirect(toml) {
@@ -38,11 +38,11 @@ export function rustComponents(toml, lockText, metadata) {
   const lock = lockText ? cargoLockVersions(lockText) : null, byName = {};
   if (metadata) for (const p of metadata.packages || []) byName[p.name + '@' + p.version] = p;
   if (metadata) { // every crate in the resolved build, with the licence its own manifest declares
-    return (metadata.packages || []).map(p => ({ name: p.name, version: p.version, license: p.license || 'UNKNOWN', ecosystem: 'crates.io', scope: 'Bundled (compiled into the app)', url: `https://crates.io/crates/${p.name}`, source: 'cargo metadata' }))
+    return (metadata.packages || []).map(p => ({ name: p.name, version: p.version, license: p.license || 'UNKNOWN', ecosystem: 'crates.io', scope: '随附（编译进应用）', url: `https://crates.io/crates/${p.name}`, source: 'cargo metadata' }))
       .sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
   }
-  return cargoDirect(toml).map(d => ({ name: d.name, version: lock && lock[d.name] ? lock[d.name][0] : `${d.req} (not pinned: no Cargo.lock in the repository)`, license: CURATED_RUST(d.name) || 'UNKNOWN', ecosystem: 'crates.io',
-    scope: 'Bundled (compiled into the app); its own dependencies are not listed here', url: `https://crates.io/crates/${d.name}`, source: 'curated (Cargo.toml direct dependencies)' })).sort((a, b) => a.name.localeCompare(b.name));
+  return cargoDirect(toml).map(d => ({ name: d.name, version: lock && lock[d.name] ? lock[d.name][0] : `${d.req}（未固定：仓库中没有 Cargo.lock）`, license: CURATED_RUST(d.name) || 'UNKNOWN', ecosystem: 'crates.io',
+    scope: '随附（编译进应用）；其自身依赖未在此列出', url: `https://crates.io/crates/${d.name}`, source: 'curated (Cargo.toml direct dependencies)' })).sort((a, b) => a.name.localeCompare(b.name));
 }
 export function splitSpdx(expr) { return [...new Set(String(expr || '').split(/\s+(?:OR|AND|WITH)\s+|[()]/i).map(s => s.trim()).filter(Boolean))]; }
 
