@@ -15,9 +15,9 @@ class OpenTickNotesWidget : OtBaseWidget() {
     override fun fill(context: Context, manager: AppWidgetManager, id: Int, rv: RemoteViews, data: JSONObject?, th: OtTheme) {
         val arr = items(data, "notes")
         val total = arr?.length() ?: 0
-        head(context, id, rv, th, H, "Notes", if (total > 0) "$total" else "", "newnote", "", "page", "notes")
+        head(context, id, rv, th, H, "笔记", if (total > 0) "$total" else "", "newnote", "", "page", "notes")
         val rowsFit = fit(manager, id, 59, 60, ROWS)
-        emptyText(rv, th, H, data, total == 0, "No notes yet")
+        emptyText(rv, th, H, data, total == 0, "还没有笔记")
         clearRows(rv, H)
         val shown = minOf(rowsFit, total)
         for (n in 0 until shown) {
