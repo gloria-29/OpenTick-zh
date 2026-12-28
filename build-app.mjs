@@ -59,7 +59,7 @@ export function build(opt = {}) {
     ? [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }]
     : [{ src: logo.file, sizes: logo.size ? `${logo.size.w}x${logo.size.h}` : 'any', type: logo.mime, purpose: 'any' }];
   writeFileSync(join(dist, 'manifest.webmanifest'), JSON.stringify({
-    name: eink ? 'OpenTick (e-ink)' : watch ? 'OpenTick (watch)' : 'OpenTick', short_name: 'OpenTick', description: 'Open-source to-do, calendar, notes, habit and focus app', version,
+    name: eink ? 'OpenTick（墨水屏版）' : watch ? 'OpenTick（手表版）' : 'OpenTick', short_name: 'OpenTick', description: '开源的待办、日历、笔记、习惯与专注应用', lang: 'zh-CN', version,
     start_url: '.', display: 'standalone', background_color: eink ? '#ffffff' : watch ? '#000000' : '#1d2021', theme_color: eink ? '#ffffff' : watch ? '#000000' : '#1d2021', icons: icon,
     // other apps can reach the installed web app with web+opentick: links (the OpenTick Bridge, docs/INTEGRATION.md)
     protocol_handlers: [{ protocol: 'web+opentick', url: './?link=%s' }],
@@ -68,7 +68,7 @@ export function build(opt = {}) {
   const files = ['./', 'index.html', 'manifest.webmanifest', logo.file];
   writeFileSync(join(dist, 'sw.js'), readFileSync(join(src, 'sw.js'), 'utf8').replace(/__VERSION__/g, version + (eink ? '-eink' : watch ? '-watch' : '')).replace('__FILES__', JSON.stringify(files)));
   copyFileSync(logo.path, join(dist, logo.file));
-  console.log(`built OpenTick v${version}${eink ? ' (e-ink)' : watch ? ' (watch)' : ''} -> ${relative(root, join(dist, 'index.html'))} (${(html.length / 1024).toFixed(1)} KB, logo: ${logo.file})`);
+  console.log(`built OpenTick v${version}${eink ? '（墨水屏版）' : watch ? '（手表版）' : ''} -> ${relative(root, join(dist, 'index.html'))} (${(html.length / 1024).toFixed(1)} KB, logo: ${logo.file})`);
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const a = process.argv.slice(2), o = a.indexOf('--out');
