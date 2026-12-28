@@ -16,14 +16,14 @@ const prOpts = () => (U.pr = { notes: true, subs: true, done: false, scope: 'thi
 
 function prTool() { // the button in a page's header
   if (!prCan() || !prPageKind()) return '';
-  return `<button class="ib" data-act="print" title="Print this page…  (Ctrl+P)" aria-label="Print this page">${ic('printer')}</button>`;
+  return `<button class="ib" data-act="print" title="打印此页…（Ctrl+P）" aria-label="打印此页">${ic('printer')}</button>`;
 }
 
 /* ---------- the document pages ---------- */
-const prDate = () => new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const prDate = () => new Date().toLocaleDateString('zh-CN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 function prSubs(t, o) { return o.subs && t.subtasks && t.subtasks.length ? `<ul class="pr-subs">${t.subtasks.map(s => `<li class="${s.done ? 'dn' : ''}"><span class="pr-box${s.done ? ' on' : ''}"></span>${esc(s.title)}</li>`).join('')}</ul>` : ''; }
 function prTaskHtml(t, o, showList) {
-  const meta = [dueLabel(t), t.repeat ? '↻ ' + repeatLabel(t.repeat) : '', t.priority ? ['', 'Low priority', 'Medium priority', 'High priority'][t.priority] : '', t.tags.map(g => '#' + g).join(' '), showList && t.listId !== 'inbox' ? listLabel(t.listId) : '', t.status === 'wontdo' ? 'Won’t do' : ''].filter(Boolean);
+  const meta = [dueLabel(t), t.repeat ? '↻ ' + repeatLabel(t.repeat) : '', t.priority ? ['', '低优先级', '中优先级', '高优先级'][t.priority] : '', t.tags.map(g => '#' + g).join(' '), showList && t.listId !== 'inbox' ? listLabel(t.listId) : '', t.status === 'wontdo' ? '不做' : ''].filter(Boolean);
   const notes = o.notes && t.notes && t.notes.trim() ? `<div class="pr-tn md">${md(t.notes)}</div>` : '';
   return `<div class="pr-t${t.status === 'done' ? ' dn' : ''} p${t.priority || 0}"><span class="pr-box${t.status === 'done' ? ' on' : ''}"></span><div class="pr-tb"><div class="pr-tt">${esc(t.title)}</div>${meta.length ? `<div class="pr-tm">${meta.map(esc).join(' · ')}</div>` : ''}${notes}${prSubs(t, o)}</div></div>`;
 }
@@ -37,18 +37,18 @@ function prTasksHtml(o) {
     for (const k of [...order, ...by.keys()]) if (by.has(k)) { groups.push([isList ? k : listLabel(k), by.get(k)]); by.delete(k); }
   } else groups.push(['', open]);
   const showList = !isList && !isProj;
-  const body = groups.map(([h, ts]) => `${h ? `<h2 class="pr-h">${esc(h)}</h2>` : ''}${ts.map(t => prTaskHtml(t, o, showList)).join('')}`).join('') || '<p class="pr-empty">Nothing to do here.</p>';
-  const done = o.done && fin.length ? `<h2 class="pr-h">Completed</h2>${fin.map(t => prTaskHtml(t, o, showList)).join('')}` : '';
-  return `<header class="pr-top"><h1>${esc(navTitle(eff))}</h1><div class="pr-sub">${open.length} open task${open.length === 1 ? '' : 's'}${U.tagSel.length ? ' · tagged ' + esc(U.tagSel.map(g => '#' + g).join(U.tagMode === 'any' ? ' or ' : ' and ')) : ''} · ${esc(prDate())}</div></header>${body}${done}`;
+  const body = groups.map(([h, ts]) => `${h ? `<h2 class="pr-h">${esc(h)}</h2>` : ''}${ts.map(t => prTaskHtml(t, o, showList)).join('')}`).join('') || '<p class="pr-empty">这里没有待办事项。</p>';
+  const done = o.done && fin.length ? `<h2 class="pr-h">已完成</h2>${fin.map(t => prTaskHtml(t, o, showList)).join('')}` : '';
+  return `<header class="pr-top"><h1>${esc(navTitle(eff))}</h1><div class="pr-sub">${open.length} 个未完成任务${U.tagSel.length ? ' · 标签为 ' + esc(U.tagSel.map(g => '#' + g).join(U.tagMode === 'any' ? ' 或 ' : ' 和 ')) : ''} · ${esc(prDate())}</div></header>${body}${done}`;
 }
 function prNoteHtml(n, o) {
   const h = noteHomeOf(n), home = h.kind ? (h.kind === 'project' ? (projectOf(h.id) || {}).name : listLabel(h.id)) : '';
-  const meta = o.meta ? [n.tags.map(g => '#' + g).join(' '), home ? (h.kind === 'project' ? 'Project: ' : 'List: ') + home : '', n.updated ? 'Edited ' + fmtDate(ymd(new Date(n.updated))) : ''].filter(Boolean) : [];
+  const meta = o.meta ? [n.tags.map(g => '#' + g).join(' '), home ? (h.kind === 'project' ? '项目：' : '清单：') + home : '', n.updated ? '编辑于 ' + fmtDate(ymd(new Date(n.updated))) : ''].filter(Boolean) : [];
   return `<article class="pr-note"><h1>${noteTitleHtml(n)}</h1>${meta.length ? `<div class="pr-sub">${meta.map(esc).join(' · ')}</div>` : ''}<div class="pr-nb md">${previewHtml(n.body)}</div></article>`;
 }
 function prNotesHtml(o) {
   const one = o.scope === 'this' && U.noteSel ? noteById(U.noteSel) : null, ns = one ? [one] : noteList().slice(0, 300);
-  if (!ns.length) return '<p class="pr-empty">No notes to print.</p>';
+  if (!ns.length) return '<p class="pr-empty">没有可打印的笔记。</p>';
   return ns.map(n => prNoteHtml(n, o)).join('');
 }
 const prDocHtml = o => (U.page === 'notes' ? prNotesHtml(o) : prTasksHtml(o));
@@ -69,7 +69,7 @@ function prBefore() {
   }
   if (kind === 'doc') {
     let r = document.getElementById('printroot'); if (!r) { r = document.createElement('div'); r.id = 'printroot'; b.appendChild(r); }
-    try { r.innerHTML = prDocHtml(o); } catch (e) { r.innerHTML = '<p class="pr-empty">This page could not be prepared for printing.</p>'; }
+    try { r.innerHTML = prDocHtml(o); } catch (e) { r.innerHTML = '<p class="pr-empty">无法准备此页的打印内容。</p>'; }
   }
 }
 function prAfter() {
@@ -82,19 +82,19 @@ function prAfter() {
 function prRun() { // the browser's print dialog; the events do the rest. Where they never fire, prepare by hand and clean up after.
   closeModal();
   try {
-    setTimeout(() => { try { window.print(); } catch (e) { toast('Printing is not available here.'); } }, 80);
-  } catch (e) { toast('Printing is not available here.'); }
+    setTimeout(() => { try { window.print(); } catch (e) { toast('此处无法打印。'); } }, 80);
+  } catch (e) { toast('此处无法打印。'); }
 }
 function prDialog() {
   const o = prOpts(), notes = U.page === 'notes', one = notes && U.noteSel && noteById(U.noteSel);
   const chk = (k, label) => `<label class="pr-opt"><input type="checkbox" data-pr="${k}"${o[k] ? ' checked' : ''}> ${label}</label>`;
   const body = notes
-    ? `${one ? `<div class="pr-opt" role="radiogroup" aria-label="What to print"><label><input type="radio" name="pr-scope" data-pr="scope" value="this"${o.scope === 'this' ? ' checked' : ''}> This note</label><label><input type="radio" name="pr-scope" data-pr="scope" value="view"${o.scope === 'view' ? ' checked' : ''}> All ${noteList().length} in this view <small>(one per page)</small></label></div>` : `<p class="hint">Prints the ${noteList().length} note${noteList().length === 1 ? '' : 's'} in this view, one per page.</p>`}${chk('meta', 'Tags, where it is filed and when it was edited')}`
-    : `${chk('notes', 'Notes')}${chk('subs', 'Subtasks')}${chk('done', 'Completed tasks')}`;
-  openModal(`<h3>${ic('printer', 18)} Print ${esc(notes ? 'notes' : navTitle(U.q ? 'search' : U.nav))}</h3><div class="pr-opts">${body}</div><p class="hint">Opens your browser’s print dialog, where you can also save it as a PDF.</p><div class="mact"><button type="button" data-m="no">Cancel</button><button type="button" class="pri" data-m="ok">${ic('printer', 15)} Print</button></div>`, m => {
+    ? `${one ? `<div class="pr-opt" role="radiogroup" aria-label="打印内容"><label><input type="radio" name="pr-scope" data-pr="scope" value="this"${o.scope === 'this' ? ' checked' : ''}> 这篇笔记</label><label><input type="radio" name="pr-scope" data-pr="scope" value="view"${o.scope === 'view' ? ' checked' : ''}> 此视图中的全部 ${noteList().length} 篇 <small>（每篇一页）</small></label></div>` : `<p class="hint">打印此视图中的 ${noteList().length} 篇笔记，每篇一页。</p>`}${chk('meta', '标签、归档位置和编辑时间')}`
+    : `${chk('notes', '笔记')}${chk('subs', '子任务')}${chk('done', '已完成的任务')}`;
+  openModal(`<h3>${ic('printer', 18)} 打印 ${esc(notes ? '笔记' : navTitle(U.q ? 'search' : U.nav))}</h3><div class="pr-opts">${body}</div><p class="hint">将打开浏览器打印对话框，也可另存为 PDF。</p><div class="mact"><button type="button" data-m="no">取消</button><button type="button" class="pri" data-m="ok">${ic('printer', 15)} 打印</button></div>`, m => {
     m.onchange = e => { const k = e.target.dataset.pr; if (!k) return; if (k === 'scope') { if (e.target.checked) o.scope = e.target.value; } else o[k] = e.target.checked; };
     m.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) { if (e.target.classList.contains('mback')) closeModal(); return; } if (b.dataset.m === 'ok') prRun(); else closeModal(); };
   }, 'pr');
 }
-const PR_ACT = { print: () => { if (!prCan()) { toast('Printing is not available here.'); return; } if (PR_DOC.has(U.page)) prDialog(); else prRun(); } };
+const PR_ACT = { print: () => { if (!prCan()) { toast('此处无法打印。'); return; } if (PR_DOC.has(U.page)) prDialog(); else prRun(); } };
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') { window.addEventListener('beforeprint', prBefore); window.addEventListener('afterprint', prAfter); }
