@@ -47,7 +47,7 @@ function bgPlan(now = Date.now()) {
   const plan = { v: 1, at: now, plat: bgPlat(), cfg: { on: !!c.on, tray: !!c.tray, close: !!c.keep, autostart: !!c.autostart, persist: !!c.persist }, locked: hidden, rem: [], tl: [] };
   if (!c.on || Vault.locked) return plan;
   plan.rem = remEntries(now, now + BG_DAYS * 864e5).filter(e => !S.fired[e.key]).slice(0, BG_MAX)
-    .map(e => ({ k: e.key, at: e.at, exp: e.exp, t: generic ? 'OpenTick reminder' : e.title, b: generic ? 'Open OpenTick to see it' : e.body, kind: e.kind }));
+    .map(e => ({ k: e.key, at: e.at, exp: e.exp, t: generic ? 'OpenTick 提醒' : e.title, b: generic ? '打开 OpenTick 查看' : e.body, kind: e.kind }));
   if (c.persist && !generic) plan.tl = wgSafe(() => bgTimeline(now), []);
   else if (trayOk) plan.tl = wgSafe(() => bgTimeline(now, true), []);
   return plan;
@@ -97,15 +97,15 @@ async function bgTakeFired() {
 /* ---- the settings block (shown inside Settings → Notifications) ---- */
 function svcSettingsHtml() {
   const c = svcCfg(), p = bgPlat(), row = (k, label, hint, on) => `<label class="a11y-r tg"><span><b>${label}</b><small>${hint}</small></span><input type="checkbox" data-pf="svc.${k}"${on ? ' checked' : ''}></label>`;
-  const status = p === 'android' ? 'Reminders are scheduled with the system alarm clock, and come back after the phone restarts.'
-    : p === 'desktop' ? 'Reminders are shown by OpenTick’s background part even when the window is closed to the tray.'
-      : p === 'ios' ? 'Upcoming reminders are handed to iOS as scheduled notifications. iOS decides how many it keeps (about 60).'
-        : 'In a browser, reminders can only arrive while OpenTick is open (in a tab, in the background or installed as an app). Install it as an app and allow notifications for the best result. For reminders with the page closed, use the Android or desktop app.';
-  return `<h4 class="mh">Background service</h4><p class="hint">${status}</p>
-${row('on', 'Run in the background', 'Keeps reminders and the timetable going when OpenTick is not on screen.', c.on)}
-${p === 'desktop' ? row('keep', 'Keep running when the window is closed', 'Closing the window hides OpenTick to the system tray instead of quitting. Quit from the tray menu.', c.keep) + row('tray', 'Tray icon with today’s timetable', 'Shows the current and next lesson (and today’s whole timetable) from the tray. The room is shown as its title where the system allows.', c.tray) + row('autostart', 'Start when I sign in', 'Starts hidden in the tray so reminders are never missed.', c.autostart) : ''}
-${p === 'android' ? row('persist', 'Keep OpenTick active (shows under Active apps)', 'Runs a small foreground service so Android keeps OpenTick alive and lists it under Active apps. Its notification shows the lesson you are in or the next one (the room is its icon), or your next reminder when you have no timetable. Expand it for more. Turn this off to remove the notification; reminders still arrive.', c.persist) : ''}
-<p class="hint">Nothing is sent anywhere: the schedule stays on this device. With encryption on, background notifications are generic unless you allow widgets to show a summary.</p>${p === 'desktop' && c.tray && bgEncrypted() && !Vault.cfg.tray ? `<div class="dgrid"><button data-m="vault">${ic('shield', 18)}<span><b>Timetable in the tray is hidden by encryption</b><small>You can allow it while OpenTick is unlocked, in the encryption settings</small></span></button></div>` : ''}`;
+  const status = p === 'android' ? '提醒会通过系统闹钟排程，手机重启后也会恢复。'
+    : p === 'desktop' ? '即使窗口已关闭到托盘，OpenTick 的后台部分也会显示提醒。'
+      : p === 'ios' ? '即将到来的提醒会作为定时通知交给 iOS。保留多少条由 iOS 决定（约 60 条）。'
+        : '在浏览器中，提醒只能在 OpenTick 打开时到达（标签页中、后台或已安装为应用）。将其安装为应用并允许通知效果最佳。如需在页面关闭时也收到提醒，请使用 Android 或桌面应用。';
+  return `<h4 class="mh">后台服务</h4><p class="hint">${status}</p>
+${row('on', '在后台运行', '当 OpenTick 不在屏幕上时，仍保持提醒和课程表运行。', c.on)}
+${p === 'desktop' ? row('keep', '关闭窗口时继续运行', '关闭窗口会将 OpenTick 隐藏到系统托盘，而不是退出。请从托盘菜单退出。', c.keep) + row('tray', '带今日课程表的托盘图标', '从托盘显示当前和下一节课（以及今日完整课程表）。在系统允许时，教室会显示为其标题。', c.tray) + row('autostart', '登录时启动', '以隐藏在托盘中的方式启动，以免错过提醒。', c.autostart) : ''}
+${p === 'android' ? row('persist', '保持 OpenTick 活跃（显示在“活跃应用”下）', '运行一个小型前台服务，使 Android 保持 OpenTick 存活并将其列在“活跃应用”下。其通知会显示你正在上或下一节课（教室为其图标），没有课程表时显示你的下一条提醒。展开可查看更多。关闭此项可移除该通知；提醒仍会到达。', c.persist) : ''}
+<p class="hint">不会向任何地方发送数据：日程只留在这台设备上。开启加密时，后台通知为通用内容，除非你允许小部件显示摘要。</p>${p === 'desktop' && c.tray && bgEncrypted() && !Vault.cfg.tray ? `<div class="dgrid"><button data-m="vault">${ic('shield', 18)}<span><b>托盘中的课程表已被加密隐藏</b><small>你可以在加密设置中允许它在 OpenTick 解锁时显示</small></span></button></div>` : ''}`;
 }
 
 /* the page side: start, and keep the plan fresh */
