@@ -31,10 +31,10 @@ function uiApply() {
 }
 function uiInit() {
   const app = $('#app'); if (!app || !app.appendChild) return; // (the test harness has no real DOM)
-  for (const [id, k, label] of [['rs-side', 'side', 'sidebar'], ['rs-detail', 'detail', 'details panel']]) {
+  for (const [id, k, label] of [['rs-side', 'side', '侧边栏'], ['rs-detail', 'detail', '详情面板']]) {
     const d = document.createElement('div');
-    d.className = 'rs'; d.id = id; d.dataset.rs = k; d.tabIndex = 0; d.title = 'Drag to resize · double-click to reset';
-    d.setAttribute('role', 'separator'); d.setAttribute('aria-orientation', 'vertical'); d.setAttribute('aria-label', 'Resize ' + label);
+    d.className = 'rs'; d.id = id; d.dataset.rs = k; d.tabIndex = 0; d.title = '拖动调整大小 · 双击重置';
+    d.setAttribute('role', 'separator'); d.setAttribute('aria-orientation', 'vertical'); d.setAttribute('aria-label', '调整' + label + '大小');
     app.appendChild(d);
   }
   const dk = document.createElement('div'); dk.id = 'dock'; dk.innerHTML = '<div id="clock" role="button" tabindex="0" data-act="page" data-page="zones"></div><div id="dsync"></div>'; document.body.appendChild(dk);
@@ -47,10 +47,10 @@ function uiInit() {
    whenever a change has been written. Click the cloud to sync now (or to set sync up when it is off). */
 const DOCK = { saved: 0, timer: 0, pending: false };
 // the small "Saving… / Saved" note: in the dock, and beside the title of the task or note being edited ([data-sv])
-function svPaint(txt, ok) { $$('[data-sv]').forEach(el => { el.textContent = txt; el.classList.toggle('ok', !!ok); el.classList.toggle('pend', txt === 'Saving…'); }); }
-function savePending() { DOCK.pending = true; paintDock(); svPaint('Saving…'); }
+function svPaint(txt, ok) { $$('[data-sv]').forEach(el => { el.textContent = txt; el.classList.toggle('ok', !!ok); el.classList.toggle('pend', txt === '保存中…'); }); }
+function savePending() { DOCK.pending = true; paintDock(); svPaint('保存中…'); }
 function dockSaved(quiet) {
-  DOCK.pending = false; if (!quiet) DOCK.saved = Date.now(); paintDock(); svPaint(quiet ? '' : '✓ Saved', true);
+  DOCK.pending = false; if (!quiet) DOCK.saved = Date.now(); paintDock(); svPaint(quiet ? '' : '✓ 已保存', true);
   clearTimeout(DOCK.timer); DOCK.timer = setTimeout(() => { paintDock(); svPaint(''); editedLabels(); }, 1800);
 }
 // recently edited records get an "Edited" marker for a couple of minutes (rows, cards, blocks, chips, notes); labels say how long ago
@@ -67,18 +67,18 @@ function editedLabels() {
   const t = getT(U.sel), el = $('#d-ed'); if (el && t) el.innerHTML = editedText(t);
   const n = noteById(U.noteSel), ne = $('#n-when'); if (ne && n) ne.innerHTML = editedText(n, true);
 }
-const editedText = (o, note) => { const mine = EDITED.has(o.id) && Date.now() - EDITED.get(o.id) < EDIT_SHOW, at = note ? o.updated : o.u; return at ? `<span class="edtag${mine ? ' now' : ''}">${mine ? ic('check', 11) + ' ' : ''}Edited ${esc(ago(at))}</span>` : ''; };
+const editedText = (o, note) => { const mine = EDITED.has(o.id) && Date.now() - EDITED.get(o.id) < EDIT_SHOW, at = note ? o.updated : o.u; return at ? `<span class="edtag${mine ? ' now' : ''}">${mine ? ic('check', 11) + ' ' : ''}已编辑 ${esc(ago(at))}</span>` : ''; };
 function paintDock() {
   const el = document.getElementById ? document.getElementById('dsync') : null; if (!el) return;
   const s = Sync.state, saved = Date.now() - DOCK.saved < 1750; let icon, cls, tip, txt = '';
-  if (!Sync.on) { icon = 'cloud'; cls = 'off'; tip = vaultScope('local') ? 'Sync is off — everything is saved on this device, encrypted. Click to set up sync.' : 'Sync is off — everything is saved on this device. Click to set up sync.'; }
-  else if (s === 'busy') { icon = 'refresh'; cls = 'busy'; tip = 'Syncing…'; txt = 'Syncing…'; }
-  else if (s === 'error' || s === 'offline') { icon = 'cloud-off'; cls = 'err'; tip = Sync.msg || 'Offline'; txt = s === 'offline' ? 'Offline' : 'Sync problem'; }
-  else { icon = 'cloud-check'; cls = 'ok'; tip = Sync.cfg.last ? 'Synced ' + ago(Sync.cfg.last) + ' — click to sync now' : 'Sync is on — click to sync now'; }
-  if (DOCK.pending && !txt) txt = 'Saving…';
-  else if (saved && !txt) txt = 'Saved';
+  if (!Sync.on) { icon = 'cloud'; cls = 'off'; tip = vaultScope('local') ? '同步已关闭 — 全部数据都加密保存在这台设备上。点击设置同步。' : '同步已关闭 — 全部数据都保存在这台设备上。点击设置同步。'; }
+  else if (s === 'busy') { icon = 'refresh'; cls = 'busy'; tip = '同步中…'; txt = '同步中…'; }
+  else if (s === 'error' || s === 'offline') { icon = 'cloud-off'; cls = 'err'; tip = Sync.msg || '离线'; txt = s === 'offline' ? '离线' : '同步出错'; }
+  else { icon = 'cloud-check'; cls = 'ok'; tip = Sync.cfg.last ? '已同步 ' + ago(Sync.cfg.last) + ' — 点击立即同步' : '同步已开启 — 点击立即同步'; }
+  if (DOCK.pending && !txt) txt = '保存中…';
+  else if (saved && !txt) txt = '已保存';
   if (Sync.on) tip += encTip(); // "· Encrypted end to end"
-  const html = `<span class="dtxt${txt ? ' show' : ''}${txt === 'Saved' ? ' saved' : ''}${txt === 'Saving…' ? ' saving' : ''}" aria-live="polite">${txt === 'Saved' ? ic('check', 12) : ''}${esc(txt)}</span><button class="ib dsb ${cls}${vaultOn() ? ' enc' : ''}" data-act="syncdock" title="${esc(tip)}" aria-label="${esc(tip)}">${ic(icon, 18)}${encMark()}</button>`;
+  const html = `<span class="dtxt${txt ? ' show' : ''}${txt === '已保存' ? ' saved' : ''}${txt === '保存中…' ? ' saving' : ''}" aria-live="polite">${txt === '已保存' ? ic('check', 12) : ''}${esc(txt)}</span><button class="ib dsb ${cls}${vaultOn() ? ' enc' : ''}" data-act="syncdock" title="${esc(tip)}" aria-label="${esc(tip)}">${ic(icon, 18)}${encMark()}</button>`;
   if (el._h !== html) { el._h = html; el.innerHTML = html; }
 }
 
@@ -88,7 +88,7 @@ function paintDock() {
 function clockParts(d = new Date()) {
   const c = S.settings.clock, h = d.getHours();
   const time = (c.h24 ? pad(h) : String(h % 12 || 12)) + ':' + pad(d.getMinutes()) + (c.sec ? ':' + pad(d.getSeconds()) : '');
-  return { time, ap: c.h24 ? '' : h < 12 ? 'AM' : 'PM', date: `${FULLDAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`, short: `${FULLDAYS[d.getDay()].slice(0, 3)} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}` };
+  return { time, ap: c.h24 ? '' : h < 12 ? '上午' : '下午', date: `${d.getFullYear()}年${MONTHS[d.getMonth()]}${d.getDate()}日 ${FULLDAYS[d.getDay()]}`, short: `${MONTHS[d.getMonth()]}${d.getDate()}日 ${DAYS[d.getDay()]}` };
 }
 function clockPaint() {
   const el = document.getElementById ? document.getElementById('clock') : null; if (!el) return;
@@ -96,8 +96,8 @@ function clockPaint() {
   const p = clockParts(), html = `<b>${p.time}${p.ap ? `<span>${p.ap}</span>` : ''}</b><small class="cd-l">${p.date}</small><small class="cd-s">${p.short}</small>`;
   if (el._h !== html) { el._h = html; el.innerHTML = html; }
   // the clock is the way in to Time zones: its tip lists the saved places and what time it is there
-  let tip = 'Time zones'; try { const z = (S.zones || []).filter(x => tzValid(x.tz)).slice(0, 5); if (z.length) tip += ': ' + z.map(x => `${tzLabel(x)} ${tzFmt(Date.now(), x.tz)}`).join(' · '); } catch (e) { /* the plain tip */ }
-  if (el._t !== tip) { el._t = tip; el.title = tip; el.setAttribute('aria-label', tip + '. ' + p.time + (p.ap || '') + ', ' + p.date); }
+  let tip = '时区'; try { const z = (S.zones || []).filter(x => tzValid(x.tz)).slice(0, 5); if (z.length) tip += ': ' + z.map(x => `${tzLabel(x)} ${tzFmt(Date.now(), x.tz)}`).join(' · '); } catch (e) { /* the plain tip */ }
+  if (el._t !== tip) { el._t = tip; el.title = tip; el.setAttribute('aria-label', tip + '。' + p.time + (p.ap || '') + '，' + p.date); }
 }
 
 /* ---------- hide / show ---------- */
@@ -237,8 +237,8 @@ const uiMoveSection = (sec, d) => navMove('sec:' + sec, d);
 // Settings → Appearance: how much space the interface leaves around things, and whether the details panel waits for a task
 function densitySetting() {
   const u = S.settings.ui;
-  return `<div class="a11y-r"><span><b>Spacing</b><small>Roomy gives lists, menus and panels more air. Compact fits more on screen.</small></span><select data-pf="ui.density">${opts([['roomy', 'Roomy'], ['standard', 'Standard'], ['compact', 'Compact']], u.density)}</select></div>`
-    + `<label class="a11y-r tg"><span><b>Show the details panel only when a task is picked</b><small>Gives the main view the full width the rest of the time.</small></span><input type="checkbox" data-pf="ui.autoDetail"${u.autoDetail ? ' checked' : ''}></label>`;
+  return `<div class="a11y-r"><span><b>间距</b><small>宽松让清单、菜单和面板更有呼吸感；紧凑能在屏幕上显示更多内容。</small></span><select data-pf="ui.density">${opts([['roomy', '宽松'], ['standard', '标准'], ['compact', '紧凑']], u.density)}</select></div>`
+    + `<label class="a11y-r tg"><span><b>仅在选中任务时显示详情面板</b><small>其余时间让主视图占满整个宽度。</small></span><input type="checkbox" data-pf="ui.autoDetail"${u.autoDetail ? ' checked' : ''}></label>`;
 }
 // the page grid shows two rows of four; the rest sit behind "More" (the page you are on is always shown)
 const pagesMoreBtn = () => '';
@@ -250,7 +250,7 @@ function navButtonHtml(key, where) {
   const col = s.color ? ` style="--sc:${s.color}"` : '', sc = s.color ? ' sc' : ''; // a colour the person gave the section's icon
   return where === 'bar'
     ? `<button class="${on ? 'on' : ''}${sc}"${col} data-act="page" data-page="${esc(sectionTarget(k))}" data-sec="${esc(k)}" data-nk="${esc(key)}">${ico(i, 22)}<small>${esc(n)}</small></button>`
-    : `<button class="pg${on ? ' on' : ''}${sc}"${col} data-act="page" data-page="${esc(sectionTarget(k))}" data-sec="${esc(k)}" data-nk="${esc(key)}" title="${esc(n)} — drag to reorder" draggable="true">${ico(i, 20)}<small>${esc(n)}</small></button>`;
+    : `<button class="pg${on ? ' on' : ''}${sc}"${col} data-act="page" data-page="${esc(sectionTarget(k))}" data-sec="${esc(k)}" data-nk="${esc(key)}" title="${esc(n)} — 拖动重新排序" draggable="true">${ico(i, 20)}<small>${esc(n)}</small></button>`;
 }
 // The phone's tab bar has room for six sections and More. Statistics (the seventh) is opened from More (the full menu) and More lights up while you are in it: nothing
 // slides into or out of the bar as you move around (0.11). Pin Statistics (right-click / press and hold its tab) to keep it in the bar.
@@ -259,16 +259,16 @@ const navMoreOn = () => ['stats', 'history'].includes(U.page) && !pinActive();
 const navHtml = where => navShown().filter(k => where !== 'bar' || !navBarSkips(k)).map(k => navButtonHtml(k, where)).join('');
 // Settings → Layout: every button in the order it has, each with the arrows that move it; sections also list their views
 function uiSidebarSettings() {
-  const u = S.settings.ui, keys = navKeys().filter(navVisible), arrows = (k, label, i) => `<span><button class="ib sm" data-navmv="${esc(k)}" data-d="-1"${i ? '' : ' disabled'} title="Move up" aria-label="Move ${esc(label)} up">${ic('up', 14)}</button><button class="ib sm" data-navmv="${esc(k)}" data-d="1"${i < keys.length - 1 ? '' : ' disabled'} title="Move down" aria-label="Move ${esc(label)} down">${ic('down', 14)}</button></span>`;
+  const u = S.settings.ui, keys = navKeys().filter(navVisible), arrows = (k, label, i) => `<span><button class="ib sm" data-navmv="${esc(k)}" data-d="-1"${i ? '' : ' disabled'} title="上移" aria-label="将${esc(label)}上移">${ic('up', 14)}</button><button class="ib sm" data-navmv="${esc(k)}" data-d="1"${i < keys.length - 1 ? '' : ' disabled'} title="下移" aria-label="将${esc(label)}下移">${ic('down', 14)}</button></span>`;
   const ico = (x, z) => (typeof iconAny === 'function' ? iconAny(x, z) : ic(x, z));
   const row = (k, i) => {
-    if (k.startsWith('pin:')) { const p = pinInfo(k.slice(4)); return `<div class="vsec pinsec"><div class="vrow vsh"><b class="pinrow">${ic('pin', 14)} ${ico(p.icon, 15)} ${esc(p.tip)}</b><span class="pinact">${arrows(k, p.label, i)}<button class="ib sm" data-pinrm="${esc(k.slice(4))}" title="Unpin" aria-label="Unpin ${esc(p.label)}">${ic('x', 14)}</button></span></div></div>`; }
+    if (k.startsWith('pin:')) { const p = pinInfo(k.slice(4)); return `<div class="vsec pinsec"><div class="vrow vsh"><b class="pinrow">${ic('pin', 14)} ${ico(p.icon, 15)} ${esc(p.tip)}</b><span class="pinact">${arrows(k, p.label, i)}<button class="ib sm" data-pinrm="${esc(k.slice(4))}" title="取消固定" aria-label="取消固定${esc(p.label)}">${ic('x', 14)}</button></span></div></div>`; }
     const s = navSecOf(k), id = s[0];
-    return `<div class="vsec"><div class="vrow vsh"><b${s.color ? ` style="--sc:${s.color}" class="sc"` : ''}>${ico(s[2], 16)} ${esc(s[1])}</b><span><button class="ib sm${U.secEdit === id ? ' on' : ''}" data-seclook="${esc(id)}" title="Rename, icon and colour" aria-label="Rename or restyle ${esc(s[1])}">${ic('pencil', 14)}</button>${arrows(k, s[1], i)}</span></div>${U.secEdit === id ? secLookHtml(s) : ''}${s[3].length > 1 || s[3][0] !== id ? s[3].filter(v => v !== 'timetable').map(v => `<div class="vrow vsub"><label><input type="checkbox" data-pg="${esc(v)}"${(v === 'calendar' ? u.hidePages.includes('calendar') && u.hidePages.includes('timetable') : u.hidePages.includes(v)) ? '' : ' checked'}> ${ico(viewTab(v)[1], 15)} ${esc(viewTab(v)[0])}</label></div>`).join('') : `<div class="vrow vsub"><label><input type="checkbox" data-pg="${esc(s[3][0])}"${u.hidePages.includes(s[3][0]) ? '' : ' checked'}> Show in the sidebar</label></div>`}</div>`;
+    return `<div class="vsec"><div class="vrow vsh"><b${s.color ? ` style="--sc:${s.color}" class="sc"` : ''}>${ico(s[2], 16)} ${esc(s[1])}</b><span><button class="ib sm${U.secEdit === id ? ' on' : ''}" data-seclook="${esc(id)}" title="重命名、图标和颜色" aria-label="重命名或调整${esc(s[1])}的样式">${ic('pencil', 14)}</button>${arrows(k, s[1], i)}</span></div>${U.secEdit === id ? secLookHtml(s) : ''}${s[3].length > 1 || s[3][0] !== id ? s[3].filter(v => v !== 'timetable').map(v => `<div class="vrow vsub"><label><input type="checkbox" data-pg="${esc(v)}"${(v === 'calendar' ? u.hidePages.includes('calendar') && u.hidePages.includes('timetable') : u.hidePages.includes(v)) ? '' : ' checked'}> ${ico(viewTab(v)[1], 15)} ${esc(viewTab(v)[0])}</label></div>`).join('') : `<div class="vrow vsub"><label><input type="checkbox" data-pg="${esc(s[3][0])}"${u.hidePages.includes(s[3][0]) ? '' : ' checked'}> 在侧边栏中显示</label></div>`}</div>`;
   };
   // a section that is hidden is not in the list above, so it is offered here to be brought back
   const hidden = navKeys().filter(k => k.startsWith('sec:') && !navVisible(k)).map(navSecOf).filter(Boolean);
-  return `<div class="vlist navlist pinlist">${keys.map(row).join('')}</div>${hidden.length ? `<div class="vlist"><div class="vsec"><div class="vrow vsh"><b>Hidden</b></div>${hidden.map(s => `<div class="vrow vsub"><label><input type="checkbox" data-showsec="${esc(s[0])}"> ${ico(s[2], 15)} ${esc(s[1])}</label></div>`).join('')}</div></div>` : ''}<p class="hint">Related views share one place: Tasks holds the list, board, matrix and timeline; Calendar holds the month, week, 3 days, day and agenda, plus countdowns and time zones. Untick a view to hide its tab. Move the buttons with the arrows, or drag them in the sidebar: pinned views and sections can be put in any order together.</p>${typeof xsNew === 'function' ? `<div class="vadd"><button type="button" class="btn sm" data-m="xsnew">${ic('plus', 13)} Add a section…</button><small class="hint">Make your own: books, recipes, spending… or add one someone shared (Settings → Sections &amp; packs).</small></div>` : ''}${typeof pinSettingsHtml === 'function' ? pinSettingsHtml() : ''}`;
+  return `<div class="vlist navlist pinlist">${keys.map(row).join('')}</div>${hidden.length ? `<div class="vlist"><div class="vsec"><div class="vrow vsh"><b>已隐藏</b></div>${hidden.map(s => `<div class="vrow vsub"><label><input type="checkbox" data-showsec="${esc(s[0])}"> ${ico(s[2], 15)} ${esc(s[1])}</label></div>`).join('')}</div></div>` : ''}<p class="hint">相关视图共用一个入口：任务包含清单、看板、矩阵和时间线；日历包含月、周、3天、日和议程，以及倒计时和时区。取消勾选即可隐藏某个视图的标签。用箭头移动按钮，或在侧边栏中拖动：固定视图和分区可以任意混合排序。</p>${typeof xsNew === 'function' ? `<div class="vadd"><button type="button" class="btn sm" data-m="xsnew">${ic('plus', 13)} 添加分区…</button><small class="hint">创建你自己的分区：书籍、食谱、支出……或添加别人分享的分区（设置 → 分区与扩展包）。</small></div>` : ''}${typeof pinSettingsHtml === 'function' ? pinSettingsHtml() : ''}`;
 }
 function uiMovePage(k, d) {
   const u = S.settings.ui, order = pageOrder();
@@ -317,11 +317,11 @@ document.addEventListener('dragend', () => { U.ldrag = U.pdrag = null; });
 function uiNavDrop(el) {
   const t = getT(U.drag); if (!t) return false;
   const nav = el.dataset.nav;
-  if (nav.startsWith('list:')) { if (!S.lists.some(l => l.id === nav.slice(5))) return false; t.listId = nav.slice(5); t.section = null; toast('Moved to “' + listOf(t.listId).name + '”'); }
-  else if (nav === 'inbox') { t.listId = 'inbox'; t.section = null; toast('Moved to Inbox'); }
-  else if (nav === 'today') { t.due = todayStr(); toast('Due today'); }
-  else if (nav === 'tomorrow') { t.due = ymd(addDays(new Date(), 1)); toast('Due tomorrow'); }
-  else if (nav === 'trash') { t.deleted = Date.now(); if (U.sel === t.id) U.sel = null; toast('Moved to Trash'); }
+  if (nav.startsWith('list:')) { if (!S.lists.some(l => l.id === nav.slice(5))) return false; t.listId = nav.slice(5); t.section = null; toast('已移动到“' + listOf(t.listId).name + '”'); }
+  else if (nav === 'inbox') { t.listId = 'inbox'; t.section = null; toast('已移动到收件箱'); }
+  else if (nav === 'today') { t.due = todayStr(); toast('截止日期已设为今天'); }
+  else if (nav === 'tomorrow') { t.due = ymd(addDays(new Date(), 1)); toast('截止日期已设为明天'); }
+  else if (nav === 'trash') { t.deleted = Date.now(); if (U.sel === t.id) U.sel = null; toast('已移动到回收站'); }
   else if (nav === 'done') { if (t.status === 'open') toggleDone(t); }
   else return false;
   save(); refresh(); return true;
@@ -332,30 +332,30 @@ function uiCompact(on) { const u = S.settings.ui; u.density = (on == null ? u.de
 function paletteItems(q, all) {
   const go = (label, hint, run) => ({ label, hint, run });
   const out = [
-    ...PAGES.map(([k, n]) => go('Go to ' + n, 'View', () => { U.page = k; U.sel = null; render(); })),
-    ...(typeof csecEntries === 'function' ? csecEntries().map(([k, n]) => go('Go to ' + n, 'Section', () => { U.page = k; U.sel = null; render(); })) : []),
-    ...(typeof pinHere === 'function' && pinHere() ? [go(pinList().includes(pinHere()) ? 'Unpin this view from the ' + pinWhere() : 'Pin this view to the ' + pinWhere(), 'View', () => pinToggle(pinHere()))] : []),
-    ...SMART.map(([k, n]) => go('Open ' + n, 'List', () => setNav(k))),
-    ...S.lists.filter(l => l.id !== 'inbox').map(l => go('Open list: ' + listLabel(l.id), 'List', () => setNav('list:' + l.id))),
-    ...S.projects.map(p => go('Open project: ' + p.name, 'Project', () => setNav('project:' + p.id))),
-    go('Import from another app…', 'Action', () => openImport()), go('Add a pack by code…', 'Packs', () => packCodeOpen('')), go('Browse the pack library…', 'Packs', () => packLibraryOpen()), go('Add several from text…', 'Action', () => tbOpen()), go('New list…', 'Action', () => openListForm(null, '')), go('New project…', 'Action', () => openProjectForm(null)),
-    go('Open Completed', 'List', () => setNav('done')), go('Open Trash', 'List', () => setNav('trash')),
-    go('Toggle sidebar', '[', () => uiToggle('side')), go('Toggle task details', ']', () => uiToggle('detail')),
-    go('Focus mode: hide both panels', '\\', uiFocus),
-    go('Toggle compact density', 'Layout', () => { uiCompact(); render(); }),
-    ...(typeof xsNew === 'function' ? [go('New section…', 'Action', () => { xsNew(); }), go('New contact…', 'Action', () => { U.page = 'contacts'; U.sel = null; render(); ctEditForm(null); })] : []),
-    go('New list…', 'Action', () => ACT.addlist()), go('New template…', 'Action', () => TPL_ACT.tpladd()), go('New note', 'Action', () => { U.page = 'notes'; U.sel = null; render(); ACT.noteadd(); }), go('Settings…', 'Action', openSettings),
-    go('Keyboard shortcuts', '?', openShortcuts), go('Help & user guide', 'Help', () => openHelp()), go('About OpenTick: version, licences, credits', 'Help', () => openAbout()),
-    go('Interface size…', 'Appearance', openSettings), go('Background effects…', 'Appearance', openBgSettings),
-    go('Timeline: zoom in', 'Timeline', () => { U.page = 'gantt'; render(); gtZoom(1); }), go('Timeline: zoom out', 'Timeline', () => { U.page = 'gantt'; render(); gtZoom(-1); }),
-    go('Timeline: choose table columns…', 'Timeline', () => { U.page = 'gantt'; render(); openGtCols(); }),
-    go('Timeline: print / save as PDF', 'Timeline', () => { U.page = 'gantt'; render(); setTimeout(gtPrint, 100); }), go('Timeline: export…', 'Timeline', () => { U.page = 'gantt'; render(); openGtExport(); }),
-    ...themeList().map(t => go('Theme: ' + t[1], 'Theme', () => { S.settings.theme = t[0]; applyTheme(); save(); })),
+    ...PAGES.map(([k, n]) => go('前往' + n, 'View', () => { U.page = k; U.sel = null; render(); })),
+    ...(typeof csecEntries === 'function' ? csecEntries().map(([k, n]) => go('前往' + n, 'Section', () => { U.page = k; U.sel = null; render(); })) : []),
+    ...(typeof pinHere === 'function' && pinHere() ? [go(pinList().includes(pinHere()) ? '从' + pinWhere() + '取消固定此视图' : '将此视图固定到' + pinWhere(), 'View', () => pinToggle(pinHere()))] : []),
+    ...SMART.map(([k, n]) => go('打开' + n, 'List', () => setNav(k))),
+    ...S.lists.filter(l => l.id !== 'inbox').map(l => go('打开清单：' + listLabel(l.id), 'List', () => setNav('list:' + l.id))),
+    ...S.projects.map(p => go('打开项目：' + p.name, 'Project', () => setNav('project:' + p.id))),
+    go('从其他应用导入…', 'Action', () => openImport()), go('用代码添加扩展包…', 'Packs', () => packCodeOpen('')), go('浏览扩展包库…', 'Packs', () => packLibraryOpen()), go('从文本批量添加…', 'Action', () => tbOpen()), go('新建清单…', 'Action', () => openListForm(null, '')), go('新建项目…', 'Action', () => openProjectForm(null)),
+    go('打开已完成', 'List', () => setNav('done')), go('打开回收站', 'List', () => setNav('trash')),
+    go('显示/隐藏侧边栏', '[', () => uiToggle('side')), go('显示/隐藏任务详情', ']', () => uiToggle('detail')),
+    go('专注模式：隐藏两个面板', '\\', uiFocus),
+    go('切换紧凑间距', 'Layout', () => { uiCompact(); render(); }),
+    ...(typeof xsNew === 'function' ? [go('新建分区…', 'Action', () => { xsNew(); }), go('新建联系人…', 'Action', () => { U.page = 'contacts'; U.sel = null; render(); ctEditForm(null); })] : []),
+    go('新建清单…', 'Action', () => ACT.addlist()), go('新建模板…', 'Action', () => TPL_ACT.tpladd()), go('新建笔记', 'Action', () => { U.page = 'notes'; U.sel = null; render(); ACT.noteadd(); }), go('设置…', 'Action', openSettings),
+    go('键盘快捷键', '?', openShortcuts), go('帮助与使用指南', 'Help', () => openHelp()), go('关于 OpenTick：版本、许可证、致谢', 'Help', () => openAbout()),
+    go('界面大小…', 'Appearance', openSettings), go('背景效果…', 'Appearance', openBgSettings),
+    go('时间线：放大', 'Timeline', () => { U.page = 'gantt'; render(); gtZoom(1); }), go('时间线：缩小', 'Timeline', () => { U.page = 'gantt'; render(); gtZoom(-1); }),
+    go('时间线：选择表格列…', 'Timeline', () => { U.page = 'gantt'; render(); openGtCols(); }),
+    go('时间线：打印 / 保存为 PDF', 'Timeline', () => { U.page = 'gantt'; render(); setTimeout(gtPrint, 100); }), go('时间线：导出…', 'Timeline', () => { U.page = 'gantt'; render(); openGtExport(); }),
+    ...themeList().map(t => go('主题：' + t[1], 'Theme', () => { S.settings.theme = t[0]; applyTheme(); save(); })),
   ];
   if (all === true) return out; // every command, unfiltered (a quick button runs one by its name: qbtn.js)
   q = q.toLowerCase().trim();
   const hit = out.filter(i => !q || i.label.toLowerCase().includes(q));
-  const tpls = q.length > 0 ? S.templates.filter(x => (x.name + ' ' + x.tags.join(' ')).toLowerCase().includes(q)).slice(0, 6).map(x => go('Use template: ' + (x.name || 'Untitled'), 'Template', () => tplFill(x.id))) : [];
+  const tpls = q.length > 0 ? S.templates.filter(x => (x.name + ' ' + x.tags.join(' ')).toLowerCase().includes(q)).slice(0, 6).map(x => go('使用模板：' + (x.name || '未命名'), 'Template', () => tplFill(x.id))) : [];
   const notes = q.length > 1 ? S.notes.filter(n => (noteTitle(n) + ' ' + n.body).toLowerCase().includes(q)).slice(0, 5).map(n => go(noteTitle(n), 'Note', () => openNoteById(n.id))) : [];
   const tasks = q.length > 1 ? S.tasks.filter(t => !t.deleted && !t.log && (t.title || '').toLowerCase().includes(q)).slice(0, 8).map(t => go(t.title, 'Task', () => { setNav(t.listId === 'inbox' ? 'inbox' : 'list:' + t.listId); U.sel = t.id; renderMain(); renderDetail(); })) : [];
   const people = q.length > 1 && typeof ctMatch === 'function' ? S.contacts.filter(c => ctMatch(c, q)).slice(0, 5).map(c => go(c.name, 'Contact', () => { U.page = 'contacts'; U.sel = null; render(); ctProfile(c.id); })) : [];
@@ -363,9 +363,10 @@ function paletteItems(q, all) {
 }
 function openPalette() {
   let sel = 0, items = paletteItems('');
-  const list = () => items.map((i, n) => `<div class="pal-i${n === sel ? ' on' : ''}" data-n="${n}"><span>${esc(i.label)}</span><small>${esc(i.hint)}</small></div>`).join('') || '<p class="hint">Nothing matches.</p>';
+  const HINT_ZH = { View: '视图', Section: '分区', List: '清单', Project: '项目', Action: '操作', Packs: '扩展包', Layout: '布局', Help: '帮助', Appearance: '外观', Timeline: '时间线', Theme: '主题', Template: '模板', Note: '笔记', Task: '任务', Contact: '联系人' };
+  const list = () => items.map((i, n) => `<div class="pal-i${n === sel ? ' on' : ''}" data-n="${n}"><span>${esc(i.label)}</span><small>${esc(HINT_ZH[i.hint] || i.hint)}</small></div>`).join('') || '<p class="hint">没有匹配项。</p>';
   const run = n => { const it = items[n]; if (!it) return; closeModal(); it.run(); };
-  openModal(`<input id="pal-q" class="pal-q" placeholder="Type a command, view, list or task…" autocomplete="off"><div id="pal-l" class="pal-l">${list()}</div>`, m => {
+  openModal(`<input id="pal-q" class="pal-q" placeholder="输入命令、视图、清单或任务…" autocomplete="off"><div id="pal-l" class="pal-l">${list()}</div>`, m => {
     const q = $('#pal-q', m), l = $('#pal-l', m), paint = () => { l.innerHTML = list(); const on = $('.pal-i.on', m); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' }); };
     q.focus();
     m.oninput = () => { items = paletteItems(q.value); sel = 0; paint(); };
