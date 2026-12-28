@@ -3,7 +3,7 @@
    The editor works on a copy of the section (`st`); a closed details panel leaves its field untouched, an open one is read back into it, and everything goes through
    xsNormalise on save, which cuts whatever does not fit. A formula is shown with field NAMES (what a person writes) and stored with field IDS (so a rename breaks nothing). */
 const xfeOpen = { f: new Set(), t: new Set() }; // which details panels are open, by field id / template id (kept across repaints, cleared when the editor opens)
-const XFE_OPS = [['equals', 'is'], ['notEquals', 'is not'], ['in', 'is one of'], ['notIn', 'is none of'], ['filled', 'has a value'], ['empty', 'is empty']];
+const XFE_OPS = [['equals', '等于'], ['notEquals', '不等于'], ['in', '是其中之一'], ['notIn', '都不是'], ['filled', '有值'], ['empty', '为空']];
 const xfeRow = (label, ctl, hint) => `<label class="xfe-r"><span>${label}</span>${ctl}${hint ? `<small class="hint">${hint}</small>` : ''}</label>`;
 const xfeIn = (k, v, attrs) => `<input data-fd="${k}" value="${esc(v == null ? '' : v)}" ${attrs || ''} autocomplete="off">`;
 const xfeChk = (k, on, label) => `<label class="chkl"><input type="checkbox" data-fd="${k}"${on ? ' checked' : ''}> ${label}</label>`;
@@ -18,36 +18,36 @@ function xfeFormulaStore(src, fields) { return xfRewrite(src, ref => { const f =
 function xfeSample(s) { const e = s ? xsEntries(s)[0] : null; return e ? { vals: e.vals, title: e.title } : { vals: {}, title: '' }; }
 // what a formula would give for the first entry (or for an empty one), as a line of text
 function xfePreview(src, st, f, s) {
-  const text = String(src || '').trim(); if (!text) return { ok: false, html: 'Write a formula, for example <code>[Price] * [Quantity]</code>.' };
+  const text = String(src || '').trim(); if (!text) return { ok: false, html: '请写公式，例如 <code>[单价] * [数量]</code>。' };
   const fields = st.fields.map(x => (x === f ? { ...x, formula: xfeFormulaStore(text, st.fields) } : x)), sam = xfeSample(s), r = xfCheck(xfeFormulaStore(text, st.fields), fields, f.id, sam.vals, f.name);
   if (!r.ok) return { ok: false, html: `${ic('alert', 13)} ${esc(r.err)}` };
-  const shown = r.value === null ? 'empty (a field it needs is empty)' : xfdText({ ...f, type: 'calculated' }, r.value) || String(r.value);
-  return { ok: true, html: `${ic('check', 13)} ${sam.title ? 'For “' + esc(sam.title) + '”' : 'With nothing filled in'}: <b>${esc(shown)}</b>` };
+  const shown = r.value === null ? '为空（所需的某个字段为空）' : xfdText({ ...f, type: 'calculated' }, r.value) || String(r.value);
+  return { ok: true, html: `${ic('check', 13)} ${sam.title ? '以“' + esc(sam.title) + '”计算' : '在未填写任何内容时'}: <b>${esc(shown)}</b>` };
 }
 
 /* ---------- the details of one field ---------- */
 function xfeDefault(f) {
   const v = f.def, t = f.type;
-  if (t === 'check') return xfeChk('def', v === true, 'Ticked to begin with');
-  if (t === 'date') return xfeRow('Starts as', `<span class="xfe-2">${xfeSel('defmode', [['', 'Empty'], ['today', 'Today'], ['date', 'A date']], v === 'today' ? 'today' : v ? 'date' : '')}<input type="date" data-fd="def" value="${v && v !== 'today' ? esc(v) : ''}"></span>`);
-  if (t === 'select') return xfeRow('Starts as', xfeSel('def', [['', 'Empty'], ...(f.opts || []).map(o => [o, o])], v || ''));
-  if (t === 'rating') return xfeRow('Starts as', xfeSel('def', [['', 'No rating'], ...[1, 2, 3, 4, 5].map(n => [String(n), n + (n === 1 ? ' star' : ' stars')])], v ? String(v) : ''));
-  if (t === 'multiselect') return `<fieldset class="xfe-m"><legend>Starts with</legend>${(f.opts || []).map(o => `<label class="chkl"><input type="checkbox" data-fdm="def" value="${esc(o)}"${(v || []).includes(o) ? ' checked' : ''}> ${esc(o)}</label>`).join('') || '<small class="hint">Add options first.</small>'}</fieldset>`;
-  if (t === 'tags') return xfeRow('Starts with', xfeIn('def', (v || []).map(x => '#' + x).join(' '), 'placeholder="#one #two"'));
-  if (t === 'number') return xfeRow('Starts as', xfeIn('def', v == null ? '' : v, 'type="number" step="any"'));
-  return xfeRow('Starts as', xfeIn('def', v || '', 'maxlength="500"'));
+  if (t === 'check') return xfeChk('def', v === true, '初始为勾选状态');
+  if (t === 'date') return xfeRow('初始值', `<span class="xfe-2">${xfeSel('defmode', [['', '空'], ['today', '今天'], ['date', '指定日期']], v === 'today' ? 'today' : v ? 'date' : '')}<input type="date" data-fd="def" value="${v && v !== 'today' ? esc(v) : ''}"></span>`);
+  if (t === 'select') return xfeRow('初始值', xfeSel('def', [['', '空'], ...(f.opts || []).map(o => [o, o])], v || ''));
+  if (t === 'rating') return xfeRow('初始值', xfeSel('def', [['', '无评分'], ...[1, 2, 3, 4, 5].map(n => [String(n), n + ' 星'])], v ? String(v) : ''));
+  if (t === 'multiselect') return `<fieldset class="xfe-m"><legend>初始选项</legend>${(f.opts || []).map(o => `<label class="chkl"><input type="checkbox" data-fdm="def" value="${esc(o)}"${(v || []).includes(o) ? ' checked' : ''}> ${esc(o)}</label>`).join('') || '<small class="hint">请先添加选项。</small>'}</fieldset>`;
+  if (t === 'tags') return xfeRow('初始标签', xfeIn('def', (v || []).map(x => '#' + x).join(' '), 'placeholder="#标签一 #标签二"'));
+  if (t === 'number') return xfeRow('初始值', xfeIn('def', v == null ? '' : v, 'type="number" step="any"'));
+  return xfeRow('初始值', xfeIn('def', v || '', 'maxlength="500"'));
 }
 function xfeFormat(f) {
-  const o = f.fmt || {}, styles = [['number', 'Number'], ['integer', 'Whole number'], ['percent', 'Percent (45 shows as 45%)'], ['ratio', 'Ratio (0.45 shows as 45%)']];
-  if (f.type === 'calculated') styles.push(['date', 'A date (the result is a day)']);
-  return `<fieldset class="xfe-m"><legend>How it looks</legend>${xfeRow('Style', xfeSel('fmt.style', styles, o.style || 'number'))}<span class="xfe-2">${xfeRow('Decimals', xfeIn('fmt.dec', o.dec, 'type="number" min="0" max="6" step="1" placeholder="Automatic"'))}${xfeRow('Unit', xfeIn('fmt.unit', o.unit, 'maxlength="12" placeholder="kg, pages…"'))}</span><span class="xfe-2">${xfeRow('Before', xfeIn('fmt.prefix', o.prefix, 'maxlength="8" placeholder="$"'))}${xfeRow('After', xfeIn('fmt.suffix', o.suffix, 'maxlength="12" placeholder="/ month"'))}</span>${xfeChk('fmt.thou', o.thou !== false, 'Group thousands (1,234)')}${xfeChk('fmt.bar', !!o.bar, 'Show a progress bar')}${xfeRow('Bar is full at', xfeIn('fmt.barMax', o.barMax, 'type="number" min="0" step="any" placeholder="100"'), 'Ratio style: 1 is full.')}</fieldset>`;
+  const o = f.fmt || {}, styles = [['number', '数字'], ['integer', '整数'], ['percent', '百分比（45 显示为 45%）'], ['ratio', '比例（0.45 显示为 45%）']];
+  if (f.type === 'calculated') styles.push(['date', '日期（结果为某一天）']);
+  return `<fieldset class="xfe-m"><legend>显示方式</legend>${xfeRow('样式', xfeSel('fmt.style', styles, o.style || 'number'))}<span class="xfe-2">${xfeRow('小数位', xfeIn('fmt.dec', o.dec, 'type="number" min="0" max="6" step="1" placeholder="自动"'))}${xfeRow('单位', xfeIn('fmt.unit', o.unit, 'maxlength="12" placeholder="kg、页…"'))}</span><span class="xfe-2">${xfeRow('前缀', xfeIn('fmt.prefix', o.prefix, 'maxlength="8" placeholder="$"'))}${xfeRow('后缀', xfeIn('fmt.suffix', o.suffix, 'maxlength="12" placeholder="/ 月"'))}</span>${xfeChk('fmt.thou', o.thou !== false, '千位分隔（1,234）')}${xfeChk('fmt.bar', !!o.bar, '显示进度条')}${xfeRow('进度条满格值', xfeIn('fmt.barMax', o.barMax, 'type="number" min="0" step="any" placeholder="100"'), '比例样式下，1 为满格。')}</fieldset>`;
 }
 function xfeLimits(f) {
   const t = f.type;
-  if (t === 'number') return `<span class="xfe-2">${xfeRow('Smallest', xfeIn('min', f.min, 'type="number" step="any"'))}${xfeRow('Largest', xfeIn('max', f.max, 'type="number" step="any"'))}</span>${xfeChk('int', f.int, 'Whole numbers only')}`;
-  if (t === 'date') { const md = k => (f[k] === 'today' ? 'today' : f[k] ? 'date' : ''); return xfeRow('Earliest', `<span class="xfe-2">${xfeSel('minmode', [['', 'Any day'], ['today', 'Today'], ['date', 'A date']], md('min'))}<input type="date" data-fd="min" value="${f.min && f.min !== 'today' ? esc(f.min) : ''}"></span>`) + xfeRow('Latest', `<span class="xfe-2">${xfeSel('maxmode', [['', 'Any day'], ['today', 'Today'], ['date', 'A date']], md('max'))}<input type="date" data-fd="max" value="${f.max && f.max !== 'today' ? esc(f.max) : ''}"></span>`) + xfeRow('Shown as', xfeSel('fmt.datefmt', [['short', 'Short (15 Jan 2026)'], ['long', 'Long (Thursday 15 January 2026)'], ['iso', '2026-01-15']], (f.fmt || {}).datefmt || 'short')); }
-  if (t === 'text' || t === 'note' || t === 'url') return `<span class="xfe-2">${xfeRow('Shortest', xfeIn('minLen', f.minLen, 'type="number" min="1" max="5000" step="1"'))}${xfeRow('Longest', xfeIn('maxLen', f.maxLen, 'type="number" min="1" max="5000" step="1"'))}</span>`;
-  if (t === 'multiselect' || t === 'tags') return `<span class="xfe-2">${xfeRow('At least', xfeIn('min', f.min, 'type="number" min="1" step="1" placeholder="No minimum"'))}${xfeRow('At most', xfeIn('max', f.max, 'type="number" min="1" step="1" placeholder="No maximum"'))}</span>`;
+  if (t === 'number') return `<span class="xfe-2">${xfeRow('最小值', xfeIn('min', f.min, 'type="number" step="any"'))}${xfeRow('最大值', xfeIn('max', f.max, 'type="number" step="any"'))}</span>${xfeChk('int', f.int, '仅限整数')}`;
+  if (t === 'date') { const md = k => (f[k] === 'today' ? 'today' : f[k] ? 'date' : ''); return xfeRow('最早日期', `<span class="xfe-2">${xfeSel('minmode', [['', '任意日期'], ['today', '今天'], ['date', '指定日期']], md('min'))}<input type="date" data-fd="min" value="${f.min && f.min !== 'today' ? esc(f.min) : ''}"></span>`) + xfeRow('最晚日期', `<span class="xfe-2">${xfeSel('maxmode', [['', '任意日期'], ['today', '今天'], ['date', '指定日期']], md('max'))}<input type="date" data-fd="max" value="${f.max && f.max !== 'today' ? esc(f.max) : ''}"></span>`) + xfeRow('显示格式', xfeSel('fmt.datefmt', [['short', '短格式（2026年1月15日）'], ['long', '长格式（2026年1月15日星期四）'], ['iso', '2026-01-15']], (f.fmt || {}).datefmt || 'short')); }
+  if (t === 'text' || t === 'note' || t === 'url') return `<span class="xfe-2">${xfeRow('最短长度', xfeIn('minLen', f.minLen, 'type="number" min="1" max="5000" step="1"'))}${xfeRow('最长长度', xfeIn('maxLen', f.maxLen, 'type="number" min="1" max="5000" step="1"'))}</span>`;
+  if (t === 'multiselect' || t === 'tags') return `<span class="xfe-2">${xfeRow('至少', xfeIn('min', f.min, 'type="number" min="1" step="1" placeholder="无下限"'))}${xfeRow('至多', xfeIn('max', f.max, 'type="number" min="1" step="1" placeholder="无上限"'))}</span>`;
   return '';
 }
 // the "shown when" rows of a field: one or more conditions about other fields, joined by all / any
@@ -57,41 +57,41 @@ function xfeCondRow(st, f, c, k) {
   const others = st.fields.filter(x => x.id !== f.id), tgt = st.fields.find(x => x.id === c.field) || others[0], op = xfeOpOf(c), v = op === 'equals' ? c.equals : op === 'notEquals' ? c.notEquals : '';
   let val = '';
   if (op === 'equals' || op === 'notEquals') {
-    if (tgt && (tgt.type === 'select' || tgt.type === 'multiselect')) val = `<select data-wv aria-label="Value">${opts([['', '—'], ...(tgt.opts || []).map(o => [o, o])], v === undefined ? '' : String(v))}</select>`;
-    else if (tgt && tgt.type === 'check') val = `<select data-wv aria-label="Value">${opts([['true', 'ticked'], ['false', 'not ticked']], v === false || v === 'false' ? 'false' : 'true')}</select>`;
-    else val = `<input data-wv value="${esc(v == null ? '' : v)}" maxlength="40" aria-label="Value" autocomplete="off">`;
-  } else if (op === 'in' || op === 'notIn') val = `<input data-wv value="${esc((c.in || c.notIn || []).join(', '))}" maxlength="200" placeholder="one, two" aria-label="Values, separated by commas" autocomplete="off">`;
-  return `<div class="xfe-w" data-wr="${k}"><select data-wf aria-label="Field">${opts(others.map(x => [x.id, x.name || '(unnamed)']), tgt ? tgt.id : '')}</select><select data-wo aria-label="Condition">${opts(XFE_OPS, op)}</select>${val}<button type="button" class="ib sm" data-m="wrm" data-k="${k}" title="Remove this condition" aria-label="Remove this condition">${ic('x', 14)}</button></div>`;
+    if (tgt && (tgt.type === 'select' || tgt.type === 'multiselect')) val = `<select data-wv aria-label="值">${opts([['', '—'], ...(tgt.opts || []).map(o => [o, o])], v === undefined ? '' : String(v))}</select>`;
+    else if (tgt && tgt.type === 'check') val = `<select data-wv aria-label="值">${opts([['true', '已勾选'], ['false', '未勾选']], v === false || v === 'false' ? 'false' : 'true')}</select>`;
+    else val = `<input data-wv value="${esc(v == null ? '' : v)}" maxlength="40" aria-label="值" autocomplete="off">`;
+  } else if (op === 'in' || op === 'notIn') val = `<input data-wv value="${esc((c.in || c.notIn || []).join(', '))}" maxlength="200" placeholder="值一, 值二" aria-label="值（以逗号分隔）" autocomplete="off">`;
+  return `<div class="xfe-w" data-wr="${k}"><select data-wf aria-label="字段">${opts(others.map(x => [x.id, x.name || '（未命名）']), tgt ? tgt.id : '')}</select><select data-wo aria-label="条件">${opts(XFE_OPS, op)}</select>${val}<button type="button" class="ib sm" data-m="wrm" data-k="${k}" title="移除此条件" aria-label="移除此条件">${ic('x', 14)}</button></div>`;
 }
 function xfeWhen(st, f) {
-  const others = st.fields.filter(x => x.id !== f.id), cs = xfeConds(f); if (!others.length) return `<fieldset class="xfe-m"><legend>Shown when</legend><small class="hint">Add another field to use as a condition.</small></fieldset>`;
-  return `<fieldset class="xfe-m"><legend>Shown when</legend>${cs.rows.length > 1 ? `<label class="xfe-r"><span>Show this field when</span><select data-wm>${opts([['all', 'all of these are true'], ['any', 'any of these is true']], cs.mode)}</select></label>` : ''}${cs.rows.map((c, k) => xfeCondRow(st, f, c, k)).join('')}${cs.rows.length < 4 ? `<button type="button" class="btn sm" data-m="wadd" data-fid="${f.id}">${ic('plus', 13)} ${cs.rows.length ? 'Add a condition' : 'Only show it when…'}</button>` : ''}${cs.rows.length ? '' : '<small class="hint">Always shown. A field that is hidden keeps what was typed and counts as empty.</small>'}</fieldset>`;
+  const others = st.fields.filter(x => x.id !== f.id), cs = xfeConds(f); if (!others.length) return `<fieldset class="xfe-m"><legend>显示条件</legend><small class="hint">再添加一个字段作为条件。</small></fieldset>`;
+  return `<fieldset class="xfe-m"><legend>显示条件</legend>${cs.rows.length > 1 ? `<label class="xfe-r"><span>满足以下条件时显示此字段</span><select data-wm>${opts([['all', '全部成立'], ['any', '任一成立']], cs.mode)}</select></label>` : ''}${cs.rows.map((c, k) => xfeCondRow(st, f, c, k)).join('')}${cs.rows.length < 4 ? `<button type="button" class="btn sm" data-m="wadd" data-fid="${f.id}">${ic('plus', 13)} ${cs.rows.length ? '添加条件' : '仅在以下情况显示…'}</button>` : ''}${cs.rows.length ? '' : '<small class="hint">始终显示。隐藏的字段会保留已输入的内容，并按空值处理。</small>'}</fieldset>`;
 }
 function xfePanel(st, f, s) {
-  const t = f.type, gs = st.fgroups || [], parts = [xfeRow('Description', xfeIn('desc', f.desc, 'maxlength="200" placeholder="Help shown under the field"'))];
+  const t = f.type, gs = st.fgroups || [], parts = [xfeRow('说明', xfeIn('desc', f.desc, 'maxlength="200" placeholder="显示在字段下方的帮助文字"'))];
   if (t === 'calculated') {
     const shown = xfeFormulaShow(f.formula || '', st.fields), pv = xfePreview(shown, st, f, s);
-    parts.push(`<label class="xfe-r"><span>Formula</span><textarea data-fd="formula" rows="2" spellcheck="false" maxlength="300" placeholder="[Pages read] / [Total pages] * 100" aria-describedby="xfp-${f.id}">${esc(shown)}</textarea></label><label class="xfe-r"><span>Insert a field</span><select data-xfins aria-label="Insert a field into the formula">${opts([['', 'Choose…'], ...st.fields.filter(x => x.id !== f.id && ['number', 'rating', 'check', 'date', 'calculated'].includes(x.type)).map(x => [x.id, x.name || '(unnamed)'])], '')}</select></label><p class="xfe-pv${pv.ok ? ' ok' : ' bad'}" id="xfp-${f.id}" data-xfpv aria-live="polite">${pv.html}</p><small class="hint">Numbers, dates, tick boxes and ratings of this section, and + − × ÷ ( ), min, max, round, if, today and more. Nothing else is ever run.</small>`);
+    parts.push(`<label class="xfe-r"><span>公式</span><textarea data-fd="formula" rows="2" spellcheck="false" maxlength="300" placeholder="[已读页数] / [总页数] * 100" aria-describedby="xfp-${f.id}">${esc(shown)}</textarea></label><label class="xfe-r"><span>插入字段</span><select data-xfins aria-label="将字段插入公式">${opts([['', '请选择…'], ...st.fields.filter(x => x.id !== f.id && ['number', 'rating', 'check', 'date', 'calculated'].includes(x.type)).map(x => [x.id, x.name || '（未命名）'])], '')}</select></label><p class="xfe-pv${pv.ok ? ' ok' : ' bad'}" id="xfp-${f.id}" data-xfpv aria-live="polite">${pv.html}</p><small class="hint">可使用本分区的数字、日期、勾选框和评分字段，以及 + − × ÷ ( )、min、max、round、if、today 等函数。不会运行任何其他内容。</small>`);
   } else {
-    if (!['check', 'rating'].includes(t)) parts.push(xfeRow('Placeholder', xfeIn('ph', f.ph, 'maxlength="60" placeholder="Shown inside the empty box"')));
-    if (t !== 'check') parts.push(xfeChk('req', f.req, 'Required: an entry cannot be saved without it'));
+    if (!['check', 'rating'].includes(t)) parts.push(xfeRow('占位提示', xfeIn('ph', f.ph, 'maxlength="60" placeholder="显示在空白输入框内"')));
+    if (t !== 'check') parts.push(xfeChk('req', f.req, '必填：未填写则无法保存条目'));
     if (t === 'reference') parts.push(srefFieldRow(st, f)); else parts.push(xfeLimits(f), xfeDefault(f)); // (a reference has no starting value or limits: it points at records)
   }
   if (xfeNumber(f)) parts.push(xfeFormat(f));
-  if (gs.length) parts.push(xfeRow('Group', xfeSel('fg', [['', '(none)'], ...gs.map(g => [g.id, g.name])], f.fg || '')));
+  if (gs.length) parts.push(xfeRow('分组', xfeSel('fg', [['', '（无）'], ...gs.map(g => [g.id, g.name])], f.fg || '')));
   parts.push(xfeWhen(st, f));
   return `<div class="xs-fx" data-fx="${f.id}">${parts.join('')}</div>`;
 }
 // one line under a closed field saying what is special about it
 function xfeSummary(st, f) {
   const a = [], g = (st.fgroups || []).find(x => x.id === f.fg);
-  if (f.type === 'calculated') a.push('= ' + (xfeFormulaShow(f.formula || '', st.fields) || 'no formula yet')); if (f.req) a.push('required'); if (f.when) a.push('conditional'); if (g) a.push('in “' + g.name + '”'); if (f.def != null) a.push('has a starting value');
-  if (f.min != null || f.max != null || f.minLen != null || f.maxLen != null || f.int) a.push('limits'); if (f.fmt && Object.keys(f.fmt).length) a.push('formatted');
+  if (f.type === 'calculated') a.push('= ' + (xfeFormulaShow(f.formula || '', st.fields) || '尚无公式')); if (f.req) a.push('必填'); if (f.when) a.push('条件显示'); if (g) a.push('在“' + g.name + '”分组中'); if (f.def != null) a.push('有初始值');
+  if (f.min != null || f.max != null || f.minLen != null || f.maxLen != null || f.int) a.push('有限制'); if (f.fmt && Object.keys(f.fmt).length) a.push('有格式设置');
   return a.length ? `<small class="xs-fs">${esc(a.join(' · '))}</small>` : '';
 }
 function xfeFieldExtras(st, f, i, s) { // what xsFieldRows adds to a row: the details button's state, a summary, the panel
   const open = xfeOpen.f.has(f.id);
-  return { btn: `<button type="button" class="ib sm${open ? ' on' : ''}" data-m="fdet" data-i="${i}" aria-expanded="${open}" title="Details of this field" aria-label="Details of ${esc(f.name || 'this field')}">${ic('sliders', 14)}</button>`, tail: open ? xfePanel(st, f, s) : xfeSummary(st, f) + (f.type === 'reference' ? srefFieldRow(st, f) : '') }; // (a reference field always shows what it points at)
+  return { btn: `<button type="button" class="ib sm${open ? ' on' : ''}" data-m="fdet" data-i="${i}" aria-expanded="${open}" title="此字段的详情" aria-label="${esc(f.name || '此字段')}的详情">${ic('sliders', 14)}</button>`, tail: open ? xfePanel(st, f, s) : xfeSummary(st, f) + (f.type === 'reference' ? srefFieldRow(st, f) : '') }; // (a reference field always shows what it points at)
 }
 
 /* ---------- reading an open panel back ---------- */
@@ -135,7 +135,7 @@ function xfeReadPanel(r, f) {
 /* ---------- field groups ---------- */
 function xfeGroupsHtml(st) {
   const gs = st.fgroups || [];
-  return `<div class="pe-sec"><b>Field groups</b><small class="hint">Boxes with a heading, to keep a long form tidy. Fields without a group come first.</small><div id="xs-groups">${gs.map((g, i) => `<div class="xfe-g" data-gr="${i}"><input data-gn value="${esc(g.name)}" maxlength="40" placeholder="Group name" aria-label="Group name" autocomplete="off"><input data-gd value="${esc(g.desc || '')}" maxlength="160" placeholder="A line of help (optional)" aria-label="Group help" autocomplete="off"><span class="xs-fb"><button type="button" class="ib sm" data-m="gup" data-i="${i}"${i ? '' : ' disabled'} title="Move up" aria-label="Move group up">${ic('up', 14)}</button><button type="button" class="ib sm" data-m="gdn" data-i="${i}"${i < gs.length - 1 ? '' : ' disabled'} title="Move down" aria-label="Move group down">${ic('down', 14)}</button><button type="button" class="ib sm" data-m="grm" data-i="${i}" title="Remove this group" aria-label="Remove group">${ic('x', 14)}</button></span></div>`).join('')}</div>${gs.length < 8 ? `<button type="button" class="btn sm" data-m="gadd">${ic('plus', 13)} Add a group</button>` : ''}</div>`;
+  return `<div class="pe-sec"><b>字段分组</b><small class="hint">带标题的框，可让长表单更整洁。未分组的字段排在前面。</small><div id="xs-groups">${gs.map((g, i) => `<div class="xfe-g" data-gr="${i}"><input data-gn value="${esc(g.name)}" maxlength="40" placeholder="分组名称" aria-label="分组名称" autocomplete="off"><input data-gd value="${esc(g.desc || '')}" maxlength="160" placeholder="一行帮助文字（可选）" aria-label="分组帮助文字" autocomplete="off"><span class="xs-fb"><button type="button" class="ib sm" data-m="gup" data-i="${i}"${i ? '' : ' disabled'} title="上移" aria-label="上移分组">${ic('up', 14)}</button><button type="button" class="ib sm" data-m="gdn" data-i="${i}"${i < gs.length - 1 ? '' : ' disabled'} title="下移" aria-label="下移分组">${ic('down', 14)}</button><button type="button" class="ib sm" data-m="grm" data-i="${i}" title="移除此分组" aria-label="移除分组">${ic('x', 14)}</button></span></div>`).join('')}</div>${gs.length < 8 ? `<button type="button" class="btn sm" data-m="gadd">${ic('plus', 13)} 添加分组</button>` : ''}</div>`;
 }
 function xfeReadGroups(m, st) {
   const rows = $$('[data-gr]', m); if (!$('#xs-groups', m)) return;
@@ -150,13 +150,13 @@ function xfeMini(f, v) {
   if (f.type === 'select') return xfeRow(lab, `<select ${a}>${opts([['', '—'], ...(f.opts || []).map(o => [o, o])], v || '')}</select>`);
   if (f.type === 'rating') return xfeRow(lab, `<select ${a}>${opts([['', '—'], ...[1, 2, 3, 4, 5].map(n => [String(n), n + ' ★'])], v ? String(v) : '')}</select>`);
   if (f.type === 'multiselect') return `<fieldset class="xfe-m"><legend>${lab}</legend>${(f.opts || []).map(o => `<label class="chkl"><input type="checkbox" data-tvm="${f.id}" value="${esc(o)}"${(v || []).includes(o) ? ' checked' : ''}> ${esc(o)}</label>`).join('')}</fieldset>`;
-  if (f.type === 'tags') return xfeRow(lab, `<input ${a} value="${esc((v || []).map(x => '#' + x).join(' '))}" placeholder="#one #two" autocomplete="off">`);
+  if (f.type === 'tags') return xfeRow(lab, `<input ${a} value="${esc((v || []).map(x => '#' + x).join(' '))}" placeholder="#标签一 #标签二" autocomplete="off">`);
   if (f.type === 'note') return xfeRow(lab, `<textarea ${a} rows="2">${esc(v || '')}</textarea>`);
   return xfeRow(lab, `<input ${a} type="${{ number: 'number', date: 'date' }[f.type] || 'text'}"${f.type === 'number' ? ' step="any"' : ''} value="${esc(v == null ? '' : v)}" autocomplete="off">`);
 }
 function xfeTemplatesHtml(st) {
   const ts = st.tpls || [], fields = st.fields.filter(f => f.type !== 'calculated');
-  return `<div class="pe-sec"><b>Entry templates</b><small class="hint">Starting points for a new entry: a title, notes and values filled in for you. They never overwrite what has been typed.</small><div id="xs-tpls">${ts.map((t, j) => { const open = xfeOpen.t.has(t.id); return `<div class="xfe-t" data-tr="${j}"><div class="xs-fr"><input data-tn value="${esc(t.name)}" maxlength="40" placeholder="Template name" aria-label="Template name" autocomplete="off"><input data-td value="${esc(t.desc || '')}" maxlength="160" placeholder="What it is for" aria-label="Template description" autocomplete="off"><span class="xs-fb"><button type="button" class="ib sm${open ? ' on' : ''}" data-m="tdet" data-i="${j}" aria-expanded="${open}" title="Edit what it fills in" aria-label="Edit what ${esc(t.name || 'this template')} fills in">${ic('sliders', 14)}</button><button type="button" class="ib sm" data-m="trm" data-i="${j}" title="Remove this template" aria-label="Remove template">${ic('x', 14)}</button></span></div>${open ? `<div class="xs-fx" data-tx="${j}">${xfeRow('Title', `<input data-tt value="${esc(t.title || '')}" maxlength="200" autocomplete="off">`)}${xfeRow('Notes', `<textarea data-tnotes rows="2">${esc(t.notes || '')}</textarea>`)}${fields.map(f => xfeMini(f, (t.vals || {})[f.id])).join('') || '<small class="hint">Add fields to fill in.</small>'}</div>` : ''}</div>`; }).join('')}</div>${ts.length < 8 ? `<button type="button" class="btn sm" data-m="tadd">${ic('plus', 13)} Add a template</button>` : ''}</div>`;
+  return `<div class="pe-sec"><b>条目模板</b><small class="hint">新建条目的起点：预填标题、笔记和字段值。绝不会覆盖已输入的内容。</small><div id="xs-tpls">${ts.map((t, j) => { const open = xfeOpen.t.has(t.id); return `<div class="xfe-t" data-tr="${j}"><div class="xs-fr"><input data-tn value="${esc(t.name)}" maxlength="40" placeholder="模板名称" aria-label="模板名称" autocomplete="off"><input data-td value="${esc(t.desc || '')}" maxlength="160" placeholder="用途说明" aria-label="模板说明" autocomplete="off"><span class="xs-fb"><button type="button" class="ib sm${open ? ' on' : ''}" data-m="tdet" data-i="${j}" aria-expanded="${open}" title="编辑预填内容" aria-label="编辑${esc(t.name || '此模板')}的预填内容">${ic('sliders', 14)}</button><button type="button" class="ib sm" data-m="trm" data-i="${j}" title="移除此模板" aria-label="移除模板">${ic('x', 14)}</button></span></div>${open ? `<div class="xs-fx" data-tx="${j}">${xfeRow('标题', `<input data-tt value="${esc(t.title || '')}" maxlength="200" autocomplete="off">`)}${xfeRow('笔记', `<textarea data-tnotes rows="2">${esc(t.notes || '')}</textarea>`)}${fields.map(f => xfeMini(f, (t.vals || {})[f.id])).join('') || '<small class="hint">添加要预填的字段。</small>'}</div>` : ''}</div>`; }).join('')}</div>${ts.length < 8 ? `<button type="button" class="btn sm" data-m="tadd">${ic('plus', 13)} 添加模板</button>` : ''}</div>`;
 }
 function xfeReadTemplates(m, st) {
   if (!$('#xs-tpls', m)) return;
@@ -204,7 +204,7 @@ function xfeShowPreview(m, st, s, ta) {
 }
 // before saving: every formula must work and no condition may lead back to itself. Returns a message and the field to show, or null.
 function xfeProblem(st) {
-  for (const f of st.fields) if (f.type === 'calculated') { const r = xfCheck(f.formula || '', st.fields, f.id, {}, f.name); if (!r.ok) return { fid: f.id, msg: `The formula of “${f.name}”: ${r.err}` }; }
+  for (const f of st.fields) if (f.type === 'calculated') { const r = xfCheck(f.formula || '', st.fields, f.id, {}, f.name); if (!r.ok) return { fid: f.id, msg: `“${f.name}”的公式：${r.err}` }; }
   const plan = xfdPlan({ fields: st.fields }); for (const id of Object.keys(plan.loops)) { const f = st.fields.find(x => x.id === id); return { fid: id, msg: `“${f ? f.name : id}”: ${plan.loops[id]}` }; }
   return null;
 }
