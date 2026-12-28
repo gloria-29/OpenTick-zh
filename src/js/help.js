@@ -5,284 +5,283 @@ const HELP_URL = 'https://github.com/JebbyCodes/OpenTick';
 const helpCanPrint = () => typeof window !== 'undefined' && typeof window.print === 'function' && !isAndroidApp() && !(typeof isIosApp === 'function' && isIosApp());
 const kbd = k => `<kbd>${k}</kbd>`;
 const HELP = [
-  ['start', 'Getting started', `
-<p>OpenTick is a private, offline-first planner. Tasks, notes, a calendar with month, week and day views, a timeline (Gantt chart), an Eisenhower matrix, habits and a focus timer all share one set of data that lives on your device. There is no account and nothing is sent anywhere unless you set up sync.</p>
-<ol><li>Add a task in the box at the top of <b>Tasks</b>. Plain text works: <i>“Call mum tomorrow 5pm !high #family”</i> sets the date, time, priority and tag for you.</li>
-<li>Tap a task to open its details: notes, subtasks, repeat, reminder, list, tags and attachments.</li>
-<li>Look at the same work in other ways with the view buttons: List, Board, Matrix, Timeline and the Calendar (month, week, 3 days or day).</li></ol>
-<p>Everything is saved as you type. Settings (the sliders icon, or <b>More</b> on a phone) holds appearance, clock, notifications, backups and sync.</p>`],
-  ['nav', 'Navigating the app', `
-<p><b>Desktop and tablets:</b> the sidebar lists the smart views (Inbox, Today, Tomorrow, Next 7 Days, All), your lists and projects, and Completed, Won’t Do, Expired, Trash and History. The row above it has the sections: <b>Projects</b>, <b>Tasks</b> (List, Board, Matrix, Timeline), <b>Notes</b> (Notes, Templates), <b>Calendar</b> (Month, Week, 3 days, Day, Agenda, Classes, Countdowns, Time zones), <b>Habits</b> (Habits, Focus) and <b>Contacts</b>, plus any section you have made yourself (see <i>Your own sections</i>). A section with more than one view shows small tabs under its title to switch between them; the section remembers the view you used last. ${kbd('1')}–${kbd('9')} open the sections in the order they are shown (a pinned view counts as a section, so it opens the pinned page itself), and ${kbd('V')} / ${kbd('Shift')}+${kbd('V')} step through the views of the current one.</p>
-<p><b>Phones:</b> a bar along the bottom has the sections (Tasks, Notes, Calendar and so on) and <b>More</b>. The tabs under the title switch views within a section. The ☰ button at the top opens the sidebar. Narrow windows hide the details panel; opening a task shows it full screen.</p>
-<p><b>Won’t do and Expired:</b> both end a task without doing it. <i>Won’t Do</i> is your choice; <i>Expired</i> is for a task that can no longer be done (the bin day went by, the event is over). On a task that repeats, OpenTick asks whether this applies to <b>just this time</b> (the series carries on with its next date) or <b>the whole series</b>. <i>Reopen</i> undoes either.</p>
-<p><b>Pin any view next to the sections.</b> Right-click (or press and hold on a touch screen) a view tab such as <i>Board</i>, <i>Week</i> or <i>Classes</i>, or a page’s title, and choose <i>Pin … to the sidebar</i> (<i>to the tab bar</i> on a phone). It appears beside Projects, Tasks, Notes, Calendar and Habits as a shortcut, and the tab stays where it was. Pinned buttons and sections share one order: right-click or press and hold any button to move it earlier or later (a pin can sit between two sections), or drag it on a computer. Settings → General → Layout lists everything in that order with arrows. A button lights up only when it is the one you pressed, so Calendar and a pinned Classes never both look selected. You can pin up to ten. Pins are a layout choice, so they stay on this device.</p>
-<p>Search everything with the box in the sidebar, or press ${kbd('/')} or ${kbd('Ctrl')}+${kbd('K')}: tasks, notes, templates, lists, projects, tags, habits, countdowns, time zones, boards, pages, commands and settings answer from one place (${kbd('↑')} ${kbd('↓')} choose, ${kbd('Enter')} opens). Settings has its own search box at the top. <b>Templates</b> are the second tab of the Notes section, and the Notes page has a <b>New note from a template</b> button. ${kbd('Ctrl')}+${kbd('Shift')}+${kbd('P')} opens the command palette, which runs most actions by name, including opening this Help.</p>`],
-  ['timetable', 'Calendar: the Timetable (week, 3 days, day)', `
-<p>The Calendar is one page with one set of buttons: <b>Month</b> and <b>Agenda</b> list your tasks by date, and <b>Week</b>, <b>3 days</b> and <b>Day</b> show a time grid with your weekly <b>slots</b> (repeating blocks such as lessons or shifts) and any <b>task that has a time</b>. Pick the view in the row under the title; the arrows and <b>Today</b> move through time and keep the date you were looking at. <b>Add</b> makes a task, a lesson or a slot, and the <b>⋯ More</b> menu holds the rest.</p>
-<ul><li><b>Add:</b> click or drag on an empty part of the grid (or use <b>Add</b>) to make a slot or a timed task. On a phone, tap the round + button.</li>
-<li><b>Move:</b> drag a block; it snaps to 15 minutes. <b>Resize:</b> drag its top or bottom edge. On touch screens press and hold a block until it lifts (a short buzz), then drag.</li>
-<li><b>Times</b> are written the way the 12 / 24-hour clock setting says (Settings → General → Time format). Every block shows its start and end; short blocks put the time beside the title, narrow ones put it underneath.</li>
-<li><b>All day</b> tasks (a date but no time) sit in the row under the days. Press that row’s label to fold it away and free space; the count stays visible.</li>
-<li><b>⋯ More → Timetable settings</b> (on Week, 3 days and Day) opens the grid’s options: hide the quiet hours (6:00–22:00 plus anything scheduled or the current time), choose your own first and last hour, <i>fit the day to the screen</i> so more hours show without scrolling, and show or hide weekends.</li>
-<li>Two slots that overlap are drawn side by side and outlined in red so a clash is easy to see.</li>
-<li><b>Lessons and exams:</b> classes from the Classes page are drawn in the grid at their times (outlined, with the room and teacher), and exams appear as timed tasks. A task that belongs to a lesson sits inside that lesson’s block. Tap a lesson for its tasks, to add one, or to cancel it for one day; days off hide lessons.</li></ul>`],
-  ['classes', 'Classes: lessons, exams and homework', `
-<p>The <b>Classes</b> tab in the Calendar opens a weekly lessons page: a school week, a university course list, a training rota. Call it what you like in <i>sliders → Name</i> (Classes, Lessons, Courses, Lectures, Schedule…). The <b>Calendar</b> button at the top takes you back to the week and day grid. <b>Lessons, exams, homework and tasks are all part of the same timetable:</b> the planner draws your lessons beside your slots and timed tasks, and Classes is the same data laid out for studying.</p>
-<ul><li><b>Pages:</b> <i>Today</i> (what is on now and next, and how long until it ends), <i>Day</i> (everything on one day as an agenda: lessons, slots, timed tasks and breaks, each with its start and end), <i>Week</i> (the whole grid at a glance), <i>Exams</i>, <i>Homework</i>, <i>Subjects</i>, <i>Teachers</i> and <i>Notes</i>. Nothing needs scrolling sideways, and names wrap instead of scrolling past: on a narrow phone a long name shrinks to its short name (set one under Subjects) so every lesson is readable.</li>
-<li><b>Lesson times:</b> start with <i>Use a standard school day</i> or enter your own periods and breaks (<i>sliders → Lesson times</i>). Lessons are placed by these times, and drawn at those times in the planner.</li>
-<li><b>Subjects</b> have a colour, an icon, a short name, a usual room and a teacher. Tap an empty cell in the week to put a class there; tap a lesson to see its tasks, change it, cancel it for just that day, or remove it.</li>
-<li><b>A / B weeks</b> and <b>days off:</b> in the settings turn on <i>Alternate between week A and week B</i>, and add holidays so lessons are hidden on those days.</li>
-<li><b>Exams and homework are ordinary tasks.</b> They live in a list (or sublist or project) you choose, can have subtasks, notes, a reminder and attachments, and show up in Today, the calendar and the matrix. Set a task’s <i>Type</i> to Exam or Homework, and its <i>Class</i> (and, for an exam, the room), in the task’s details, or type it in the quick-add box: <i>“Chapter 4 test /exam @physics friday 9am”</i> or <i>“Exercises 3 to 8 /hw @maths tomorrow”</i>.</li>
-<li><b>Tasks on top of a lesson:</b> a task can belong to a lesson. Choose <i>Lesson</i> in its details, or press <i>Next lesson</i> on homework to set the due date and the lesson in one tap. It then sits on that lesson in the planner and shows under it on the Day page.</li>
-<li>The <b>Add</b> menu makes a lesson, exam, homework, task, weekly slot or day off from wherever you are. Existing school data from older versions is converted for you: exams and homework become tasks in a list called <i>Classes</i>.</li>
-<li>A <b>reminder</b> arrives shortly before each lesson (settings → Remind me). OpenTick cannot silence your phone during lessons; use your system’s Do Not Disturb schedule for that.</li>
-<li>It is saved, encrypted (when you turn that on), backed up and synced like everything else. <i>Show lessons on the main timetable</i> in the settings hides them from the planner if you would rather keep it to tasks and slots.</li></ul>`],
-  ['contacts', 'Contacts', `
-<p><b>Contacts</b> is the book of people you work and study with. Add someone with <i>+ Contact</i>: name (and a nickname), role, organisation, any number of emails and phone numbers with labels, website, address, birthday, a time zone, your own notes and tags.</p>
-<ul><li><b>Available hours.</b> Give each person the stretches of the week when they can be reached (several a day is fine, and there are presets). The card says <i>Available now · until 3:00 PM</i> or <i>Free tomorrow from 9:00 AM</i>, worked out in <i>their</i> time zone if you set one. The <i>Available now</i> filter and the <i>Available first</i> sort use it too.</li>
-<li><b>Link people to your work.</b> A task, a note, a class or an entry in one of your own sections can be linked to any number of people: use <i>People</i> in the task details, in the note’s details, in a class, or <i>Link</i> / <i>New</i> on the person’s own page. The person’s page lists everything linked to them, and each side opens the other. The link is stored on the task or note, so deleting a person simply removes it.</li>
-<li><b>Mention people in text.</b> Write <code>@[Anna Smith]</code> in a note or a task’s notes (or type <code>@</code> in the block editor and pick a name, or use the <i>Mention</i> button in the note toolbar). It becomes a link to their page and counts as a link. Rename a person and their mentions follow.</li>
-<li><b>Quick add:</b> type <code>+anna</code> in the task box (<i>“Send the report +anna tomorrow”</i>). A nickname, a whole name with the space left out, or a first name that only one person has will do. Nothing is picked if it could be two people.</li>
-<li><b>Class contacts.</b> Every teacher you add in Classes is also a contact (their name, email and phone are shared, so a change in either place shows in the other). The Contacts page groups them as <i>Class contacts</i>, and you can link any other person (a tutor, a head of department) to a class by hand.</li>
-<li>Contacts are saved, encrypted, backed up and synced like everything else. Email and phone buttons open your mail and phone apps; OpenTick never sends anything itself.</li></ul>`],
-  ['sections', 'Your own sections and packs', `
-<p>A <b>section</b> is a list of things with the details you choose: books with an author and a rating, recipes, spending, gift ideas, workouts, places to visit. It gets its own place in the sidebar and tab bar and behaves like Tasks and Notes: you can reorder it, hide it, pin its views, search it and use it as your start screen.</p>
-<ul><li><b>Make one:</b> <i>Add a section…</i> under Sidebar &amp; sections in Settings → Appearance, <i>New section…</i> in the command palette, or Settings → Sections &amp; packs. Start from a template (Reading list, Watchlist, Gift ideas, Recipes, Expenses, Workout log, Places) or from a blank page, then add fields: text, note, number, date, tick box, choice, rating, link or tags.</li>
-<li><b>Show it your way:</b> as a list, cards or a table; sort by any field; group by a choice or tick box; give it a colour and an icon. A section can have a tick box on each entry to work like a to-do list.</li>
-<li><b>People and notes:</b> each entry has Markdown notes (with <code>@[Name]</code> mentions) and can be linked to contacts.</li>
-<li><b>Packs:</b> a pack is one small file with sections (their fields, and optionally some starter entries) and themes. <i>Settings → Sections &amp; packs</i> lets you export any of your sections as a pack to share, and add a pack someone sent you from a file or by pasting it. A pack is data: it cannot contact the internet, and it never changes the theme you are using without you choosing it. The one thing that can be code is a <i>panel</i> some packs add to a page (a live timer, a chart); it stays off until you turn it on, runs in a sandbox with no internet, and sees only what you allow. It cannot see or change your other sections (Tasks, Notes, Habits, Projects, Contacts, Countdowns, Classes and the rest) unless you allow it. Adding a pack always makes new sections; it never overwrites yours. Packs can also come from the <b>pack library</b> by a short code (see the next section).</li>
-<li><b>What a pack may do with your other sections:</b> only what you allow, one permission at a time, under <i>Settings → Sections &amp; packs → Permissions</i>: for example read titles, add a task, change a room or delete its own records, and take any of it back at any moment. Allowing a pack to reach <i>any of your records</i>, or a contact’s personal details (email, phone, address, birthday and so on), is shown as <i>Wide</i>, is never ticked for you and asks you to confirm. A pack only acts when you press one of its buttons; changing or deleting asks first and shows an <i>Undo</i>. Nothing works while the app is locked, and each use is listed in the pack’s Activity.</li>
-<li>Sections, entries and contacts are part of your data: they are saved, encrypted, backed up and synced like tasks and notes.</li></ul>`],
-  ['packlib', 'The pack library and pack codes', `
-<p>The <b>pack library</b> is a public collection of packs that anyone can share (a separate project, <a href="https://github.com/JebbyCodes/OpenTick-Packs" data-ext target="_blank" rel="noopener noreferrer">OpenTick-Packs</a>). Every pack in it has a <b>code</b> like <code>HN6G-1CE5</code>. Type the code and OpenTick fetches that pack, shows what is inside and adds it when you say so, like a shared deck code in a flashcard app.</p>
-<ul><li><b>Open with app:</b> the library website’s <i>Open with app</i> button (beside <i>Copy code</i>) opens OpenTick with the code filled in; you still press <i>Find pack</i> and look the pack over first. On Windows and Linux, turn on <i>Open library links in this app</i> in Settings → Sections &amp; packs once.</li><li><b>Add by code:</b> <i>Settings → Sections &amp; packs → Pack library</i>, or <i>Add a pack by code…</i> in the command palette. Capitals and the dash do not matter (<code>hn6g1ce5</code> works); an <code>O</code> is read as a zero and an <code>I</code> or <code>L</code> as a one. Pasting a code into <i>Add a pack</i> works too.</li>
-<li><b>Report a problem · Open on the website:</b> a pack from the library has these two buttons on its screen and in <i>Installed packs</i>. <i>Report a problem</i> needs no account and files a <b>public</b> issue (so write nothing private), except a <i>security</i> report, which is kept private; the technical details (OpenTick version, platform, the pack&rsquo;s own warnings) can be left out, and nothing from your data is ever sent.</li>
-<li><b>Library account (optional):</b> <i>Settings → Sections &amp; packs → Library account</i> links this device to the library website, so you can rate and review packs there. No password or e-mail: the device makes a key that cannot be exported, and OpenTick shows you who asked and what is sent before anything happens. <i>Share installed packs</i> is a separate switch, off until you turn it on. Unlinking or <i>Delete all data</i> removes the key.</li>
-<li><b>Browse:</b> <i>Browse the pack library…</i> lists every pack with its description, what it adds and the topics it covers. Search by name, code or topic, filter sections or themes, and see which you already have. The library also has a website where you can read about a pack before you add it. A link such as <code>…/OpenTick/?pack=HN6G-1CE5</code> opens the web app with that pack ready to add.</li>
-<li><b>Safe by design:</b> OpenTick contacts the library only when you press <i>Find</i>, <i>Browse</i> or open a pack link. A pack is data (sections, colours, fields, drawings); the only code it can carry is a panel, which stays off until you turn it on and runs in a sandbox with no internet. OpenTick checks its size and fingerprint (SHA-256) against the library’s list before it will even show it. You always see what it contains first, and adding never overwrites what you have. The library holds no personal data of yours: your data is never sent.</li>
-<li><b>Share your own:</b> export a section as a pack (Settings → Sections &amp; packs) and send it as a pull request to the library. It is checked automatically (the file is valid, themes are readable, nothing personal is in it, and the pack is started in OpenTick to see how it affects start-up speed and whether it causes errors) and then reviewed by the maintainer. Once it is merged it gets its code and appears in the library. Packs without internet or a code still work as files.</li>
-<li><b>Pictures:</b> every pack and bundle on the library website shows a picture of what it looks like, for the look this OpenTick has (it tells the page your theme’s name and colours in the part of the address after <code>#</code>, which no server receives). <i>Settings → Sections &amp; packs → Pictures in the library</i> turns it off.</li>
-<li><b>Panels and code:</b> a pack can show its own panels on a page, for example the real Focus timer or a live list of records. A panel that carries code is <b>off until you turn it on</b>, for exactly that code, runs in a sandbox with no internet and can only ask OpenTick for what you allowed the pack. An update that changes a panel’s code switches it off again.</li></ul>`],
-  ['notes', 'Notes', `
-<p>Notes are Markdown pages that can be filed in a list or project, tagged, pinned, linked to tasks and given attachments. Write with blocks (type <code>/</code> for a menu), as plain Markdown, beside a live preview, or just read the result.</p>
-<ul><li><b>OpenTick remembers where you were.</b> Each note keeps its own place, separately for the Edit, Source and Preview views, and the note that was open and the place in the notes list are remembered too: after you open another note, another page or another view, or close and reopen the app, you are back where you were. Changing view keeps the part you were reading. A note that has become shorter or longer is placed by the same fraction of it, and never past its end. This is kept on this device only (it is just a note id and a number, never any text) and is not synced or put in backups.</li>
-<li><b>On a phone</b> the open note fills the screen. The slim header holds <i>Back</i>, the title, a <i>Details</i> button and the <i>Edit / Source / Preview</i> switch; the formatting tools are one row you can swipe, sitting right above the keyboard, and the footer is just the word count and when it was saved.</li>
-<li><b>Details</b> (the sliders button) opens tags, the list or project the note is filed in, linked tasks and attachments, and folds them away again. A small dot on the button says the note has some. Pin and the note’s icon are in the <i>⋯</i> menu.</li>
-<li><b>Several devices:</b> when sync brings in a newer version of the note you have open, it refreshes in place (you do not have to leave it and come back). If you are in the middle of typing, your own text is kept and you are told that a newer version arrived.</li>
-<li><b>On a desktop</b> those details stay in view above the note; the expand button gives you a distraction-free full screen (${kbd('Esc')} leaves it) and the panel button hides the note list.</li></ul>`],
-  ['embed', 'Embedding in notes', `
-<p>Notes and task notes can show other things in place.</p>
-<ul><li><b>Another note:</b> <code>![[Note title]]</code> on its own line shows that note inside this one. It goes two levels deep at most and a note is never shown inside itself.</li>
-<li><b>Players:</b> <code>![caption](https://…)</code> on its own line becomes a player when the link is YouTube, Vimeo, Spotify, a video file (mp4, webm…), an audio file (mp3, m4a…) or a PDF. Any other link stays a normal picture or link. Players are sandboxed and load only from those sites.</li>
-<li><b>Your own files:</b> attach an audio or video file and it plays inside the note on this device.</li>
-<li>Type <code>/</code> in the block editor and pick <i>Embed</i> or <i>Embed a note</i>, or use the two toolbar buttons in Source and Split mode.</li></ul>
-<p><b>Tasks in a note.</b> Use the <b>Task…</b> button in the note toolbar (or <code>/</code> then <i>Task</i>) to pick a task. For a task that repeats you also choose <i>which time</i>: the next one, any date it falls on, or every time.</p>
-<ul><li><code>![[task:ID]]</code> on its own line shows a live card of the task: tick it, or open it. <code>![[task:ID@2026-10-14]]</code> shows one occurrence of a repeating task.</li>
-<li><code>{{task:ID.due}}</code> inside a sentence shows one property and stays up to date: <i>title, status, due, time, when, start, priority, list, tags, subtasks, progress, repeat, next, reminder, duration, created, completed, overdue, notes</i>. A quoted title works as well as the id: <code>{{task:"Pay rent".due}}</code>.</li>
-<li>The text holds only the reference, so renaming the task changes it everywhere. If the task is deleted the note says so instead of breaking.</li>
-<li><b>Everything with a tag:</b> <code>![[tag:anna]]</code> shows a live list of everything tagged <i>anna</i>, and <code>{{tag:anna.count}}</code> shows how many. Add a word to narrow it: <code>![[tag:anna.tasks]]</code>, <code>.notes</code>, <code>.lists</code>, <code>.projects</code>, <code>.people</code>, <code>.countdowns</code>, or <code>.open</code> for open tasks.</li></ul>`],
-  ['drawing', 'Drawing in notes', `
-<p>A note can hold a drawing, or be one. In a note type <code>/</code> and pick <b>Drawing</b>, or press the <b>New drawing</b> button on the Notes page to start a note that is a drawing. Click a drawing in a note to open the editor. <i>Settings → Notes &amp; drawing → Drawing</i> shows how many drawings you have and finds the ones no note shows any more.</p>
-<ul><li><b>Tools:</b> pen, marker, highlighter, eraser (the whole stroke, or just the part you touch), lines, arrows, rectangles, ellipses, triangles, stars, polygons and text, and <i>Select</i> to move and resize. Any colour you choose (the recent ones are kept), fill, width, opacity, and a page with a paper (plain, grid, lines or dots). Undo and redo, zoom and pan.</li>
-<li><b>Pens:</b> a smart pen is drawn with its pressure. The <b>eraser end</b> of a Lenovo or Wacom pen erases, the side button does what <i>Settings → Notes &amp; drawing → Drawing → Pen button</i> says, and a hand resting next to the pen is ignored (touch can pan and zoom instead; the same page sets pen pressure, smoothing, the eraser and straightening). Strokes use every sample the pen makes and are smoothed as they are drawn.</li>
-<li><b>Taking a drawing out of OpenTick:</b> a note with drawings is exported as a <b>.zip</b> (the .md and an .svg for each drawing) or as <b>one .md</b> with the pictures inside it, and copying it copies the pictures with it. They are ordinary SVG pictures that any Markdown app shows. The SVG also carries the strokes, so importing it again gives back a drawing you can keep editing; any other SVG you import becomes a picture to draw over. A drawing can also be saved as a PNG.</li>
-<li><b>Light and dark pages:</b> <i>Settings → Notes &amp; drawing → Drawing → Page look</i> shows a drawing on its paper as saved, on a dark page, or like the app’s theme. Only how it is <i>shown</i> on this device changes: every stroke keeps the colour it was drawn in, in files and on your other devices. <b>Keep every stroke visible</b> (off by default) draws a thin outline under ink that is hard to see on the page as shown.</li>
-<li>Drawings sync, are encrypted and are backed up like everything else. Packs can add colour palettes, papers and stencils, and a pack’s theme can choose the colours new drawings start with.</li></ul>`],
-  ['taglinks', 'Linking things by tags', `
-<p>A <b>tag is a link</b>. Give two things the same tag and each shows the other, so tags can stand in for people, projects, clients, topics or anything you want to connect: <i>#anna</i> on a task, a note, a list, a project, a countdown and on Anna’s contact page links them all.</p>
-<ul><li><b>What can carry tags:</b> tasks, notes, lists, projects, people (Contacts) and countdowns. Lists and projects have a <i>Tags</i> field in their edit dialog.</li>
-<li><b>Where the links show:</b> <i>Linked by tags</i> in the task details, in a note’s details and on a person’s page. The line under a list’s or project’s tags says how many other things share them.</li>
-<li><b>Everything tagged #x:</b> press any tag, or pick it from the tag page, to see every task, note, list, project, person and countdown with that tag in one place, filtered by kind.</li>
-<li>Nothing extra is stored for a link: it is worked out from the tags, so it follows every edit straight away, syncs for free and never goes stale. Remove the tag and the link is gone.</li>
-<li>Links you make on purpose (people linked to tasks and notes, notes linked to tasks) work as before and are separate.</li></ul>`],
-
-  ['widgets', 'Widgets', `
-<p><b>Desktop and web:</b> Settings → Widgets &amp; links opens a small always-on-top window for Tasks, Lists, Projects, Notes, Calendar, Timetable, Matrix, Habit, Countdowns or Focus. They are made of the app’s own pieces, so they match your theme, and ticking a task or habit there updates everything. Tapping something that needs the big window (a task, a note, a list) brings OpenTick forward and opens it. The Focus widget runs its own timer; finished sessions are saved with your data.</p>
-<p><b>Android:</b> long-press the home screen → Widgets → OpenTick. There are widgets for tasks, quick add, lists, projects, notes, calendar, timetable, matrix, habits, countdowns and focus. They use your theme’s colours and refresh when you leave the app; a task or habit ticked on a widget is applied the next time OpenTick opens. The Focus widget counts down by itself while a session runs.</p>`],
-  ['home', 'Projects home screen and start screen', `
-<p>The <b>Projects</b> page gives an overview: one card per project with its progress, lists and next task, the lists that are in no project, and what needs attention today. <b>Settings → General → Start screen</b> picks what OpenTick opens on: Projects, Today, any other page, or a particular list or project.</p>
-<p>In a project, each list is a <b>foldable section</b>, and in a list with sublists each sublist is one too. Click a header to fold it; the button next to the sort box folds or unfolds all. In the sidebar, the arrow beside a project shows its lists.</p>`],
-  ['custom', 'Custom fields, keywords and sub-tasks', `
-<ul><li><b>Custom fields</b> (<i>Settings → Tasks &amp; input → Custom fields</i>): add your own fields to tasks, notes or contacts. Each has a name and a kind: text, long text, number, date, tick box, a choice, several choices, rating or link. They appear in the task panel, the note’s details and the contact, and a field can also be shown on a task’s line. They sync, are encrypted and backed up with the record. If you take a field away, what you typed stays on the record and comes back if you make the field again.</li>
-<li><b>Coloured words:</b> when you type a task (“Pay rent tomorrow 9am !high #bills ~Personal every month”) the date, time, length, priority, tag, list, class, repeat, reminder, contact and kind are coloured as you type, in the task box, Quick add and every other place a task is typed. <i>Settings → Tasks &amp; input → Keywords &amp; colours</i> changes the colours, and a theme can set them too.</li>
-<li><b>Keywords of your own:</b> in the same place, make a word (or a prefix like <code>hw:</code>) that sets the fields you choose, for example “urgent” sets high priority and today’s date. They work in the task box and in Quick add.</li>
-<li><b>Sub-tasks as a tree:</b> in the lists, Today, a project, search and the matrix, a task with sub-tasks has a <b>▸ 1/3</b> button that opens them right under the task, joined to it with parent-and-child lines, each with its own tick box. <i>Settings → Tasks &amp; input → Sub-tasks</i> chooses whether they start open, closed, or are not shown under the task. The task panel still has the full editor.</li>
-<li><b>Names, icons and colours of sections:</b> <i>Settings → Appearance → Sidebar &amp; sections</i> lets you rename any section (also ones from packs), give it another icon and a colour. Long names wrap onto a second line instead of being cut short.</li></ul>`],
-  ['matrix', 'The matrix', `
-<p>The matrix sorts open tasks into four boxes by urgency and importance, derived from each task’s <b>priority</b> and <b>due date</b>: <i>Do first</i> (urgent and important), <i>Schedule</i> (important, not urgent), <i>Delegate</i> (urgent, not important) and <i>Eliminate</i> (neither).</p>
-<ul><li><b>Move a task</b> to change its box. Mouse: drag it onto another box (drop between tasks to place it). Touch: press and hold the task for half a second until it lifts, slide to a box and let go; the grid scrolls when your finger nears its edge. Keyboard: Tab to a task and press ${kbd('Alt')}+an arrow key (left / right and up / down on the 2 × 2 grid; up / down on a phone’s single column). ${kbd('Enter')} opens the task.</li>
-<li>Moving a task edits its priority and due date to fit the new box, so it also changes in your other views. A move that is cancelled (you lift the finger outside a box) changes nothing.</li>
-<li>Each box has its own quick-add field. A task you add there starts in that box.</li></ul>`],
-  ['select', 'Selecting and editing several items', `
-<p>Selection lets you complete, edit or delete many things at once. Start it with the <b>check-square button</b> in a page’s header, or press and hold an item on a phone. On a computer ${kbd('Ctrl')} / ${kbd('Cmd')} / ${kbd('Shift')} + click starts it too. While it is on, taps select and unselect, and a toolbar appears at the bottom with how many are selected and the actions that page offers.</p>
-<ul><li><b>Tasks</b> (and the Matrix): <i>All</i>, <i>Complete</i>, <i>Edit</i> and <i>Delete</i>. The Edit sheet changes the <b>list, date, time, priority, tags, pin and more</b> for every selected task; only the fields you touch are changed.</li>
-<li><b>Notes, contacts, habits and countdowns</b> have the same bar with <i>All</i>, <i>Edit…</i> and <i>Delete</i>. Edit changes only what you touch: for notes the list or project, tags, pin and colour; for contacts the tags, organisation, role and time zone; for habits and countdowns their colour, icon, tags and similar fields.</li>
-<li>Everything can be undone from the message that follows.</li></ul>
-<p><b>To leave selection:</b> press the <b>×</b> at the left of the toolbar, or press ${kbd('Esc')}. Nothing is changed, and focus returns to the button that started it.</p>`],
-  ['addtext', 'Adding many things from text', `
-<p><b>Add from text</b> makes many things at once from plain text. Press ${kbd('Shift')}+${kbd('A')}, use the clipboard button in a page’s header, or choose <i>Add several from text…</i> in the command palette. Pasting several lines into the quick-add box offers the same dialog.</p>
-<ul><li><b>Seven kinds, one box:</b> <i>Tasks</i>, <i>Calendar</i> (dated events), <i>Timeline</i> (start → end), <i>Timetable</i> (weekly slots), <i>Notes</i>, <i>Habits</i> and <i>Countdowns</i>. The tab starts on the kind that matches the page you are on.</li>
-<li><b>The format is the one quick add already understands</b>, plus a few more: one task per line with dates (“tomorrow”, “fri”, “Nov 20”), times and ranges (<code>9:00-10:30</code>), <code>#tags</code>, <code>~List</code>, <code>+person</code>, <code>!high</code>, repeats (<code>every week until …</code>), <code>for 90m</code>, <code>remind 30m</code>; subtasks by indenting; <code>&gt; note</code> lines; <code># List</code> and <code>## Section</code> headings; <code>[x]</code> for done. <i>Syntax for …</i> in the dialog shows the exact format for the kind you chose, and <i>Example</i> fills in a sample.</li>
-<li><b>A live preview</b> shows what will be made (and which lines were skipped and why) as you type, so nothing is created until you press <i>Add</i> (${kbd('Ctrl')}+${kbd('Enter')}). <i>Undo</i> removes everything that batch made.</li>
-<li><b>Ask an AI to write it:</b> <i>Copy syntax for AI</i> copies the format, an example, today’s date and your list names, ready to paste into an AI chat together with what you want (“plan my revision for the next two weeks”). Paste its answer into the box, check the preview and add.</li></ul>`],
-  ['attach', 'Attachments', `
-<p>Tasks, notes and timetable slots can carry files (up to 40 MB each). Open the item, find <b>Attachments</b> and press <b>Add</b>; on desktop and the web you can also drop files onto the attachments area. Images and PDFs open in a viewer; other files can be saved back out with <b>Save a copy</b>. Files are stored on your device.</p>
-<ul><li><b>Android:</b> Add opens the system file picker, so files from Downloads, Drive and other apps all work. OpenTick reads the file through the system rather than from a path, so it works with cloud-backed providers. A cloud file may need to be made available offline first.</li>
-<li>A file that is empty, larger than 40 MB, already attached to the same item, unreadable or no longer available is skipped with a message that says which file and what to try. The other files you picked are still added.</li>
-<li>Removing an attachment removes it from the item and frees the space.</li></ul>`],
-  ['habits', 'Habits', `
-<p>Open <b>Habit</b> and press <b>New habit</b> to give it a name, icon, colour and a goal: every day, or a number of times per week or month. Press the round button on a card to check in; the row of days lets you check in on any day instead. Cards show your current streak and, for weekly or monthly goals, a progress bar for that period.</p>
-<ul><li><b>Reach any date:</b> the arrows move a week back or forward; the date box opens the calendar so you can jump straight to any day, month or year (including across year ends and leap days); <b>Today</b> comes back. The row of seven days always ends on the date you chose, and the date is shown above the cards.</li>
-<li>You can check in on today or any earlier date. Future days can be looked at but not checked in.</li>
-<li>Tap a habit’s icon or name to edit it, change its goal or delete it. Deleting keeps nothing of its history.</li></ul>`],
-  ['history', 'The habit history graph', `
-<p><b>Habit → History</b> shows up to a year of check-ins as a grid, one square per day, weeks in columns, like a contribution calendar. Months run along the top and weekdays down the side.</p>
-<ul><li><b>Shade:</b> for each day it is the share of habits that were due and got checked in: none, up to a third, up to two thirds, more than that, or all. A weekly or monthly goal stops counting as due once it is met for that week or month.</li>
-<li><b>Striped</b> squares have no data: a day before the habit existed, or one where nothing was due. They are different from a day when something was due and nothing was checked in. <b>Dashed</b> squares are in the future. Nothing is ever added to your records to fill the graph.</li>
-<li>Choose <b>one habit</b> or all together; with one habit a day is simply checked in or not. The summary above shows check-ins, days with at least one check-in, and the completion rate for the period shown.</li>
-<li>Select a day (click, tap, or move with the arrow keys) to see each habit’s state that day. <b>Open this day</b> takes you to the Check in view at that date. The arrows and year box move to earlier or later years; <b>Latest</b> returns.</li></ul>`],
-  ['stats', 'Statistics and the change history', `
-<p><b>Statistics</b> shows what you have done and when, and <b>History</b> lists what changed. Both are <b>off by default</b>: nothing is recorded until you turn on <i>Keep a history of changes</i> in <i>Settings → Data integrity → History &amp; statistics</i> (the Statistics page offers a button for it too). Without History (on any of your devices) the Statistics page only explains that it needs it. It is in the sidebar; on a phone it is under <b>More</b> (pin it to keep it in the bottom bar). <b>The counts are shared between your devices</b>, so every device shows the same numbers: each device that has History on adds what it sees, and a device with History off still shows everyone's counts. The list of changes (History) stays on the device that made them. Both are encrypted along with the rest of your data when you use encryption. You can switch it off or clear it at any time.</p>
-<ul><li><b>More than tasks:</b> it counts adding, editing, finishing, reopening, deleting and restoring tasks, notes, habit check-ins, focus sessions, lists, projects, timetable slots, countdowns, contacts, boards, templates, time zones, sections and their entries.</li>
-<li><b>Filters:</b> choose the period (7 days to all time, or your own dates), the <b>Type</b> and the <b>Action</b> to include, and the <b>list, sublist or project</b> to look at (sublists can be left out). The <b>Show</b> row switches each panel on or off: key numbers, the heatmap, activity over time, by type, by action, by weekday, by time of day and by list. Every number and chart is worked out from the same filters, so they always agree. <i>Clear filters</i> resets them.</li>
-<li><b>The heatmap</b> is a year-style grid, one square per day, darker for more activity.</li>
-<li><b>Share:</b> the <i>Share</i> button makes an image of what the page shows now, with your filters. It is drawn on your device and nothing is uploaded. Share it with the system share sheet, copy it, or save it as PNG or SVG. List and project names are left out unless you tick the box.</li>
-<li><b>History</b> (the second tab) is the list of changes with what, when and which action, and can be searched, sorted and cleared.</li></ul>`],
-  ['time', 'Time, dates and display options', `
-<p>Times are stored as 24-hour times and shown the way <b>Settings → General → Time format</b> says: 12-hour (9:00–10:30 AM) or 24-hour (09:00–10:30). The same choice applies to the lists, the calendar and timetable, countdowns and reminders, and to every time box in every form, which shows (and understands) the time that way: “3pm”, “15:30” and “930” all work. Changing it never changes your data. The <b>Week starts on</b> setting (Monday, Sunday or Saturday) changes the calendar, the timetable and the habit graph. Dates in the list use your device’s language and time zone, and a task due “today” changes at your local midnight, including across daylight-saving changes.</p>`],
-  ['notify', 'Reminders, repeats and the background service', `
-<p><b>Reminders.</b> Open a task’s details and use <i>+ Add a reminder</i>: pick a preset, <i>Custom amount…</i> (any number of minutes, hours, days or weeks before) or <i>At an exact date and time…</i>. A task can have as many as you like. Lessons and timetable slots have their own lead time (Classes settings and the slot’s options). Settings → Notifications also has <b>quiet hours</b> (reminders inside them wait until they end) and an optional <b>morning summary</b>.</p>
-<p><b>Repeats.</b> Choose a repeat in the task details; <i>Custom…</i> gives every N days, weeks, months or years, or chosen weekdays. <b>Ends</b> can be <i>On a date</i>: the last day it may happen. <b>Changes</b> lets one date differ: <i>Change one date…</i> sets another time and length, or skips that date. <i>Skip</i> (also in the right-click menu) skips the date it is due on in one click: the task then shows the next date that is not skipped, so skipping 22 Dec and 29 Dec leaves it due on 5 Jan. The last date before the end date cannot be skipped; change <b>Ends</b> or finish the task instead. Quick add understands “every week until 31 Dec”.</p>
-<p><b>Background service.</b> Settings → Notifications → <i>Background service</i> keeps reminders and the timetable going when OpenTick is not on screen.</p>
-<ul><li><b>Android:</b> reminders use the system alarm clock and are restored after a restart or an update. Allow notifications (Android 13+) and, if Android asks, alarms and reminders. <i>Persistent timetable notification</i> shows the lesson you are in (or the next one) with a countdown; expand it for the whole day. The room is its small icon. Some phone makers stop background apps: if reminders are late, set OpenTick to “Unrestricted” battery use.</li>
-<li><b>Desktop:</b> a tray icon shows today’s timetable (the room is its title on macOS, its tooltip elsewhere). <i>Keep running when the window is closed</i> hides OpenTick to the tray; <i>Start when I sign in</i> starts it hidden. Quit from the tray menu. Reminders are shown by the tray part while the window is hidden. (Some Linux desktops have no tray; then closing the window really closes it.)</li>
-<li><b>iOS:</b> the next reminders (about 60) are handed to iOS as scheduled notifications; iOS has no background service.</li>
-<li><b>Web:</b> a browser cannot wake a closed page. Reminders arrive while OpenTick is open, in the background or installed as an app.</li></ul>
-<p><b>Your own reminder sound.</b> Settings → Sound &amp; focus → <i>Reminder sound</i> → <i>Choose a sound file…</i> replaces the built-in chime for reminders, the focus timer and the test notification (MP3, WAV, OGG or M4A, up to 5 MB and 30 seconds). The file stays on this device, is not synced and is encrypted with your attachments when encryption is on. It plays while OpenTick is open; a notification that the system shows by itself (for example when the phone app is closed) uses the system’s own sound, which you can change in your device’s notification settings for OpenTick.</p>
-<p>Everything stays on your device. With encryption on, background notifications are generic unless you allow widgets to show a summary.</p>`],
-  ['holidays', 'Holidays', `
-<p>A holiday is a named, coloured range of dates (half term, a trip). It shows as a band in the Calendar and Timetable, and your class timetable is hidden on those days. Open <b>Holidays and days off</b> from the Calendar’s <b>⋯ More</b> menu (or the Classes settings) to add, edit or remove them. Holidays sync like everything else.</p>`],
-  ['templates', 'Templates', `
-<p>The <b>Templates</b> page keeps text you reuse. Put <code>{{name}}</code> where something changes; <code>{{name|fallback}}</code> uses the fallback when left empty, <code>{{note:Title}}</code> inserts another note, and <code>{{today}}</code>, <code>{{tomorrow}}</code>, <code>{{yesterday}}</code>, <code>{{date}}</code>, <code>{{time}}</code>, <code>{{now}}</code>, <code>{{weekday}}</code>, <code>{{month}}</code> and <code>{{year}}</code> fill in themselves.</p>
-<ul><li>Set the <b>questions</b> for each variable: text, long text, number, date, choice, yes/no, or <i>another note as the answer</i>.</li>
-<li><b>Use</b> a template to answer the questions one by one with a live preview, then <b>Copy</b>, <b>Save as note</b> or <b>Make a task</b>.</li>
-<li>Give a template <b>tags</b>, a <b>list</b> and a <b>project</b>: it then also shows in those places.</li>
-<li>Templates sync and are encrypted with the rest of your data.</li></ul>`],
-  ['countdowns', 'Countdowns', `
-<p>The <b>Countdowns</b> page counts down to a date or an exact moment. Leave the time empty to count whole days. Pick a <b>time zone</b> to make it one real moment ("9:00 in New York"), shown beside your own time; "My own time" follows you when you travel. A <b>yearly</b> countdown moves on to its next date by itself, and a <b>reminder</b> can come before it.</p>
-<ul><li>Give one a <b>list</b>, a <b>project</b> and <b>tags</b>: it then shows in a strip on those pages, and the page's filter narrows to them.</li>
-<li>Right-click a task and choose <b>Countdown to this task</b>.</li>
-<li>Countdowns sync and are encrypted with the rest of your data.</li></ul>`],
-  ['timezones', 'Time zones', `
-<p>Open <b>Time zones</b> from the <b>Calendar</b> section (its Time zones tab), by pressing the <b>clock</b> at the top, or from the timetable’s second-zone button. The page lays one day out as a row of hours for each place you saved. Hours inside working hours (Settings are on the page) are shaded, and hours when <i>everyone</i> is working are marked. Click an hour to choose it, press the clock on a row to read the day from that place's clock, then <b>Make a task</b>, <b>Make a countdown</b> or <b>Copy</b> the times for a message.</p>
-<ul><li>The timetable can show a second zone beside the hours (Calendar → <b>⋯ More → Add a second time zone</b>, or Timetable settings).</li>
-<li>A task planned in a zone (the <b>Planned in</b> row in its details) keeps that moment. If you travel, its date and time on this device shift with you, while the planned time stays put; reminders follow it. Repeats keep the zone's own wall time across daylight-saving changes.</li>
-<li>Daylight-saving changes come from your device's own time zone data, so they are right without any download.</li></ul>`],
-  ['boards', 'Boards', `
-<p><b>Boards</b> are kanban boards whose headings you choose. Start from a preset, then type a new heading in the last column, or use a heading's menu to rename, recolour, move, limit or delete it. A board shows everything, one list, one project or one tag. Mark a heading as <b>done</b> and cards dropped there are finished (and reopened when moved out).</p>
-<ul><li>Move cards by dragging (press and hold on a touch screen), with <b>Alt + arrow keys</b>, or from the card's <b>⋯</b> menu.</li>
-<li>A card is a normal task, so ticking it elsewhere moves it to the done heading. The same task can sit on several boards.</li>
-<li>Boards sync and are encrypted with the rest of your data.</li></ul>`],
-  ['integrations', 'Connecting other apps', `
-<p><b>Settings → Widgets &amp; links</b> (Integrations) lets other apps you trust read or add tasks, tick them off or log focus time. It is <b>off</b> until you switch it on, each app asks once and you choose what it may do, and you can disconnect it any time. Nothing goes over the internet: apps talk to OpenTick on your own device. Developers: see <code>docs/INTEGRATION.md</code>.</p>
-<p>You can also set a link that opens a task in another app (for example a focus timer) from a task's menu.</p>
-<p><b>Settings → Widgets &amp; integrations</b> also has two things that talk to services <i>you</i> choose, and both are off until you set them up:</p>
-<ul><li><b>Notifications to other apps:</b> tell <b>ntfy</b>, <b>Gotify</b>, <b>Apprise</b> or any webhook when a backup or sync fails (or starts, or finishes), a pack is updated and so on. Pick the events, set quiet hours, and press <i>Send a test notification</i>. By default only failures are sent. A token is kept in the operating system’s store where the device has one.</li>
-<li><b>Calendars:</b> bring events in as tasks and send your task dates out as events, through an <b>.ics address</b>, <b>CalDAV</b>, <b>Google Calendar</b> or a <b>Microsoft calendar</b>, or save an <b>.ics file</b>. Events that come in are copies: change them in the calendar. It syncs while OpenTick is open. Disconnecting removes the sign-in here; Microsoft gives apps no way to cancel it, so also remove OpenTick in your Microsoft account.</li></ul>`],
-  ['appearance', 'Appearance and interface size', `
-<p><b>Settings → Appearance</b> has the built-in themes (light and dark) and lets you import your own. <b>Interface size</b> makes everything larger or smaller, from 80% to 150% (100% is the default): text, buttons and spacing scale together and the layout adapts, so a large setting on a small screen switches to the phone layout. Use the slider, the − and + buttons, or <b>Reset</b>. The value is applied when you let go of the slider and is remembered. It is separate from your browser’s zoom and from zooming the Gantt chart. Printing always uses 100%.</p>
-<p><b>Glass.</b> <i>Glass</i> and <i>Glass dark</i> are themes of frosted panes that blur what is behind them, are lit at the edge and have a highlight that follows the pointer. <i>Settings → Appearance → Glass</i> changes how much it blurs, how tinted and how vivid it is, how bright the edge is and whether the highlight moves; <b>Solid panes</b> switches the effect off. It tones itself down when your system asks for less transparency or less motion.</p>
-<p><b>Themes from packs</b> can also bring a typeface, their own sounds, a different layout (row spacing, corner radius, which side the sidebar is on), their own colours for the words typed into a task and for new drawings. They are all part of the theme, and go when the theme is removed.</p>`],
-  ['bg', 'The animated background', `
-<p><b>Settings → Appearance → Background effects</b> adds soft shapes that drift slowly behind the app. You can switch it off, choose a <b>style</b> (Accent glow, Aurora, Dusk, Mist), the <b>shapes</b> (organic blobs, soft circles or flowing forms), the <b>strength</b> and the <b>speed</b>, with a live preview. <b>Let it move</b> off gives a still picture.</p>
-<p>The effect never takes input, sits behind everything, and is limited per theme so text keeps its contrast. It stays still if your device asks for reduced motion, and pauses while OpenTick is in the background. It starts switched off on the Android app to save battery.</p>`],
-  ['input', 'Keyboard, mouse and touch', `
-<table><thead><tr><th>Action</th><th>Keyboard</th><th>Mouse</th><th>Touch</th></tr></thead><tbody>
-<tr><td>Search</td><td>${kbd('/')} or ${kbd('Ctrl')}+${kbd('K')}</td><td>Click the search box</td><td>Search box</td></tr>
-<tr><td>Command palette</td><td>${kbd('Ctrl')}+${kbd('Shift')}+${kbd('P')}</td><td>–</td><td>–</td></tr>
-<tr><td>New task</td><td>${kbd('N')}</td><td>Add box</td><td>Add box</td></tr>
-<tr><td>Hide / show sidebar, details</td><td>${kbd('[')} and ${kbd(']')}</td><td>Panel buttons</td><td>☰ button</td></tr>
-<tr><td>Sections / views</td><td>${kbd('1')}–${kbd('9')}, ${kbd('V')} / ${kbd('Shift')}+${kbd('V')}</td><td>Section buttons and tabs</td><td>Bottom bar and tabs</td></tr>
-<tr><td>Focus mode</td><td>${kbd('\\')}</td><td>Focus view</td><td>Focus view</td></tr>
-<tr><td>All shortcuts</td><td>${kbd('?')}</td><td>–</td><td>–</td></tr>
-<tr><td>Add several from text</td><td>${kbd('Shift')}+${kbd('A')}</td><td>Clipboard button in the page header</td><td>Clipboard button</td></tr>
-<tr><td>Print this page</td><td>${kbd('Ctrl')}+${kbd('P')}</td><td>Printer button in the page header</td><td>Printer button (where the app can print)</td></tr>
-<tr><td>Select several tasks</td><td>Button, then ${kbd('Esc')} to leave (also on notes, contacts, habits and countdowns)</td><td>Check-square button</td><td>Press and hold, or the button</td></tr>
-<tr><td>Move a matrix task</td><td>${kbd('Alt')} + arrows</td><td>Drag</td><td>Press and hold, then drag</td></tr>
-<tr><td>Move / resize a timetable block</td><td>${kbd('Tab')} to a block, ${kbd('Enter')} opens it</td><td>Drag; drag an edge</td><td>Press and hold, then drag</td></tr>
-<tr><td>Habit history</td><td>Arrow keys move between days; ${kbd('Home')} ${kbd('End')} ${kbd('PgUp')} ${kbd('PgDn')}</td><td>Click a day</td><td>Tap a day</td></tr>
-<tr><td>Close a dialog</td><td>${kbd('Esc')}</td><td>Click outside</td><td>Tap outside</td></tr></tbody></table>`],
-  ['shortcuts', 'Keyboard shortcuts and right-click menus', `
-<p>On computers almost everything has a shortcut, shown as a small key cap beside the page, search box or button (an icon button names its shortcut in its tooltip; switch all of this off in Settings → Keyboard). Press ${kbd('?')} for the full, searchable list. Shortcuts are switched off on phones and tablets. Holding a key does not repeat its action: holding ${kbd('2')} opens Tasks once instead of flickering, and holding ${kbd('Space')} or ${kbd('Enter')} does not press a button again and again. Typing in a field, the arrow keys, ${kbd('J')} / ${kbd('K')} and undo / redo still repeat as you would expect.</p>
-<p><b>Right-click</b> (or the Menu key, or ${kbd('Shift')}+${kbd('F10')}) a task, list, project, tag, note, template, calendar day or timetable block for the same choices as its ⋯ button. Hold ${kbd('Shift')} while right-clicking to get the browser’s own menu.</p>`],
-  ['access', 'Accessibility', `
-<p>Settings → <b>Accessibility</b> collects the options in one place: high contrast, bold text, an easier-to-read font, text spacing, underlined links, <i>do not rely on colour</i> (adds marks for priority, overdue and done), greyscale, a larger pointer, larger tap targets, a strong focus outline, text labels on icon buttons, reduced motion, reduced transparency, how long messages stay and a confirmation before deleting, and <b>tactile feedback</b>: a small vibration when you press a button and a firmer one when something is done, deleted or goes wrong (off by default; it works on Android phones and tablets, while iPhones, iPads and most computers cannot vibrate a web page). They are saved on this device only. Messages are announced to screen readers, there is a “skip to the content” link, and everything can be done from the keyboard. The interface size (zoom) is in Appearance.</p>
-<p>The <b>privacy policy</b> is in Settings → About &amp; privacy.</p>`],
-  ['print', 'Printing', `
-<p>Most pages can be printed or saved as a PDF with the <b>printer button</b> in the page header, ${kbd('Ctrl')}+${kbd('P')}, or the browser’s own print command. Menus, side panels and buttons are left off the paper.</p>
-<ul><li><b>Tasks and Notes</b> are printed as a clean document: a task list as a checklist with boxes to tick, or notes with their text (all the notes in the view, one per page). A small <i>Print</i> dialog lets you choose to include notes, subtasks and completed tasks.</li>
-<li><b>Calendar, week and day, boards, matrix, habits, countdowns and statistics</b> are printed as they look on screen, on landscape or portrait paper as suits the page. The timeline keeps its own Print (it splits the chart over pages), and so does this guide.</li>
-<li>The button is hidden where the app cannot print (the Android and iOS apps). Printing never changes your data.</li></ul>`],
-  ['integrity', 'Data integrity', `
-<p><b>Settings → Data integrity → Check my data</b> says, in plain words, whether everything you made is still here and still safe. It checks that the copy saved on this device is the one you see; that every record is complete and nothing is listed twice; that tasks still point at lists, classes and timetable slots that exist; that attached files are in the file store; that nothing has quietly shrunk since the most this device has seen (and compared with the newest restore point); that a restore point exists and can be read; and that encryption works (a sealed round trip is tried).</p>
-<ul><li>It only reads. When something is wrong it says what and offers a repair; a repair takes a <b>restore point first</b>, changes only what is plainly broken, and runs only when you press it.</li>
-<li>It can check once a day by itself and speaks up only when something needs a look. A deliberate “Delete everything” is not reported as data loss.</li>
-<li>Your <b>History</b> also lists what you changed in Settings and what you imported or installed (packs, bundles, themes, sections, data files and backups).</li></ul>`],
-  ['data', 'Your data, backups and sync', `
-<p>Data is saved on your device automatically: tasks, notes, slots and habits in OpenTick’s own storage, and attachments in its file database. Uninstalling the app, or clearing its data (or, on the web, your browser’s site data), deletes it, so keep a backup.</p>
-<ul><li><b>Backups:</b> Settings → Backups &amp; restore has <b>Export</b> (a JSON file with everything) and <b>Import</b> (merge into, or replace, what you have). Automatic restore points are kept on the device and can be restored from the same place.</li>
-<li><b>Automatic backups:</b> Settings → Backups &amp; restore can save a backup on a schedule to a folder, <b>Inside OpenTick</b> (every device), Google Drive, OneDrive, Dropbox, a WebDAV server or S3-compatible storage, check each one after writing it, keep the last 10, 30 or 50, and <b>Test restore</b>. The <b>3-2-1 plan</b> adds more places and tells you whether you really have 3 copies, on 2 kinds of storage, with 1 somewhere else. Inside OpenTick goes with the app if it is uninstalled, so it is best as one copy among several.</li>
-<li><b>Other apps:</b> you can import lists from other task apps.</li>
-<li><b>Sync:</b> optional. Choose a provider in Settings → Sync &amp; encryption (WebDAV, a Git repository, S3-compatible storage, or a file in a folder you already sync). OpenTick merges changes from several devices; nothing leaves your device unless you set this up. <b>Your preferences travel with your data</b> (theme, quiet hours, accessibility options, clock format and similar choices), while settings that belong to one device (window layout and sizes, background services, sounds, update checks) stay on it. Attached files: the list of files syncs, the file itself stays on the device you added it on.</li>
-<li><b>Closing the app:</b> sync starts a few seconds after your last change. If you close the desktop app before that, a <b>Syncing…</b> screen finishes sending your changes first and then closes the app (<i>Stay open</i> or Esc cancels; <i>Exit now</i> leaves at once, after asking you to confirm, because the changes that were not sent yet then stay on this device until you next open OpenTick). If you are offline, or the server does not answer, the app closes after a moment and the changes sync the next time you open it; they are always saved on this device. In a browser tab or on a phone, sync starts the moment the page is hidden or closed.</li>
-<li><b>Encryption:</b> optional, in Settings → Sync &amp; encryption. See the next section.</li>
-<li><b>Printing:</b> notes, task lists, the calendar and most other pages can be printed or saved as a PDF; see <i>Printing</i>.</li>
-<li><b>History and statistics</b> are optional and kept on this device only; see <i>Statistics and the change history</i>.</li></ul>`],
-  ['encryption', 'Encryption and privacy', `
-<p>Turn on <b>Settings → Sync &amp; encryption</b> to lock your data with a passphrase. OpenTick encrypts it (AES-256-GCM) <i>before</i> it is stored, backed up or synced, so a cloud provider, a stolen laptop or a copied backup file shows only scrambled bytes. Only you hold the passphrase; it never leaves your device.</p>
-<ul><li><b>You choose what is covered:</b> <i>This device</i> (the stored data, attachments, automatic backups and your sync login; OpenTick asks for the passphrase when it opens), <i>Backup files</i> (exports and downloaded backups) and <i>Cloud sync</i> (the file on your server). The cloud icon shows a small padlock while sync encryption is on, and turns red if something needs your attention.</li>
-<li><b>Recovery key:</b> turning encryption on makes a recovery key. Keep it somewhere safe: <b>there is no reset</b>, and without the passphrase or the recovery key encrypted data cannot be opened by anyone, including us.</li>
-<li><b>Several devices:</b> turn it on once, then on each other device connect to the same sync location and type the passphrase. Changing the passphrase keeps older backups and other devices working.</li>
-<li><b>Locking:</b> <i>Lock now</i>, lock automatically after a time away, or <i>Remember me on this device</i> to skip the prompt (the data stays encrypted in its files, but anyone using the unlocked device can read it).</li>
-<li><b>Opening an encrypted backup:</b> Import asks for the passphrase (or the recovery key) when a file is encrypted, and offers to merge or replace as usual.</li>
-<li><b>Android widgets</b> cannot decrypt anything. They show “Locked”, unless you allow a readable summary of today in the encryption settings.</li>
-<li><b>The desktop tray</b> shows “hidden” while encryption is on. In the encryption settings you can allow it to show your timetable (times, subjects and rooms only) while OpenTick is unlocked. It is kept in memory only and is removed the moment OpenTick locks.</li>
-<li><b>What stays readable:</b> the file names of your backups, when they were made, and how big they are. Sync also protects against a server quietly swapping your encrypted file for an unencrypted one: you are asked before it is accepted.</li></ul>`],
-  ['watch', 'Smartwatch layout', `
-<p>On a watch OpenTick shows <b>six full-screen pages</b> instead of the sidebar: <i>Now</i> (time and what is next), <i>Tasks</i> (tick one off, or Add by typing or dictating), <i>Next</i> (today’s timetable), <i>Habits</i> (tap to check in), <i>Focus</i> (the timer) and <i>More</i> (sync now, lock, Settings, back to the full app). Swipe or tap the dots to move between them.</p>
-<ul><li><b>It is the same app.</b> The same data, sync and encryption: whatever syncs or is encrypted in the full app is here too, and nothing is stored separately for the watch.</li>
-<li><b>Getting it:</b> the Wear OS app and the Tizen package are on the releases page, and every release has a watch website at <code>/watch/</code>. See <code>docs/WATCHES.md</code> on GitHub for installing them and for which watches are supported (Apple Watch, Garmin, Fitbit and Zepp cannot run it).</li>
-<li><b>Trying it, or turning it on or off:</b> Settings → Appearance → <i>Smartwatch layout</i> (Automatic, On or Off, and the screen shape). It turns on by itself in the watch builds and on watches that identify themselves; add <code>?watch</code> to the address to try it in any browser. This is a setting of the device and is not synced.</li></ul>`],
-  ['trouble', 'Common problems', `
+  ['start', '入门', `
+<p>OpenTick 是一个私密、离线优先的规划工具。任务、笔记、带月/周/日视图的日历、时间线（甘特图）、艾森豪威尔矩阵、习惯和专注计时器共享同一组数据，数据保存在你的设备上。没有账号，除非你设置同步，否则不会向任何地方发送任何内容。</p>
+<ol><li>在<b>任务</b>顶部的输入框中添加任务。纯文本即可：<i>“Call mum tomorrow 5pm !high #family”</i> 会为你设置日期、时间、优先级和标签。</li>
+<li>点按任务打开其详情：笔记、子任务、重复、提醒、清单、标签和附件。</li>
+<li>用视图按钮以其他方式查看同一工作：清单、看板、矩阵、时间线和日历（月、周、3 天或日）。</li></ol>
+<p>所有内容都会在你输入时保存。设置（滑杆图标，或手机上的<b>更多</b>）包含外观、时钟、通知、备份和同步。</p>`],
+  ['nav', '在应用中导航', `
+<p><b>桌面和平板：</b>侧边栏列出智能视图（收件箱、今天、明天、未来 7 天、全部）、你的清单和项目，以及已完成、不做、已过期、回收站和历史记录。其上方一行是各分区：<b>项目</b>、<b>任务</b>（清单、看板、矩阵、时间线）、<b>笔记</b>（笔记、模板）、<b>日历</b>（月、周、3 天、日、议程、课程、倒计时、时区）、<b>习惯</b>（习惯、专注）和<b>联系人</b>，以及你自己创建的任何分区（见<i>你自己的分区</i>）。有多个视图的分区会在其标题下显示小标签以便切换；分区会记住你上次使用的视图。${kbd('1')}–${kbd('9')} 按显示顺序打开各分区（固定的视图算作一个分区，因此它会打开固定页面本身），${kbd('V')} / ${kbd('Shift')}+${kbd('V')} 依次切换当前分区的视图。</p>
+<p><b>手机：</b>底部栏包含各分区（任务、笔记、日历等）和<b>更多</b>。标题下的标签在分区内切换视图。顶部的 ☰ 按钮打开侧边栏。窄窗口会隐藏详情面板；打开任务会全屏显示它。</p>
+<p><b>不做和已过期：</b>两者都是在不做任务的情况下结束它。<i>不做</i>是你的选择；<i>已过期</i>适用于已无法完成的任务（垃圾日已过、活动已结束）。对于重复的任务，OpenTick 会询问这适用于<b>仅这一次</b>（系列以下一个日期继续）还是<b>整个系列</b>。<i>重新打开</i>可撤销任一操作。</p>
+<p><b>将任意视图固定在分区旁。</b>右键点击（或在触摸屏上长按）视图标签，如<i>看板</i>、<i>周</i>或<i>课程</i>，或页面标题，然后选择<i>将……固定到侧边栏</i>（手机上为<i>固定到标签栏</i>）。它会作为快捷方式出现在项目、任务、笔记、日历和习惯旁，标签仍留在原处。固定的按钮和分区共享同一顺序：右键点击或长按任意按钮可将其向前或向后移动（固定项可以位于两个分区之间），或在电脑上拖动它。设置 → 通用 → 布局按该顺序列出所有内容并带箭头。按钮仅在它是你按下的那个时才亮起，因此日历和固定的课程永远不会同时看起来被选中。最多可固定十个。固定项是布局选择，因此保存在此设备上。</p>
+<p>使用侧边栏中的输入框搜索一切，或按 ${kbd('/')} 或 ${kbd('Ctrl')}+${kbd('K')}：任务、笔记、模板、清单、项目、标签、习惯、倒计时、时区、看板、页面、命令和设置都可从一处查找（${kbd('↑')} ${kbd('↓')} 选择，${kbd('Enter')} 打开）。设置顶部有自己的搜索框。<b>模板</b>是笔记分区的第二个标签，笔记页面有<b>从模板新建笔记</b>按钮。${kbd('Ctrl')}+${kbd('Shift')}+${kbd('P')} 打开命令面板，它可按名称运行大多数操作，包括打开此帮助。</p>`],
+  ['timetable', '日历：课程表（周、3 天、日）', `
+<p>日历是一个页面，带一组按钮：<b>月</b>和<b>议程</b>按日期列出你的任务，<b>周</b>、<b>3 天</b>和<b>日</b>显示时间网格，包含你的每周<b>时段</b>（重复的块，如课程或班次）和任何<b>有时间的任务</b>。在标题下的一行中选择视图；箭头和<b>今天</b>在时间中移动并保持你正在查看的日期。<b>添加</b>创建任务、课程或时段，<b>⋯ 更多</b>菜单包含其余内容。</p>
+<ul><li><b>添加：</b>点击或拖动网格的空白部分（或使用<b>添加</b>）创建时段或定时任务。在手机上，点按圆形 + 按钮。</li>
+<li><b>移动：</b>拖动块；它会吸附到 15 分钟。<b>调整大小：</b>拖动其顶部或底部边缘。在触摸屏上长按块直至它抬起（短暂振动），然后拖动。</li>
+<li><b>时间</b>按 12 / 24 小时制设置所说的方式书写（设置 → 通用 → 时间格式）。每个块都显示其开始和结束；短块将时间放在标题旁，窄块将其放在下方。</li>
+<li><b>全天</b>任务（有日期但无时间）位于日期下的一行中。按该行的标签可将其折叠以释放空间；计数仍可见。</li>
+<li><b>⋯ 更多 → 课程表设置</b>（在周、3 天和日上）打开网格选项：隐藏安静时段（6:00–22:00 加上任何已安排的事项或当前时间）、选择你自己的起始和结束小时、<i>将一天适应屏幕</i>以便无需滚动显示更多小时，以及显示或隐藏周末。</li>
+<li>两个重叠的时段并排绘制并以红色描边，以便容易看到冲突。</li>
+<li><b>课程和考试：</b>课程页面中的课程按其时间绘制在网格中（描边，带教室和教师），考试显示为定时任务。属于某节课的任务位于该课程块内。点按课程查看其任务、添加任务，或取消某一天的课程；休息日会隐藏课程。</li></ul>`],
+  ['classes', '课程：上课、考试和作业', `
+<p>日历中的<b>课程</b>标签打开每周课程页面：学校周、大学课程列表、培训排班。在<i>滑杆 → 名称</i>中按你喜欢的方式称呼它（课程、上课、科目、讲座、日程…）。顶部的<b>日历</b>按钮带你回到周和日网格。<b>课程、考试、作业和任务都是同一课程表的一部分：</b>规划器将你的课程绘制在时段和定时任务旁，课程页面是为学习而排布的同一数据。</p>
+<ul><li><b>页面：</b><i>今天</i>（现在和接下来是什么，以及还有多久结束）、<i>日</i>（一天中的一切作为议程：课程、时段、定时任务和休息，各带开始和结束）、<i>周</i>（整个网格一目了然）、<i>考试</i>、<i>作业</i>、<i>科目</i>、<i>教师</i>和<i>笔记</i>。无需横向滚动，名称会换行而不是滚动过去：在窄手机上，长名称会缩为其短名称（在科目下设置），以便每节课都可读。</li>
+<li><b>上课时间：</b>从<i>使用标准学校日</i>开始，或输入你自己的节次和休息（<i>滑杆 → 上课时间</i>）。课程按这些时间放置，并在规划器中按那些时间绘制。</li>
+<li><b>科目</b>有颜色、图标、短名称、常用教室和教师。点按周中的空白单元格在那里放置一节课；点按课程查看其任务、更改它、仅取消那一天，或移除它。</li>
+<li><b>A / B 周</b>和<b>休息日：</b>在设置中开启<i>在 A 周和 B 周之间交替</i>，并添加假期，以便在那些日子隐藏课程。</li>
+<li><b>考试和作业是普通任务。</b>它们位于你选择的清单（或子清单或项目）中，可以有子任务、笔记、提醒和附件，并显示在今天、日历和矩阵中。在任务详情中将任务的<i>类型</i>设为考试或作业，并设置其<i>课程</i>（考试还包括教室），或在快速添加框中输入：<i>“Chapter 4 test /exam @physics friday 9am”</i> 或 <i>“Exercises 3 to 8 /hw @maths tomorrow”</i>。</li>
+<li><b>课程之上的任务：</b>任务可以属于一节课。在其详情中选择<i>课程</i>，或在作业上按<i>下一节课</i>，一次点按设置截止日期和课程。然后它位于规划器中该课程之上，并显示在日页面中其下方。</li>
+<li><b>添加</b>菜单可从你所在的任何位置创建课程、考试、作业、任务、每周时段或休息日。旧版本的现有学校数据会为你转换：考试和作业成为名为<i>课程</i>的清单中的任务。</li>
+<li><b>提醒</b>在每节课前不久到达（设置 → 提醒我）。OpenTick 无法在上课期间让你的手机静音；为此使用系统的勿扰日程。</li>
+<li>它像其他一切一样被保存、加密（当你开启时）、备份和同步。设置中的<i>在主课程表上显示课程</i>可将它们从规划器中隐藏，如果你更愿意只保留任务和时段。</li></ul>`],
+  ['contacts', '联系人', `
+<p><b>联系人</b>是你与之工作和学习的人的通讯录。用<i>+ 联系人</i>添加某人：姓名（和昵称）、角色、组织、任意数量带标签的电子邮件和电话号码、网站、地址、生日、时区、你自己的笔记和标签。</p>
+<ul><li><b>可用时间。</b>为每个人设置一周中可以联系到他们的时间段（一天多个也可以，还有预设）。卡片显示<i>现在可用 · 直到下午 3:00</i>或<i>明天上午 9:00 起有空</i>，如果你设置了时区，则按<i>他们</i>的时区计算。<i>现在可用</i>筛选器和<i>可用优先</i>排序也使用它。</li>
+<li><b>将人与你的工作链接。</b>任务、笔记、课程或你自己分区中的条目可以链接到任意数量的人：使用任务详情中的<i>人物</i>、笔记详情中、课程中，或该人自己页面上的<i>链接</i> / <i>新建</i>。该人的页面列出链接到他们的一切，每一侧都打开另一侧。链接存储在任务或笔记上，因此删除某人只是移除它。</li>
+<li><b>在文本中提及人。</b>在笔记或任务的笔记中写 <code>@[Anna Smith]</code>（或在块编辑器中输入 <code>@</code> 并选择一个名字，或使用笔记工具栏中的<i>提及</i>按钮）。它成为指向他们页面的链接，并算作一个链接。重命名某人，其提及也会随之更新。</li>
+<li><b>快速添加：</b>在任务框中输入 <code>+anna</code>（<i>“Send the report +anna tomorrow”</i>）。昵称、去掉空格的完整姓名，或只有一个人拥有的名字都可以。如果可能是两个人，则不会选择任何人。</li>
+<li><b>课程联系人。</b>你在课程中添加的每位教师也是联系人（他们的姓名、电子邮件和电话共享，因此任一处的更改都会显示在另一处）。联系人页面将他们分组为<i>课程联系人</i>，你可以手动将任何其他人（导师、部门负责人）链接到课程。</li>
+<li>联系人像其他一切一样被保存、加密、备份和同步。电子邮件和电话按钮打开你的邮件和电话应用；OpenTick 本身从不发送任何内容。</li></ul>`],
+  ['sections', '你自己的分区和扩展包', `
+<p><b>分区</b>是带你所选详情的事项清单：带作者和评分的书籍、食谱、支出、礼物想法、锻炼、要去的地方。它在侧边栏和标签栏中有自己的位置，行为像任务和笔记：你可以重新排序它、隐藏它、固定其视图、搜索它并将其用作起始屏幕。</p>
+<ul><li><b>创建一个：</b>设置 → 外观中侧边栏与分区下的<i>添加分区…</i>、命令面板中的<i>新分区…</i>，或设置 → 分区与扩展包。从模板（阅读清单、观看清单、礼物想法、食谱、支出、锻炼日志、地点）或空白页面开始，然后添加字段：文本、笔记、数字、日期、复选框、选择、评分、链接或标签。</li>
+<li><b>按你的方式显示：</b>作为清单、卡片或表格；按任意字段排序；按选择或复选框分组；给它颜色和图标。分区可以在每个条目上有复选框，以像待办清单一样工作。</li>
+<li><b>人物和笔记：</b>每个条目都有 Markdown 笔记（带 <code>@[Name]</code> 提及），并可以链接到联系人。</li>
+<li><b>扩展包：</b>扩展包是一个小文件，包含分区（其字段，以及可选的一些起始条目）和主题。<i>设置 → 分区与扩展包</i>让你将任何分区导出为扩展包以分享，并从文件或粘贴添加别人发送给你的扩展包。扩展包是数据：它不能联系互联网，并且未经你选择永远不会改变你正在使用的主题。唯一可以是代码的是某些扩展包添加到页面的<i>面板</i>（实时计时器、图表）；它保持关闭直到你开启它，在无互联网的沙盒中运行，并且只看到你允许的内容。除非你允许，否则它不能看到或更改你的其他分区（任务、笔记、习惯、项目、联系人、倒计时、课程等）。添加扩展包总是创建新分区；它永远不会覆盖你的。扩展包也可以通过短代码来自<b>扩展包库</b>（见下一节）。</li>
+<li><b>扩展包可以对你的其他分区做什么：</b>仅你允许的，一次一个权限，在<i>设置 → 分区与扩展包 → 权限</i>下：例如读取标题、添加任务、更改教室或删除其自己的记录，并可随时收回任何权限。允许扩展包访问<i>你的任何记录</i>，或联系人的个人详情（电子邮件、电话、地址、生日等），显示为<i>宽泛</i>，永远不会为你勾选，并要求你确认。扩展包仅在你按下其按钮之一时才行动；更改或删除会先询问并显示<i>撤销</i>。应用锁定时什么都不工作，每次使用都列在扩展包的活动中。</li>
+<li>分区、条目和联系人是你数据的一部分：它们像任务和笔记一样被保存、加密、备份和同步。</li></ul>`],
+  ['packlib', '扩展包库和扩展包代码', `
+<p><b>扩展包库</b>是任何人都可以分享的扩展包的公共集合（一个单独的项目，<a href="https://github.com/JebbyCodes/OpenTick-Packs" data-ext target="_blank" rel="noopener noreferrer">OpenTick-Packs</a>）。其中每个扩展包都有一个<b>代码</b>，如 <code>HN6G-1CE5</code>。输入代码，OpenTick 获取该扩展包，显示其内容，并在你同意时添加它，就像抽认卡应用中的共享牌组代码。</p>
+<ul><li><b>用应用打开：</b>库网站的<i>用应用打开</i>按钮（在<i>复制代码</i>旁）打开 OpenTick 并填入代码；你仍需按<i>查找扩展包</i>并先查看扩展包。在 Windows 和 Linux 上，在设置 → 分区与扩展包中开启一次<i>在此应用中打开库链接</i>。</li><li><b>按代码添加：</b><i>设置 → 分区与扩展包 → 扩展包库</i>，或命令面板中的<i>按代码添加扩展包…</i>。大写和连字符无关紧要（<code>hn6g1ce5</code> 有效）；<code>O</code> 读作零，<code>I</code> 或 <code>L</code> 读作一。将代码粘贴到<i>添加扩展包</i>中也有效。</li>
+<li><b>报告问题 · 在网站上打开：</b>来自库的扩展包在其屏幕和<i>已安装扩展包</i>中有这两个按钮。<i>报告问题</i>不需要账号，并提交<b>公开</b>问题（因此不要写任何私密内容），<i>安全</i>报告除外，它保持私密；技术详情（OpenTick 版本、平台、扩展包自己的警告）可以省略，你数据中的任何内容都不会被发送。</li>
+<li><b>库账号（可选）：</b><i>设置 → 分区与扩展包 → 库账号</i>将此设备链接到库网站，以便你在那里对扩展包评分和评论。没有密码或电子邮件：设备创建一个无法导出的密钥，OpenTick 在任何事情发生之前向你显示谁提出了请求以及发送了什么。<i>分享已安装的扩展包</i>是一个单独的开关，关闭直到你开启它。取消链接或<i>删除所有数据</i>会移除密钥。</li>
+<li><b>浏览：</b><i>浏览扩展包库…</i>列出每个扩展包及其描述、它添加的内容和它涵盖的主题。按名称、代码或主题搜索，筛选分区或主题，并查看你已拥有的。库还有一个网站，你可以在添加扩展包之前阅读关于它的内容。如 <code>…/OpenTick/?pack=HN6G-1CE5</code> 这样的链接打开网页应用，并准备好添加该扩展包。</li>
+<li><b>设计安全：</b>OpenTick 仅在你按<i>查找</i>、<i>浏览</i>或打开扩展包链接时联系库。扩展包是数据（分区、颜色、字段、绘图）；它能携带的唯一代码是面板，它保持关闭直到你开启它，并在无互联网的沙盒中运行。OpenTick 在甚至显示它之前，根据库的列表检查其大小和指纹（SHA-256）。你总是先看到它包含什么，添加永远不会覆盖你拥有的。库不持有你的个人数据：你的数据永远不会被发送。</li>
+<li><b>分享你自己的：</b>将分区导出为扩展包（设置 → 分区与扩展包），并将其作为拉取请求发送到库。它会自动检查（文件有效、主题可读、其中没有任何个人内容，并且扩展包在 OpenTick 中启动以查看它如何影响启动速度以及是否导致错误），然后由维护者审查。一旦合并，它就获得其代码并出现在库中。没有互联网或代码的扩展包仍可作为文件工作。</li>
+<li><b>图片：</b>库网站上的每个扩展包和捆绑包都显示其外观图片，针对此 OpenTick 的外观（它在地址中 <code>#</code> 之后的部分告诉页面你的主题名称和颜色，没有服务器会收到它）。<i>设置 → 分区与扩展包 → 库中的图片</i>将其关闭。</li>
+<li><b>面板和代码：</b>扩展包可以在页面上显示自己的面板，例如真正的专注计时器或记录的实时清单。携带代码的面板<b>关闭直到你开启它</b>，针对正是那段代码，在无互联网的沙盒中运行，并且只能向 OpenTick 请求你允许扩展包的内容。更改面板代码的更新会再次将其关闭。</li></ul>`],
+  ['notes', '笔记', `
+<p>笔记是 Markdown 页面，可以归档在清单或项目中、加标签、置顶、链接到任务并带附件。用块书写（输入 <code>/</code> 打开菜单）、作为纯 Markdown、在实时预览旁书写，或只是阅读结果。</p>
+<ul><li><b>OpenTick 记住你所在的位置。</b>每篇笔记保留自己的位置，编辑、源码和预览视图分别保留，打开的笔记和笔记列表中的位置也被记住：在你打开另一篇笔记、另一个页面或另一个视图，或关闭并重新打开应用后，你会回到原来的位置。更改视图保留你正在阅读的部分。变短或变长的笔记按其相同比例放置，永不超过其末尾。这仅保存在此设备上（它只是一个笔记 id 和一个数字，永远不是任何文本），不会同步或放入备份。</li>
+<li><b>在手机上</b>打开的笔记填满屏幕。细长的标题栏包含<i>返回</i>、标题、<i>详情</i>按钮和<i>编辑 / 源码 / 预览</i>开关；格式化工具是一行可滑动的工具，位于键盘正上方，页脚只是字数和保存时间。</li>
+<li><b>详情</b>（滑杆按钮）打开标签、笔记归档的清单或项目、链接的任务和附件，并再次将它们折叠。按钮上的小点表示笔记有一些。置顶和笔记的图标在<i>⋯</i>菜单中。</li>
+<li><b>多台设备：</b>当同步带来你打开的笔记的更新版本时，它会原地刷新（你不必离开它再回来）。如果你正在输入，你自己的文本会被保留，并会告知你更新版本已到达。</li>
+<li><b>在桌面上</b>那些详情保持在笔记上方可见；展开按钮给你无干扰的全屏（${kbd('Esc')} 退出），面板按钮隐藏笔记列表。</li></ul>`],
+  ['embed', '在笔记中嵌入', `
+<p>笔记和任务笔记可以在原地显示其他内容。</p>
+<ul><li><b>另一篇笔记：</b>单独一行的 <code>![[Note title]]</code> 在此笔记内显示该笔记。最多深入两层，笔记永远不会显示在自身内部。</li>
+<li><b>播放器：</b>单独一行的 <code>![caption](https://…)</code> 当链接是 YouTube、Vimeo、Spotify、视频文件（mp4、webm…）、音频文件（mp3、m4a…）或 PDF 时成为播放器。任何其他链接保持为普通图片或链接。播放器是沙盒化的，仅从那些站点加载。</li>
+<li><b>你自己的文件：</b>附加音频或视频文件，它会在此设备上的笔记内播放。</li>
+<li>在块编辑器中输入 <code>/</code> 并选择<i>嵌入</i>或<i>嵌入笔记</i>，或在源码和分屏模式中使用两个工具栏按钮。</li></ul>
+<p><b>笔记中的任务。</b>使用笔记工具栏中的<b>任务…</b>按钮（或 <code>/</code> 然后<i>任务</i>）选择任务。对于重复的任务，你还要选择<i>哪一次</i>：下一次、它落入的任何日期，或每一次。</p>
+<ul><li>单独一行的 <code>![[task:ID]]</code> 显示任务的实时卡片：勾选它，或打开它。<code>![[task:ID@2026-10-14]]</code> 显示重复任务的一次发生。</li>
+<li>句子内的 <code>{{task:ID.due}}</code> 显示一个属性并保持最新：<i>title, status, due, time, when, start, priority, list, tags, subtasks, progress, repeat, next, reminder, duration, created, completed, overdue, notes</i>。带引号的标题与 id 一样有效：<code>{{task:"Pay rent".due}}</code>。</li>
+<li>文本仅持有引用，因此重命名任务会到处改变它。如果任务被删除，笔记会说明这一点而不是损坏。</li>
+<li><b>带标签的一切：</b><code>![[tag:anna]]</code> 显示标记为 <i>anna</i> 的一切的实时列表，<code>{{tag:anna.count}}</code> 显示有多少。添加一个词来缩小范围：<code>![[tag:anna.tasks]]</code>、<code>.notes</code>、<code>.lists</code>、<code>.projects</code>、<code>.people</code>、<code>.countdowns</code>，或 <code>.open</code> 表示未完成任务。</li></ul>`],
+  ['drawing', '在笔记中绘图', `
+<p>笔记可以包含绘图，或本身就是绘图。在笔记中输入 <code>/</code> 并选择<b>绘图</b>，或按笔记页面上的<b>新绘图</b>按钮开始一篇作为绘图的笔记。点击笔记中的绘图打开编辑器。<i>设置 → 笔记与绘图 → 绘图</i>显示你有多少绘图，并找到不再有笔记显示的那些。</p>
+<ul><li><b>工具：</b>笔、记号笔、荧光笔、橡皮擦（整条笔画，或仅你触摸的部分）、线条、箭头、矩形、椭圆、三角形、星形、多边形和文本，以及<i>选择</i>以移动和调整大小。你选择的任何颜色（最近的会被保留）、填充、宽度、不透明度，以及带纸张的页面（空白、网格、线条或圆点）。撤销和重做、缩放和平移。</li>
+<li><b>笔：</b>智能笔以其压力绘制。Lenovo 或 Wacom 笔的<b>橡皮擦端</b>擦除，侧按钮执行<i>设置 → 笔记与绘图 → 绘图 → 笔按钮</i>所说的内容，放在笔旁的手会被忽略（触摸可以改为平移和缩放；同一页面设置笔压力、平滑、橡皮擦和拉直）。笔画使用笔的每个采样，并在绘制时平滑。</li>
+<li><b>将绘图带出 OpenTick：</b>带绘图的笔记导出为 <b>.zip</b>（.md 和每个绘图一个 .svg）或为<b>一个 .md</b>，图片在其中，复制它也会复制图片。它们是任何 Markdown 应用都显示的普通 SVG 图片。SVG 还携带笔画，因此再次导入它会返回可继续编辑的绘图；你导入的任何其他 SVG 成为可在其上绘制的图片。绘图也可以保存为 PNG。</li>
+<li><b>浅色和深色页面：</b><i>设置 → 笔记与绘图 → 绘图 → 页面外观</i>在保存的纸张上、在深色页面上，或像应用主题一样显示绘图。仅改变它在此设备上<i>显示</i>的方式：每条笔画在文件和你的其他设备上保留其绘制时的颜色。<b>保持每条笔画可见</b>（默认关闭）在如图所示页面上难以看到的墨水下绘制细轮廓。</li>
+<li>绘图像其他一切一样同步、加密和备份。扩展包可以添加调色板、纸张和模板，扩展包的主题可以选择新绘图开始的颜色。</li></ul>`],
+  ['taglinks', '通过标签链接事物', `
+<p><b>标签是链接</b>。给两个事物相同的标签，每个都会显示另一个，因此标签可以代表人物、项目、客户、主题或你想连接的任何事物：任务、笔记、清单、项目、倒计时和 Anna 的联系人页面上的 <i>#anna</i> 将它们全部链接。</p>
+<ul><li><b>什么可以带标签：</b>任务、笔记、清单、项目、人物（联系人）和倒计时。清单和项目在其编辑对话框中有<i>标签</i>字段。</li>
+<li><b>链接显示在哪里：</b>任务详情中的<i>通过标签链接</i>、笔记详情中和某人的页面上。清单或项目标签下的一行说明有多少其他事物共享它们。</li>
+<li><b>标记为 #x 的一切：</b>按任意标签，或从标签页面选择它，在一处查看带该标签的每个任务、笔记、清单、项目、人物和倒计时，按种类筛选。</li>
+<li>链接不存储额外内容：它从标签计算，因此立即跟随每次编辑，免费同步且永不过时。移除标签，链接就消失了。</li>
+<li>你特意创建的链接（链接到任务和笔记的人物、链接到任务的笔记）像以前一样工作并且是分开的。</li></ul>`],
+  ['widgets', '小部件', `
+<p><b>桌面和网页：</b>设置 → 小部件与链接为任务、清单、项目、笔记、日历、课程表、矩阵、习惯、倒计时或专注打开一个小的始终置顶窗口。它们由应用自己的组件构成，因此与你的主题匹配，在那里勾选任务或习惯会更新一切。点按需要大窗口的内容（任务、笔记、清单）会将 OpenTick 带到前面并打开它。专注小部件运行自己的计时器；完成的会话与你的数据一起保存。</p>
+<p><b>Android：</b>长按主屏幕 → 小部件 → OpenTick。有任务、快速添加、清单、项目、笔记、日历、课程表、矩阵、习惯、倒计时和专注的小部件。它们使用你主题的颜色，并在你离开应用时刷新；在小部件上勾选的任务或习惯会在 OpenTick 下次打开时应用。专注小部件在会话运行时自行倒计时。</p>`],
+  ['home', '项目主页和起始屏幕', `
+<p><b>项目</b>页面提供总览：每个项目一张卡片，带其进度、清单和下一个任务，不在任何项目中的清单，以及今天需要注意的内容。<b>设置 → 通用 → 起始屏幕</b>选择 OpenTick 打开什么：项目、今天、任何其他页面，或特定清单或项目。</p>
+<p>在项目中，每个清单是一个<b>可折叠分区</b>，在带子清单的清单中，每个子清单也是一个。点击标题折叠它；排序框旁的按钮折叠或展开全部。在侧边栏中，项目旁的箭头显示其清单。</p>`],
+  ['custom', '自定义字段、关键词和子任务', `
+<ul><li><b>自定义字段</b>（<i>设置 → 任务与输入 → 自定义字段</i>）：为任务、笔记或联系人添加你自己的字段。每个都有名称和种类：文本、长文本、数字、日期、复选框、选择、多选、评分或链接。它们出现在任务面板、笔记详情和联系人中，字段也可以显示在任务行上。它们与记录一起同步、加密和备份。如果你移除字段，你输入的内容保留在记录上，如果你再次创建字段，它会回来。</li>
+<li><b>彩色词语：</b>当你输入任务时（“Pay rent tomorrow 9am !high #bills ~Personal every month”），日期、时间、时长、优先级、标签、清单、课程、重复、提醒、联系人和种类在你输入时着色，在任务框、快速添加和输入任务的每个其他地方。<i>设置 → 任务与输入 → 关键词与颜色</i>更改颜色，主题也可以设置它们。</li>
+<li><b>你自己的关键词：</b>在同一地方，创建一个词（或如 <code>hw:</code> 的前缀），设置你选择的字段，例如“urgent”设置高优先级和今天的日期。它们在任务框和快速添加中有效。</li>
+<li><b>子任务作为树：</b>在清单、今天、项目、搜索和矩阵中，带子任务的任务有 <b>▸ 1/3</b> 按钮，在任务正下方打开它们，以父子线连接到它，每个都有自己的复选框。<i>设置 → 任务与输入 → 子任务</i>选择它们是开始打开、关闭，还是不显示在任务下。任务面板仍有完整编辑器。</li>
+<li><b>分区的名称、图标和颜色：</b><i>设置 → 外观 → 侧边栏与分区</i>让你重命名任何分区（也包括来自扩展包的），给它另一个图标和颜色。长名称换行到第二行而不是被截断。</li></ul>`],
+  ['matrix', '矩阵', `
+<p>矩阵按紧急性和重要性将未完成任务分类到四个框中，源自每个任务的<b>优先级</b>和<b>截止日期</b>：<i>先做</i>（紧急且重要）、<i>安排</i>（重要，不紧急）、<i>委托</i>（紧急，不重要）和<i>消除</i>（两者都不是）。</p>
+<ul><li><b>移动任务</b>以更改其框。鼠标：将它拖到另一个框上（放在任务之间以定位它）。触摸：长按任务半秒直至它抬起，滑动到框并松开；当你的手指接近网格边缘时网格滚动。键盘：Tab 到任务并按 ${kbd('Alt')}+方向键（2 × 2 网格上的左 / 右和上 / 下；手机单列上的上 / 下）。${kbd('Enter')} 打开任务。</li>
+<li>移动任务会编辑其优先级和截止日期以适应新框，因此它在你的其他视图中也改变。取消的移动（你在框外抬起手指）不改变任何内容。</li>
+<li>每个框都有自己的快速添加字段。你在那里添加的任务从该框开始。</li></ul>`],
+  ['select', '选择和编辑多个条目', `
+<p>选择让你一次完成、编辑或删除许多内容。用页面标题中的<b>勾选方块按钮</b>开始它，或在手机上长按条目。在电脑上 ${kbd('Ctrl')} / ${kbd('Cmd')} / ${kbd('Shift')} + 点击也开始它。当它开启时，点按选择和取消选择，底部出现工具栏，显示选择了多少以及页面提供的操作。</p>
+<ul><li><b>任务</b>（和矩阵）：<i>全部</i>、<i>完成</i>、<i>编辑</i>和<i>删除</i>。编辑表更改每个所选任务的<b>清单、日期、时间、优先级、标签、置顶等</b>；仅更改你触摸的字段。</li>
+<li><b>笔记、联系人、习惯和倒计时</b>有相同的栏，带<i>全部</i>、<i>编辑…</i>和<i>删除</i>。编辑仅更改你触摸的内容：对于笔记，清单或项目、标签、置顶和颜色；对于联系人，标签、组织、角色和时区；对于习惯和倒计时，它们的颜色、图标、标签和类似字段。</li>
+<li>一切都可以从随后的消息中撤销。</li></ul>
+<p><b>离开选择：</b>按工具栏左侧的 <b>×</b>，或按 ${kbd('Esc')}。什么都不改变，焦点返回到开始它的按钮。</p>`],
+  ['addtext', '从文本添加许多内容', `
+<p><b>从文本添加</b>从纯文本一次创建许多内容。按 ${kbd('Shift')}+${kbd('A')}，使用页面标题中的剪贴板按钮，或在命令面板中选择<i>从文本批量添加…</i>。将多行粘贴到快速添加框中会提供相同的对话框。</p>
+<ul><li><b>七种，一个框：</b><i>任务</i>、<i>日历</i>（带日期的事件）、<i>时间线</i>（开始 → 结束）、<i>课程表</i>（每周时段）、<i>笔记</i>、<i>习惯</i>和<i>倒计时</i>。标签从与你所在页面匹配的种类开始。</li>
+<li><b>格式是快速添加已经理解的格式</b>，加上一些更多：每行一个任务，带日期（“tomorrow”、“fri”、“Nov 20”）、时间和范围（<code>9:00-10:30</code>）、<code>#tags</code>、<code>~List</code>、<code>+person</code>、<code>!high</code>、重复（<code>every week until …</code>）、<code>for 90m</code>、<code>remind 30m</code>；通过缩进的子任务；<code>&gt; note</code> 行；<code># List</code> 和 <code>## Section</code> 标题；<code>[x]</code> 表示完成。对话框中的<i>…的语法</i>显示你所选种类的确切格式，<i>示例</i>填入样本。</li>
+<li><b>实时预览</b>在你输入时显示将创建什么（以及跳过了哪些行及原因），因此在你按<i>添加</i>（${kbd('Ctrl')}+${kbd('Enter')}）之前什么都不创建。<i>撤销</i>移除该批次创建的一切。</li>
+<li><b>让 AI 编写它：</b><i>为 AI 复制语法</i>复制格式、示例、今天的日期和你的清单名称，准备好与你想要的内容（“plan my revision for the next two weeks”）一起粘贴到 AI 聊天中。将它的回答粘贴到框中，检查预览并添加。</li></ul>`],
+  ['attach', '附件', `
+<p>任务、笔记和课程表时段可以携带文件（每个最多 40 MB）。打开条目，找到<b>附件</b>并按<b>添加</b>；在桌面和网页上，你也可以将文件拖放到附件区域。图片和 PDF 在查看器中打开；其他文件可以用<b>保存副本</b>保存回来。文件存储在你的设备上。</p>
+<ul><li><b>Android：</b>添加打开系统文件选择器，因此来自下载、Drive 和其他应用的文件都有效。OpenTick 通过系统而不是从路径读取文件，因此它适用于云支持的提供商。云文件可能需要先使其离线可用。</li>
+<li>为空、大于 40 MB、已附加到同一条目、不可读或不再可用的文件会被跳过，并有消息说明哪个文件以及尝试什么。你选择的其他文件仍被添加。</li>
+<li>移除附件将其从条目中移除并释放空间。</li></ul>`],
+  ['habits', '习惯', `
+<p>打开<b>习惯</b>并按<b>新习惯</b>给它名称、图标、颜色和目标：每天，或每周或每月若干次。按卡片上的圆形按钮打卡；日期行让你改为在任何一天打卡。卡片显示你当前的连续天数，对于每周或每月目标，显示该期间的进度条。</p>
+<ul><li><b>到达任何日期：</b>箭头向后或向前移动一周；日期框打开日历，以便你直接跳到任何一天、月或年（包括跨年和闰日）；<b>今天</b>返回。七天行总是结束于你选择的日期，日期显示在卡片上方。</li>
+<li>你可以在今天或任何更早的日期打卡。未来日期可以查看但不能打卡。</li>
+<li>点按习惯的图标或名称编辑它、更改其目标或删除它。删除不保留其历史的任何内容。</li></ul>`],
+  ['history', '习惯历史图', `
+<p><b>习惯 → 历史</b>将最多一年的打卡显示为网格，每天一个方块，周为列，像贡献日历。月份沿顶部，工作日沿侧面。</p>
+<ul><li><b>深浅：</b>对于每一天，它是到期并打卡的习惯份额：无、最多三分之一、最多三分之二、超过该比例，或全部。每周或每月目标一旦在该周或该月达成，就不再计为到期。</li>
+<li><b>条纹</b>方块没有数据：习惯存在之前的一天，或没有到期内容的一天。它们不同于有到期内容但没有打卡的一天。<b>虚线</b>方块在未来。永远不会向你的记录添加任何内容来填充图。</li>
+<li>选择<b>一个习惯</b>或全部一起；对于一个习惯，一天简单地是打卡或未打卡。上面的摘要显示打卡、至少一次打卡的天数，以及所示期间的完成率。</li>
+<li>选择一天（点击、点按，或用方向键移动）查看每个习惯那天的状态。<b>打开这一天</b>带你到该日期的打卡视图。箭头和年份框移动到更早或更晚的年份；<b>最新</b>返回。</li></ul>`],
+  ['stats', '统计和变更历史', `
+<p><b>统计</b>显示你做了什么以及何时，<b>历史</b>列出什么发生了变化。两者都<b>默认关闭</b>：在你于<i>设置 → 数据完整性 → 历史与统计</i>中开启<i>保留变更历史</i>之前，什么都不记录（统计页面也为它提供按钮）。没有历史（在你的任何设备上），统计页面仅解释它需要它。它在侧边栏中；在手机上它在<b>更多</b>下（固定它以将其保留在底部栏中）。<b>计数在你的设备之间共享</b>，因此每个设备显示相同的数字：每个开启历史的设备添加它看到的内容，关闭历史的设备仍显示每个人的计数。变更列表（历史）保留在做出它们的设备上。当你使用加密时，两者都与你的其余数据一起加密。你可以随时关闭它或清除它。</p>
+<ul><li><b>不止任务：</b>它计数添加、编辑、完成、重新打开、删除和恢复任务、笔记、习惯打卡、专注会话、清单、项目、课程表时段、倒计时、联系人、看板、模板、时区、分区及其条目。</li>
+<li><b>筛选器：</b>选择期间（7 天到所有时间，或你自己的日期）、要包含的<b>类型</b>和<b>操作</b>，以及要查看的<b>清单、子清单或项目</b>（子清单可以排除）。<b>显示</b>行开启或关闭每个面板：关键数字、热力图、随时间活动、按类型、按操作、按工作日、按一天中的时间以及按清单。每个数字和图表都从相同筛选器计算，因此它们总是相符。<i>清除筛选器</i>重置它们。</li>
+<li><b>热力图</b>是年度风格网格，每天一个方块，活动越多越深。</li>
+<li><b>分享：</b><i>分享</i>按钮制作页面现在显示内容的图片，带你的筛选器。它在你的设备上绘制，什么都不上传。用系统分享表分享它、复制它，或将其保存为 PNG 或 SVG。除非你勾选该框，否则清单和项目名称被排除。</li>
+<li><b>历史</b>（第二个标签）是变更列表，带内容、时间和哪个操作，可以搜索、排序和清除。</li></ul>`],
+  ['time', '时间、日期和显示选项', `
+<p>时间以 24 小时制存储，并按<b>设置 → 通用 → 时间格式</b>所说的方式显示：12 小时制（9:00–10:30 AM）或 24 小时制（09:00–10:30）。相同选择适用于清单、日历和课程表、倒计时和提醒，以及每个表单中的每个时间框，它以该方式显示（并理解）时间：“3pm”、“15:30”和“930”都有效。更改它永远不会改变你的数据。<b>一周从哪天开始</b>设置（星期一、星期日或星期六）改变日历、课程表和习惯图。清单中的日期使用你设备的语言和时区，截止“今天”的任务在你当地午夜变化，包括跨夏令时变化。</p>`],
+  ['notify', '提醒、重复和后台服务', `
+<p><b>提醒。</b>打开任务详情并使用<i>+ 添加提醒</i>：选择预设、<i>自定义时长…</i>（提前任意分钟、小时、天或周数）或<i>在确切日期和时间…</i>。任务可以有任意多个。课程和课程表时段有自己的提前时间（课程设置和时段选项）。设置 → 通知还有<b>勿扰时段</b>（其中的提醒等待直至它们结束）和可选的<b>晨间摘要</b>。</p>
+<p><b>重复。</b>在任务详情中选择重复；<i>自定义…</i>给出每 N 天、周、月或年，或选择的工作日。<b>结束</b>可以是<i>在某日期</i>：它可能发生的最后一天。<b>变更</b>让一个日期不同：<i>更改一个日期…</i>设置另一个时间和时长，或跳过该日期。<i>跳过</i>（也在右键菜单中）一次点击跳过它到期的日期：任务然后显示未跳过的下一个日期，因此跳过 12 月 22 日和 12 月 29 日使其在 1 月 5 日到期。结束日期前的最后日期不能跳过；改为更改<b>结束</b>或完成任务。快速添加理解“every week until 31 Dec”。</p>
+<p><b>后台服务。</b>设置 → 通知 → <i>后台服务</i>在 OpenTick 不在屏幕上时保持提醒和课程表运行。</p>
+<ul><li><b>Android：</b>提醒使用系统闹钟，并在重启或更新后恢复。允许通知（Android 13+），如果 Android 询问，允许闹钟和提醒。<i>持久课程表通知</i>显示你正在上的课程（或下一节）带倒计时；展开它查看全天。教室是其小图标。一些手机制造商停止后台应用：如果提醒迟到，将 OpenTick 设置为“不受限制”电池使用。</li>
+<li><b>桌面：</b>托盘图标显示今天的课程表（教室在 macOS 上是其标题，在其他地方是其工具提示）。<i>关闭窗口时继续运行</i>将 OpenTick 隐藏到托盘；<i>登录时启动</i>以隐藏方式启动它。从托盘菜单退出。当窗口隐藏时，提醒由托盘部分显示。（一些 Linux 桌面没有托盘；那么关闭窗口真的关闭它。）</li>
+<li><b>iOS：</b>下一批提醒（约 60 条）作为定时通知交给 iOS；iOS 没有后台服务。</li>
+<li><b>网页：</b>浏览器无法唤醒关闭的页面。提醒在 OpenTick 打开时、后台或安装为应用时到达。</li></ul>
+<p><b>你自己的提醒声音。</b>设置 → 声音与专注 → <i>提醒声音</i> → <i>选择声音文件…</i>替换提醒、专注计时器和测试通知的内置铃声（MP3、WAV、OGG 或 M4A，最多 5 MB 和 30 秒）。文件保留在此设备上，不同步，并在加密开启时与你的附件一起加密。它在 OpenTick 打开时播放；系统自行显示的通知（例如当手机应用关闭时）使用系统自己的声音，你可以在设备的 OpenTick 通知设置中更改它。</p>
+<p>一切保留在你的设备上。加密开启时，后台通知是通用的，除非你允许小部件显示摘要。</p>`],
+  ['holidays', '假期', `
+<p>假期是命名的、彩色的日期范围（期中假、旅行）。它在日历和课程表中显示为条带，你的课程表在那些日子隐藏。从日历的<b>⋯ 更多</b>菜单（或课程设置）打开<b>假期和休息日</b>以添加、编辑或移除它们。假期像其他一切一样同步。</p>`],
+  ['templates', '模板', `
+<p><b>模板</b>页面保存你重复使用的文本。将 <code>{{name}}</code> 放在变化的地方；<code>{{name|fallback}}</code> 在留空时使用后备，<code>{{note:Title}}</code> 插入另一篇笔记，<code>{{today}}</code>、<code>{{tomorrow}}</code>、<code>{{yesterday}}</code>、<code>{{date}}</code>、<code>{{time}}</code>、<code>{{now}}</code>、<code>{{weekday}}</code>、<code>{{month}}</code> 和 <code>{{year}}</code> 自行填入。</p>
+<ul><li>为每个变量设置<b>问题</b>：文本、长文本、数字、日期、选择、是/否，或<i>另一篇笔记作为答案</i>。</li>
+<li><b>使用</b>模板逐个回答问题并实时预览，然后<b>复制</b>、<b>保存为笔记</b>或<b>创建任务</b>。</li>
+<li>给模板<b>标签</b>、<b>清单</b>和<b>项目</b>：它然后也显示在那些地方。</li>
+<li>模板与你的其余数据一起同步和加密。</li></ul>`],
+  ['countdowns', '倒计时', `
+<p><b>倒计时</b>页面倒数到日期或确切时刻。留空时间以计算整天。选择<b>时区</b>使其成为一个真实时刻（“纽约 9:00”），显示在你自己的时间旁；“我自己的时间”在你旅行时跟随你。<b>每年</b>倒计时自行移到其下一个日期，<b>提醒</b>可以在它之前到来。</p>
+<ul><li>给它<b>清单</b>、<b>项目</b>和<b>标签</b>：它然后显示在那些页面上的条带中，页面的筛选器缩小到它们。</li>
+<li>右键点击任务并选择<b>为此任务添加倒计时</b>。</li>
+<li>倒计时与你的其余数据一起同步和加密。</li></ul>`],
+  ['timezones', '时区', `
+<p>从<b>日历</b>分区（其时区标签）、按顶部的<b>时钟</b>，或从课程表的第二时区按钮打开<b>时区</b>。页面为你保存的每个地点将一天排布为一行小时。工作时间内的小时（设置在页面上）带阴影，所有人都在工作的小时被标记。点击小时选择它，按一行上的时钟从该地点的时钟读取一天，然后<b>创建任务</b>、<b>创建倒计时</b>或<b>复制</b>时间用于消息。</p>
+<ul><li>课程表可以在小时旁显示第二时区（日历 → <b>⋯ 更多 → 添加第二时区</b>，或课程表设置）。</li>
+<li>在时区中计划的任务（其详情中的<b>计划于</b>行）保留该时刻。如果你旅行，它在此设备上的日期和时间随你移动，而计划时间保持不变；提醒跟随它。重复在夏令时变化中保留时区自己的墙上时间。</li>
+<li>夏令时变化来自你设备自己的时区数据，因此无需任何下载就是正确的。</li></ul>`],
+  ['boards', '看板', `
+<p><b>看板</b>是你选择标题的看板。从预设开始，然后在最后一列输入新标题，或使用标题菜单重命名、重新着色、移动、限制或删除它。看板显示一切、一个清单、一个项目或一个标签。将标题标记为<b>完成</b>，放在那里的卡片被完成（移出时重新打开）。</p>
+<ul><li>通过拖动（在触摸屏上长按）、用 <b>Alt + 方向键</b>，或从卡片的 <b>⋯</b> 菜单移动卡片。</li>
+<li>卡片是普通任务，因此在其他地方勾选它会将其移到完成标题。同一任务可以位于多个看板上。</li>
+<li>看板与你的其余数据一起同步和加密。</li></ul>`],
+  ['integrations', '连接其他应用', `
+<p><b>设置 → 小部件与链接</b>（集成）让你信任的其他应用读取或添加任务、勾选它们或记录专注时间。它<b>关闭</b>直到你开启它，每个应用询问一次，你选择它可以做什么，你可以随时断开它。什么都不通过互联网：应用在你自己的设备上与 OpenTick 对话。开发者：见 <code>docs/INTEGRATION.md</code>。</p>
+<p>你还可以从任务菜单设置在另一个应用（例如专注计时器）中打开任务的链接。</p>
+<p><b>设置 → 小部件与集成</b>还有两件与<i>你</i>选择的服务对话的事情，两者都关闭直到你设置它们：</p>
+<ul><li><b>向其他应用发送通知：</b>当备份或同步失败（或开始，或完成）、扩展包更新等时，告诉 <b>ntfy</b>、<b>Gotify</b>、<b>Apprise</b> 或任何 webhook。选择事件，设置勿扰时段，并按<i>发送测试通知</i>。默认仅发送失败。令牌保存在操作系统的存储中（如果设备有）。</li>
+<li><b>日历：</b>通过 <b>.ics 地址</b>、<b>CalDAV</b>、<b>Google 日历</b>或 <b>Microsoft 日历</b>将事件作为任务带入并将你的任务日期作为事件发送出去，或保存 <b>.ics 文件</b>。带入的事件是副本：在日历中更改它们。它在 OpenTick 打开时同步。断开连接移除此处的登录；Microsoft 不给应用取消它的方法，因此也在你的 Microsoft 账号中移除 OpenTick。</li></ul>`],
+  ['appearance', '外观和界面大小', `
+<p><b>设置 → 外观</b>有内置主题（浅色和深色），并让你导入自己的。<b>界面大小</b>使一切变大或变小，从 80% 到 150%（100% 是默认）：文本、按钮和间距一起缩放，布局适应，因此小屏幕上的大设置切换到手机布局。使用滑块、− 和 + 按钮，或<b>重置</b>。值在你松开滑块时应用并被记住。它与浏览器的缩放和缩放甘特图分开。打印总是使用 100%。</p>
+<p><b>玻璃。</b><i>玻璃</i>和<i>深色玻璃</i>是磨砂面板主题，模糊其后的内容，在边缘被照亮，并有跟随指针的高光。<i>设置 → 外观 → 玻璃</i>更改它模糊多少、着色多少和鲜艳多少、边缘多亮以及高光是否移动；<b>实心面板</b>关闭效果。当你的系统要求更少透明度或更少动态时，它会自行减弱。</p>
+<p><b>来自扩展包的主题</b>还可以带来字体、它们自己的声音、不同的布局（行距、圆角半径、侧边栏在哪一侧）、它们自己为输入任务的词语和新绘图的颜色。它们都是主题的一部分，主题被移除时消失。</p>`],
+  ['bg', '动态背景', `
+<p><b>设置 → 外观 → 背景效果</b>添加在应用后缓慢漂移的柔和形状。你可以关闭它，选择<b>样式</b>（强调色光晕、极光、黄昏、薄雾）、<b>形状</b>（有机团块、柔和圆圈或流动形态）、<b>强度</b>和<b>速度</b>，带实时预览。关闭<b>让它动起来</b>给出静止图片。</p>
+<p>效果永不接收输入，位于一切之后，并按主题限制以便文本保持对比度。如果你的设备要求减少动态效果，它保持静止，并在 OpenTick 在后台时暂停。它在 Android 应用上开始时关闭以节省电池。</p>`],
+  ['input', '键盘、鼠标和触摸', `
+<table><thead><tr><th>操作</th><th>键盘</th><th>鼠标</th><th>触摸</th></tr></thead><tbody>
+<tr><td>搜索</td><td>${kbd('/')} 或 ${kbd('Ctrl')}+${kbd('K')}</td><td>点击搜索框</td><td>搜索框</td></tr>
+<tr><td>命令面板</td><td>${kbd('Ctrl')}+${kbd('Shift')}+${kbd('P')}</td><td>–</td><td>–</td></tr>
+<tr><td>新任务</td><td>${kbd('N')}</td><td>添加框</td><td>添加框</td></tr>
+<tr><td>隐藏 / 显示侧边栏、详情</td><td>${kbd('[')} 和 ${kbd(']')}</td><td>面板按钮</td><td>☰ 按钮</td></tr>
+<tr><td>分区 / 视图</td><td>${kbd('1')}–${kbd('9')}，${kbd('V')} / ${kbd('Shift')}+${kbd('V')}</td><td>分区按钮和标签</td><td>底部栏和标签</td></tr>
+<tr><td>专注模式</td><td>${kbd('\\')}</td><td>专注视图</td><td>专注视图</td></tr>
+<tr><td>所有快捷键</td><td>${kbd('?')}</td><td>–</td><td>–</td></tr>
+<tr><td>从文本批量添加</td><td>${kbd('Shift')}+${kbd('A')}</td><td>页面标题中的剪贴板按钮</td><td>剪贴板按钮</td></tr>
+<tr><td>打印此页面</td><td>${kbd('Ctrl')}+${kbd('P')}</td><td>页面标题中的打印机按钮</td><td>打印机按钮（应用可打印处）</td></tr>
+<tr><td>选择多个任务</td><td>按钮，然后 ${kbd('Esc')} 离开（也在笔记、联系人、习惯和倒计时上）</td><td>勾选方块按钮</td><td>长按，或按钮</td></tr>
+<tr><td>移动矩阵任务</td><td>${kbd('Alt')} + 方向键</td><td>拖动</td><td>长按，然后拖动</td></tr>
+<tr><td>移动 / 调整课程表块大小</td><td>${kbd('Tab')} 到块，${kbd('Enter')} 打开它</td><td>拖动；拖动边缘</td><td>长按，然后拖动</td></tr>
+<tr><td>习惯历史</td><td>方向键在日期间移动；${kbd('Home')} ${kbd('End')} ${kbd('PgUp')} ${kbd('PgDn')}</td><td>点击一天</td><td>点按一天</td></tr>
+<tr><td>关闭对话框</td><td>${kbd('Esc')}</td><td>点击外部</td><td>点按外部</td></tr></tbody></table>`],
+  ['shortcuts', '键盘快捷键和右键菜单', `
+<p>在电脑上几乎一切都有快捷键，显示为页面、搜索框或按钮旁的小键帽（图标按钮在其工具提示中标明快捷键；在设置 → 键盘中关闭所有这些）。按 ${kbd('?')} 查看完整、可搜索的列表。快捷键在手机和平板上关闭。按住键不会重复其操作：按住 ${kbd('2')} 打开任务一次而不是闪烁，按住 ${kbd('Space')} 或 ${kbd('Enter')} 不会反复按下按钮。在字段中输入、方向键、${kbd('J')} / ${kbd('K')} 以及撤销 / 重做仍按你预期重复。</p>
+<p><b>右键点击</b>（或菜单键，或 ${kbd('Shift')}+${kbd('F10')}）任务、清单、项目、标签、笔记、模板、日历日期或课程表块，获得与其 ⋯ 按钮相同的选项。右键点击时按住 ${kbd('Shift')} 获得浏览器自己的菜单。</p>`],
+  ['access', '无障碍', `
+<p>设置 → <b>无障碍</b>将选项收集在一处：高对比度、粗体文字、更易读的字体、文字间距、带下划线的链接、<i>不依赖颜色</i>（为优先级、已过期和完成添加标记）、灰度、更大的指针、更大的点按目标、强焦点轮廓、图标按钮上的文字标签、减少动态效果、减少透明度、消息停留多久以及删除前的确认，和<b>触觉反馈</b>：按下按钮时轻微振动，完成、删除或出错时更明显（默认关闭；它适用于 Android 手机和平板，而 iPhone、iPad 和大多数电脑无法让网页振动）。它们仅保存在此设备上。消息会向屏幕阅读器播报，有“跳到内容”链接，一切都可通过键盘完成。界面大小（缩放）在外观中。</p>
+<p><b>隐私政策</b>在设置 → 关于与隐私中。</p>`],
+  ['print', '打印', `
+<p>大多数页面可以用页面标题中的<b>打印机按钮</b>、${kbd('Ctrl')}+${kbd('P')} 或浏览器自己的打印命令打印或保存为 PDF。菜单、侧面板和按钮不出现在纸上。</p>
+<ul><li><b>任务和笔记</b>打印为干净文档：任务清单作为带勾选框的清单，或笔记带其文本（视图中的所有笔记，每页一篇）。小<i>打印</i>对话框让你选择包含笔记、子任务和已完成任务。</li>
+<li><b>日历、周和日、看板、矩阵、习惯、倒计时和统计</b>按屏幕上的样子打印，在适合页面的横向或纵向纸上。时间线保留自己的打印（它将图表拆分到多页），此指南也是。</li>
+<li>按钮在应用无法打印处隐藏（Android 和 iOS 应用）。打印永远不会改变你的数据。</li></ul>`],
+  ['integrity', '数据完整性', `
+<p><b>设置 → 数据完整性 → 检查我的数据</b>用通俗的话说明你创建的一切是否仍在这里且仍安全。它检查保存在此设备上的副本是你看到的；每个记录完整且没有重复列出；任务仍指向存在的清单、课程和课程表时段；附加文件在文件存储中；自此设备见过的最多以来没有什么悄悄缩小（并与最新恢复点比较）；恢复点存在且可读；以及加密有效（尝试密封往返）。</p>
+<ul><li>它仅读取。当有问题时，它说明什么并提供修复；修复先取<b>恢复点</b>，仅更改明显损坏的内容，并且仅在你按下时运行。</li>
+<li>它可以每天自行检查一次，仅在需要查看时发声。特意的“删除一切”不报告为数据丢失。</li>
+<li>你的<b>历史</b>还列出你在设置中更改的内容以及你导入或安装的内容（扩展包、捆绑包、主题、分区、数据文件和备份）。</li></ul>`],
+  ['data', '你的数据、备份和同步', `
+<p>数据自动保存在你的设备上：任务、笔记、时段和习惯在 OpenTick 自己的存储中，附件在其文件数据库中。卸载应用，或清除其数据（或在网页上，清除浏览器的站点数据），会删除它，因此保留备份。</p>
+<ul><li><b>备份：</b>设置 → 备份与恢复有<b>导出</b>（包含一切的 JSON 文件）和<b>导入</b>（合并到或替换你拥有的）。自动恢复点保存在设备上，可以从同一地方恢复。</li>
+<li><b>自动备份：</b>设置 → 备份与恢复可以按计划将备份保存到文件夹、<b>OpenTick 内部</b>（每个设备）、Google Drive、OneDrive、Dropbox、WebDAV 服务器或 S3 兼容存储，在写入后检查每个，保留最后 10、30 或 50 个，并<b>测试恢复</b>。<b>3-2-1 计划</b>添加更多位置，并告诉你是否真的有 3 份副本、在 2 种存储上、1 份在其他地方。OpenTick 内部如果应用被卸载会随应用消失，因此最好作为多份副本之一。</li>
+<li><b>其他应用：</b>你可以从其他任务应用导入清单。</li>
+<li><b>同步：</b>可选。在设置 → 同步与加密中选择提供商（WebDAV、Git 仓库、S3 兼容存储，或你已同步的文件夹中的文件）。OpenTick 合并来自多台设备的更改；除非你设置它，否则什么都不离开你的设备。<b>你的偏好随你的数据旅行</b>（主题、勿扰时段、无障碍选项、时钟格式和类似选择），而属于一台设备的设置（窗口布局和大小、后台服务、声音、更新检查）保留在它上。附加文件：文件列表同步，文件本身保留在你添加它的设备上。</li>
+<li><b>关闭应用：</b>同步在你最后更改后几秒开始。如果你在此之前关闭桌面应用，<b>正在同步…</b>屏幕先完成发送你的更改，然后关闭应用（<i>保持打开</i>或 Esc 取消；<i>立即退出</i>立即离开，在要求你确认后，因为尚未发送的更改然后保留在此设备上直至你下次打开 OpenTick）。如果你离线，或服务器不回答，应用在片刻后关闭，更改在你下次打开时同步；它们总是保存在此设备上。在浏览器标签或手机上，同步在页面隐藏或关闭的瞬间开始。</li>
+<li><b>加密：</b>可选，在设置 → 同步与加密中。见下一节。</li>
+<li><b>打印：</b>笔记、任务清单、日历和大多数其他页面可以打印或保存为 PDF；见<i>打印</i>。</li>
+<li><b>历史和统计</b>是可选的，仅保存在此设备上；见<i>统计和变更历史</i>。</li></ul>`],
+  ['encryption', '加密和隐私', `
+<p>开启<b>设置 → 同步与加密</b>以用密码短语锁定你的数据。OpenTick 在它被存储、备份或同步<i>之前</i>加密它（AES-256-GCM），因此云提供商、被盗的笔记本电脑或复制的备份文件仅显示乱码字节。只有你持有密码短语；它永不离开你的设备。</p>
+<ul><li><b>你选择涵盖什么：</b><i>此设备</i>（存储的数据、附件、自动备份和你的同步登录；OpenTick 打开时要求密码短语）、<i>备份文件</i>（导出和下载的备份）和<i>云同步</i>（你服务器上的文件）。当同步加密开启时，云图标显示小挂锁，如果有需要你注意的内容则变红。</li>
+<li><b>恢复密钥：</b>开启加密会创建恢复密钥。将其保存在安全的地方：<b>没有重置</b>，没有密码短语或恢复密钥，加密数据无法被任何人打开，包括我们。</li>
+<li><b>多台设备：</b>开启一次，然后在每台其他设备上连接到相同同步位置并输入密码短语。更改密码短语保持旧备份和其他设备工作。</li>
+<li><b>锁定：</b><i>立即锁定</i>、离开一段时间后自动锁定，或<i>在此设备上记住我</i>以跳过提示（数据在其文件中保持加密，但任何使用解锁设备的人都可以读取它）。</li>
+<li><b>打开加密备份：</b>当文件加密时，导入要求密码短语（或恢复密钥），并像往常一样提供合并或替换。</li>
+<li><b>Android 小部件</b>无法解密任何内容。它们显示“已锁定”，除非你在加密设置中允许今天的可读摘要。</li>
+<li><b>桌面托盘</b>在加密开启时显示“隐藏”。在加密设置中，你可以允许它在 OpenTick 解锁时显示你的课程表（仅时间、科目和教室）。它仅保存在内存中，并在 OpenTick 锁定的瞬间移除。</li>
+<li><b>什么保持可读：</b>你的备份文件名、它们何时创建以及它们多大。同步还防止服务器悄悄将你的加密文件换成未加密文件：在接受之前会询问你。</li></ul>`],
+  ['watch', '智能手表布局', `
+<p>在手表上 OpenTick 显示<b>六个全屏页面</b>而不是侧边栏：<i>现在</i>（时间和接下来是什么）、<i>任务</i>（勾选一个，或通过输入或听写添加）、<i>接下来</i>（今天的课程表）、<i>习惯</i>（点按打卡）、<i>专注</i>（计时器）和<i>更多</i>（立即同步、锁定、设置、返回完整应用）。滑动或点按圆点在它们之间移动。</p>
+<ul><li><b>它是同一个应用。</b>相同的数据、同步和加密：在完整应用中同步或加密的任何内容也在这里，没有为手表单独存储任何内容。</li>
+<li><b>获取它：</b>Wear OS 应用和 Tizen 包在发布页面上，每个发布都有位于 <code>/watch/</code> 的手表网站。见 GitHub 上的 <code>docs/WATCHES.md</code> 了解安装它们以及支持哪些手表（Apple Watch、Garmin、Fitbit 和 Zepp 无法运行它）。</li>
+<li><b>尝试它，或开启或关闭它：</b>设置 → 外观 → <i>智能手表布局</i>（自动、开启或关闭，以及屏幕形状）。它在手表构建和自我标识的手表上自行开启；在地址中添加 <code>?watch</code> 在任何浏览器中尝试它。这是设备的设置，不同步。</li></ul>`],
+  ['trouble', '常见问题', `
 <dl>
-<dt>Reporting a problem</dt><dd>Settings → <b>About</b> (or Settings → Diagnostic log) has a report of your device and OpenTick’s state to <b>Copy</b> or save for a GitHub issue. It leaves out your content, accounts, servers, paths and device serial numbers unless you turn on <i>Show identifiers</i>. On Android the log can also go to logcat.</dd>
-<dt>“OpenTick is not allowed to read …” when adding a file</dt><dd>Choose the file again from the picker (try Downloads or Documents). If it still fails, copy the file to the device’s internal storage and attach that copy.</dd>
-<dt>“… could not be opened from its storage provider”</dt><dd>The file is in a cloud drive that has not downloaded it. Open that drive’s app, make the file available offline, then try again.</dd>
-<dt>“… is empty”, “… is larger than 40 MB”, “… is already attached”</dt><dd>The file has no content, is over the limit, or is already on that item. Nothing was changed.</dd>
-<dt>The selection toolbar is stuck at the bottom</dt><dd>Press ${kbd('Esc')} or the × at its left. If a task is open, close it first.</dd>
-<dt>I can’t check a habit in</dt><dd>Future days cannot be checked in. Use the date box or arrows to go to today or earlier.</dd>
-<dt>I can’t see all my hours in the timetable</dt><dd>Quiet hours are hidden by default. Open the timetable’s sliders button and turn off “Hide the quiet hours”, or set your own first and last hour. Anything scheduled outside the shown hours pulls its hour in automatically.</dd>
-<dt>Times look 24-hour (or 12-hour) and I want the other</dt><dd>Settings → General → Time format.</dd>
-<dt>No notifications</dt><dd>Check Settings → Notifications, then the system’s notification permission for OpenTick (Android Settings → Apps → OpenTick → Notifications; a browser’s site settings).</dd>
-<dt>The interface is too big or too small</dt><dd>Settings → Appearance → Interface size → Reset puts it back to 100%.</dd>
-<dt>The background is distracting or slow</dt><dd>Settings → Appearance → Background effects: switch it off, or untick “Let it move”.</dd>
-<dt>Something looks wrong and I want to report it</dt><dd>Settings → About &amp; privacy → About OpenTick → Copy diagnostics, then open an issue on GitHub and paste it. It contains no tasks, notes or personal data. If it keeps happening, also turn on the diagnostic log (next question), repeat what went wrong, and attach the exported file.</dd>
-<dt>I need a log of what the app did</dt><dd>Settings → About &amp; privacy → <b>Diagnostic log</b>. It is off in the sense that matters: by default (“Errors”) a normal session writes <i>nothing</i>, and only a crash or a failed sync, backup or unlock leaves a line. Choose <b>Information</b>, <b>Debug</b> or <b>Trace</b> for more detail, repeat the problem, then <b>Export log</b> (a plain .log file) or <b>Show log file</b> on the desktop app. The log never contains the text of your tasks, notes, contacts or packs, and never a passphrase, recovery key, password, token or sign-in code, even at Trace, but read it before you share it. It stays on this device (it is not synced, backed up or sent anywhere), is limited to the size you choose (1–10 MB, oldest part dropped first) and is cleared only by <b>Clear log</b>. Deleting all data or resetting encryption does <i>not</i> clear it, because a reset is exactly when you may need it.</dd></dl>`],
-  ['updates', 'Updates', `
-<p>OpenTick never updates itself and never contacts anyone to look for an update unless you ask. <b>Settings → About &amp; privacy → Updates</b> has <i>Check now</i>, which sends one request to GitHub when you press it, and <i>Check for updates automatically</i>, which is <b>off</b> by default; when it is on, OpenTick asks GitHub once a day whether a newer release exists and tells you once per new version. Nothing about you or your data is sent. OpenTick only shows the version and a link to the release page: it never downloads or installs anything. Installed from a store or package manager? Update it there. The web version updates when you reload it.</p>`],
-  ['about', 'About, source code and credits', `
-<p>OpenTick is free software released into the public domain under the Unlicense. Source code, releases and the issue tracker: <a href="${HELP_URL}" data-ext target="_blank" rel="noopener noreferrer">${HELP_URL}</a>. The current version, build details and the open-source licences and credits are in <b>Settings → About &amp; privacy → About OpenTick</b>.</p>
+<dt>报告问题</dt><dd>设置 → <b>关于</b>（或设置 → 诊断日志）有你的设备和 OpenTick 状态的报告，可<b>复制</b>或保存用于 GitHub 问题。它排除你的内容、账号、服务器、路径和设备序列号，除非你开启<i>显示标识符</i>。在 Android 上日志也可以去 logcat。</dd>
+<dt>添加文件时“OpenTick 不允许读取……”</dt><dd>从选择器再次选择文件（尝试下载或文档）。如果仍失败，将文件复制到设备的内部存储并附加该副本。</dd>
+<dt>“……无法从其存储提供商打开”</dt><dd>文件在尚未下载它的云盘中。打开该云盘的应用，使文件离线可用，然后重试。</dd>
+<dt>“……为空”、“……大于 40 MB”、“……已附加”</dt><dd>文件没有内容、超过上限，或已在该条目上。什么都没改变。</dd>
+<dt>选择工具栏卡在底部</dt><dd>按 ${kbd('Esc')} 或其左侧的 ×。如果任务打开，先关闭它。</dd>
+<dt>我无法打卡习惯</dt><dd>未来日期无法打卡。使用日期框或箭头去今天或更早。</dd>
+<dt>我无法在课程表中看到所有小时</dt><dd>安静时段默认隐藏。打开课程表的滑杆按钮并关闭“隐藏安静时段”，或设置你自己的起始和结束小时。在所示小时外安排的任何内容自动将其小时拉入。</dd>
+<dt>时间看起来是 24 小时制（或 12 小时制），我想要另一个</dt><dd>设置 → 通用 → 时间格式。</dd>
+<dt>没有通知</dt><dd>检查设置 → 通知，然后系统的 OpenTick 通知权限（Android 设置 → 应用 → OpenTick → 通知；浏览器的站点设置）。</dd>
+<dt>界面太大或太小</dt><dd>设置 → 外观 → 界面大小 → 重置将其恢复到 100%。</dd>
+<dt>背景令人分心或缓慢</dt><dd>设置 → 外观 → 背景效果：关闭它，或取消勾选“让它动起来”。</dd>
+<dt>有东西看起来不对，我想报告它</dt><dd>设置 → 关于与隐私 → 关于 OpenTick → 复制诊断信息，然后在 GitHub 上打开问题并粘贴它。它不包含任务、笔记或个人数据。如果持续发生，还开启诊断日志（下一个问题），重复出错的内容，并附加导出的文件。</dd>
+<dt>我需要应用所做内容的日志</dt><dd>设置 → 关于与隐私 → <b>诊断日志</b>。它在重要意义上是关闭的：默认（“错误”）正常会话<i>什么都不</i>写，只有崩溃或失败的同步、备份或解锁留下一行。选择<b>信息</b>、<b>调试</b>或<b>跟踪</b>以获取更多详情，重复问题，然后<b>导出日志</b>（纯 .log 文件）或在桌面应用上<b>显示日志文件</b>。日志永远不包含你的任务、笔记、联系人或扩展包的文本，也永远不包含密码短语、恢复密钥、密码、令牌或登录代码，即使在跟踪级别，但分享前阅读它。它保留在此设备上（不同步、备份或发送到任何地方），限制为你选择的大小（1–10 MB，最旧部分先丢弃），仅由<b>清除日志</b>清除。删除所有数据或重置加密<i>不</i>清除它，因为重置正是你可能需要它的时候。</dd></dl>`],
+  ['updates', '更新', `
+<p>OpenTick 永远不会自行更新，也永远不会联系任何人查找更新，除非你要求。<b>设置 → 关于与隐私 → 更新</b>有<i>立即检查</i>，当你按下时向 GitHub 发送一个请求，和<i>自动检查更新</i>，默认<b>关闭</b>；当它开启时，OpenTick 每天询问 GitHub 一次是否存在更新的发布，并为每个新版本告诉你一次。关于你或你的数据的任何内容都不发送。OpenTick 仅显示版本和指向发布页面的链接：它永远不下载或安装任何内容。从商店或包管理器安装？在那里更新它。网页版本在你重新加载时更新。</p>`],
+  ['about', '关于、源代码和致谢', `
+<p>OpenTick 是以 Unlicense 释入公共领域的免费软件。源代码、发布和问题跟踪器：<a href="${HELP_URL}" data-ext target="_blank" rel="noopener noreferrer">${HELP_URL}</a>。当前版本、构建详情和开源许可证与致谢在<b>设置 → 关于与隐私 → 关于 OpenTick</b>中。</p>
 <p data-help-version></p>`],
 ];
 function helpHtml() {
   const toc = HELP.map(([id, t], i) => `<li><a href="#h-${id}" data-act="hgo" data-t="h-${id}">${i + 1}. ${t}</a></li>`).join('');
   const body = HELP.map(([id, t, h], i) => `<section id="h-${id}" class="help-s"><h2 tabindex="-1">${i + 1}. ${t}</h2>${h}</section>`).join('');
-  return `<div class="body help" id="help-doc"><nav class="help-toc" aria-label="Contents"><h2>Contents</h2><ol>${toc}</ol></nav>${body}<p class="help-foot">OpenTick ${esc(APP_VERSION)} · ${esc(HELP_URL)}</p></div>`;
+  return `<div class="body help" id="help-doc"><nav class="help-toc" aria-label="目录"><h2>目录</h2><ol>${toc}</ol></nav>${body}<p class="help-foot">OpenTick ${esc(APP_VERSION)} · ${esc(HELP_URL)}</p></div>`;
 }
 function renderHelp() {
-  const tools = `<button class="btn" data-act="hback">${ic('left', 16)}<span> Back</span></button>${helpCanPrint() ? `<button class="btn pri" data-act="hprint" title="Print this guide">${ic('printer', 16)}<span> Print</span></button>` : ''}`;
-  $('#main').innerHTML = topHtml('Help & user guide', tools) + helpHtml();
-  const v = $('[data-help-version]'); if (v) v.textContent = `This is OpenTick version ${APP_VERSION}.`;
+  const tools = `<button class="btn" data-act="hback">${ic('left', 16)}<span> 返回</span></button>${helpCanPrint() ? `<button class="btn pri" data-act="hprint" title="打印此指南">${ic('printer', 16)}<span> 打印</span></button>` : ''}`;
+  $('#main').innerHTML = topHtml('帮助与用户指南', tools) + helpHtml();
+  const v = $('[data-help-version]'); if (v) v.textContent = `这是 OpenTick 版本 ${APP_VERSION}。`;
 }
 function openHelp(id) {
   if (U.page !== 'help') U.helpFrom = U.page;
@@ -297,7 +296,7 @@ function helpGo(id) {
 const HELP_ACT = {
   hgo(el) { helpGo(el.dataset.t); },
   hback() { U.page = U.helpFrom && U.helpFrom !== 'help' ? U.helpFrom : 'tasks'; render(); },
-  hprint() { try { window.print(); } catch (e) { toast('Printing is not available here. Open OpenTick in a browser to print this guide.'); } },
+  hprint() { try { window.print(); } catch (e) { toast('此处无法打印。在浏览器中打开 OpenTick 以打印此指南。'); } },
 };
 // contents links are plain anchors (so they read well in print) but must not change the address or take focus away: the app scrolls and focuses itself
 document.addEventListener('click', e => { const a = e.target && e.target.closest ? e.target.closest('a[data-act="hgo"]') : null; if (a) e.preventDefault(); }, true);
