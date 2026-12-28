@@ -35,16 +35,16 @@ function glassWatch(on) {
   else if (!on && GLASS_W) { document.removeEventListener('pointermove', GLASS_W); GLASS_W = null; if (GLASS_EL) { GLASS_EL.style.removeProperty('--gx'); GLASS_EL.style.removeProperty('--gy'); GLASS_EL = null; } }
 }
 function glassSave(patch) { S.settings.glass = glassNorm({ ...glassNorm(S.settings.glass), ...patch }); save(); glassApply(); }
-const GLASS_ROWS = [['blur', 'Blur', 0, 60, 'px', 'How much the glass blurs what is behind it'], ['tint', 'Tint', 20, 96, '%', 'How much of the glass colour covers what is behind (more is easier to read)'], ['sat', 'Colour', 100, 260, '%', 'How vivid the colours behind come through'], ['edge', 'Edge', 0, 100, '%', 'How bright the rim of the glass is'], ['shine', 'Shine', 0, 60, '%', 'The highlight that follows your pointer (0 turns it off)']];
+const GLASS_ROWS = [['blur', '模糊', 0, 60, 'px', '玻璃对其后内容的模糊程度'], ['tint', '着色', 20, 96, '%', '玻璃颜色覆盖其后内容的程度（越高越易读）'], ['sat', '颜色', 100, 260, '%', '透出的其后颜色有多鲜艳'], ['edge', '边缘', 0, 100, '%', '玻璃边缘有多亮'], ['shine', '光泽', 0, 60, '%', '跟随指针的高光（0 为关闭）']];
 function glassSettingsHtml() {
   const g = glassNorm(S.settings.glass), on = /^glass/.test(S.settings.theme || '');
-  return `<div class="gl-set">${on ? '' : `<p class="hint">These apply while a Glass theme is on. <button type="button" class="btn sm" data-glasson="glass">Use Glass</button> <button type="button" class="btn sm" data-glasson="glass-dark">Use Glass Dark</button></p>`}
+  return `<div class="gl-set">${on ? '' : `<p class="hint">这些设置在玻璃主题开启时生效。<button type="button" class="btn sm" data-glasson="glass">使用玻璃</button> <button type="button" class="btn sm" data-glasson="glass-dark">使用深色玻璃</button></p>`}
 ${GLASS_ROWS.map(([k, n, lo, hi, u, d]) => `<div class="row"><label for="gl-${k}">${n}</label><input type="range" id="gl-${k}" data-glk="${k}" min="${lo}" max="${hi}" value="${g[k]}" aria-describedby="gl-${k}-d"><output for="gl-${k}">${g[k]}${u}</output></div><div class="hint" id="gl-${k}-d" style="margin:-4px 0 4px">${d}</div>`).join('')}
-<label class="chkl"><input type="checkbox" data-glsolid${g.solid ? ' checked' : ''}> Solid panes (no transparency at all)</label>
-<div class="gl-prev" aria-hidden="true"><i>Glass</i></div><div class="mrow"><button type="button" class="btn sm" data-glreset>Back to the defaults</button></div></div>`;
+<label class="chkl"><input type="checkbox" data-glsolid${g.solid ? ' checked' : ''}> 实心面板（完全不透明）</label>
+<div class="gl-prev" aria-hidden="true"><i>玻璃</i></div><div class="mrow"><button type="button" class="btn sm" data-glreset>恢复默认</button></div></div>`;
 }
 SET_REG.push(() => setPanel({
-  tab: 'appearance', id: 'glass', order: 35, title: 'Glass', html: glassSettingsHtml,
+  tab: 'appearance', id: 'glass', order: 35, title: '玻璃', html: glassSettingsHtml,
   onClick(e, m) {
     const on = e.target.closest('[data-glasson]'); if (on) { prefSet('theme', on.dataset.glasson); applyTheme(); setPanelRefresh('glass'); return true; }
     if (e.target.closest('[data-glreset]')) { S.settings.glass = glassNorm(null); save(); glassApply(); setPanelRefresh('glass'); return true; } return false;
