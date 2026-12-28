@@ -108,14 +108,14 @@ function icoSetNorm(v) { return typeof v === 'string' && /^[a-z0-9-]{1,40}\/[a-z
 /* ---------- reading a pack's "icons" ---------- */
 function icoPackRead(raw, pack, warn) {
   const out = []; if (raw == null) return out;
-  if (!Array.isArray(raw)) { warn.push('“icons” should be a list of icon sets, so it was ignored.'); return out; }
-  if (raw.length > 3) warn.push('Only the first 3 icon sets were read.');
+  if (!Array.isArray(raw)) { warn.push('“icons”应为图标集列表，因此已被忽略。'); return out; }
+  if (raw.length > 3) warn.push('仅读取了前 3 组图标集。');
   for (const x of raw.slice(0, 3)) {
     if (!x || typeof x !== 'object' || Array.isArray(x)) continue; const nm = pkS(x.name, 40) || 'Icons', set = { key: x.key, name: nm, style: x.style, weight: x.weight, round: x.round, vb: icoVb(x.viewBox), replace: {}, add: {} };
     let bad = 0, cutN = 0, many = 0, unknown = [], big = 0;
-    if (x.style != null && x.style !== 'stroke' && x.style !== 'fill') warn.push(`The style of “${nm}” should be "stroke" or "fill", so it uses stroke.`);
+    if (x.style != null && x.style !== 'stroke' && x.style !== 'fill') warn.push(`“${nm}”的 style 应为 "stroke" 或 "fill"，因此使用 stroke。`);
     for (const part of ['replace', 'add']) {
-      if (x[part] == null) continue; if (typeof x[part] !== 'object' || Array.isArray(x[part])) { warn.push(`“${part}” of the icon set “${nm}” should be a list of names and drawings, so it was ignored.`); continue; }
+      if (x[part] == null) continue; if (typeof x[part] !== 'object' || Array.isArray(x[part])) { warn.push(`图标集“${nm}”的“${part}”应为名称和绘图的列表，因此已被忽略。`); continue; }
       for (const key of Object.keys(x[part])) {
         if (Object.keys(set.replace).length + Object.keys(set.add).length >= 300) { many++; continue; }
         const k = String(key).toLowerCase(); if (!/^[a-z0-9][a-z0-9_-]{0,21}$/.test(k)) { bad++; continue; }
@@ -125,18 +125,18 @@ function icoPackRead(raw, pack, warn) {
         set[part][k] = { b: c.b, ...(c.v && c.v !== (set.vb || '0 0 24 24') ? { v: c.v } : {}) };
       }
     }
-    if (many) warn.push(`The icon set “${nm}” can hold 300 icons; ${many} more were left out.`);
-    if (bad || big) warn.push(`${bad + big} icon${bad + big === 1 ? '' : 's'} of “${nm}” could not be used. Only SVG shapes or path data are accepted (not pictures, scripts or styles), a name is letters, digits and dashes, and a drawing is at most 6,000 characters.`);
-    if (cutN) warn.push(`${cutN} icon${cutN === 1 ? '' : 's'} of “${nm}” had parts removed (scripts, styles, links, gradients or colours written in another way), so ${cutN === 1 ? 'it' : 'they'} may look different from the original.`);
-    if (unknown.length) warn.push(`“${nm}” redraws ${unknown.length === 1 ? 'an icon' : unknown.length + ' icons'} OpenTick does not use (${unknown.slice(0, 5).join(', ')}${unknown.length > 5 ? '…' : ''}). ${unknown.length === 1 ? 'It changes' : 'They change'} nothing; icons to offer in the picker go under "add".`);
+    if (many) warn.push(`图标集“${nm}”最多可容纳 300 个图标；另外 ${many} 个已被省略。`);
+    if (bad || big) warn.push(`“${nm}”的 ${bad + big} 个图标无法使用。仅接受 SVG 形状或路径数据（不接受图片、脚本或样式），名称为字母、数字和连字符，绘图最多 6,000 个字符。`);
+    if (cutN) warn.push(`“${nm}”的 ${cutN} 个图标有部分被移除（脚本、样式、链接、渐变或以其他方式书写的颜色），因此它们可能与原图不同。`);
+    if (unknown.length) warn.push(`“${nm}”重绘了 ${unknown.length} 个 OpenTick 未使用的图标（${unknown.slice(0, 5).join(', ')}${unknown.length > 5 ? '…' : ''}）。它们不会更改任何内容；在选择器中提供的图标应放在 "add" 下。`);
     out.push(set);
   }
-  const clean = icoNorm(out); if (out.length && !clean.length) warn.push('None of the icons in this pack could be used, so it adds no icons.');
+  const clean = icoNorm(out); if (out.length && !clean.length) warn.push('此扩展包中的图标均无法使用，因此它不添加任何图标。');
   return clean;
 }
 const icoPackExt = pack => icoNorm(pack.icons);
 const icoCount = st => Object.keys(st.replace || {}).length + Object.keys(st.add || {}).length;
-const icoInstall = pack => ((pack.icons || []).length ? { extra: [`${pack.icons.length} icon set${pack.icons.length === 1 ? '' : 's'}`] } : {});
+const icoInstall = pack => ((pack.icons || []).length ? { extra: [`${pack.icons.length} 组图标集`] } : {});
 
 /* ---------- drawing ---------- */
 // what ic() needs for one icon of a set: its inner markup, its viewBox and the attributes that give it its style
@@ -159,7 +159,7 @@ function icoSync(force) { // puts the added icons into IC and the chosen set int
   for (const r of recs) {
     const ks = [];
     for (const st of r.ico) for (const nm of Object.keys(st.add || {})) { const k = icoRef(r.packId, nm); if (IC[k] != null) continue; IC[k] = st.add[nm].b; ICO.added.push(k); ks.push(k); map[k] = icoDraw(st, st.add[nm]); }
-    if (ks.length) ICO.cats.push(['Icons · ' + r.name, ks]);
+    if (ks.length) ICO.cats.push(['图标 · ' + r.name, ks]);
   }
   const at = set.indexOf('/'), cur = set ? recs.find(r => r.packId === set.slice(0, at)) : null, cs = cur ? cur.ico.find(x => x.key === set.slice(at + 1)) : null;
   if (cs) for (const nm of Object.keys(cs.replace || {})) map[nm] = icoDraw(cs, cs.replace[nm]);
@@ -172,17 +172,17 @@ function icoPurge(packId) { if (S.settings && String(S.settings.iconSet || '').s
 function icoRows(pack) {
   return (pack.icons || []).map(st => {
     const rep = Object.keys(st.replace || {}), add = Object.keys(st.add || {}), sample = [...rep.slice(0, 3).map(k => st.replace[k]), ...add.slice(0, 3).map(k => st.add[k])].slice(0, 4);
-    return `<div class="pk-i" style="--c:var(--acc)"><span class="ico-sw">${sample.map(o => icoHtml(st, o, 16)).join('')}</span><b>${esc(st.name)}</b><small>Icon set${rep.length ? ` · redraws ${plural(rep.length, 'icon')}` : ''}${add.length ? ` · adds ${plural(add.length, 'icon')} to the picker` : ''}</small></div>`;
+    return `<div class="pk-i" style="--c:var(--acc)"><span class="ico-sw">${sample.map(o => icoHtml(st, o, 16)).join('')}</span><b>${esc(st.name)}</b><small>图标集${rep.length ? ` · 重绘 ${rep.length} 个图标` : ''}${add.length ? ` · 向选择器添加 ${add.length} 个图标` : ''}</small></div>`;
   }).join('');
 }
 function icoPlan(pack) {
   const old = (typeof pksRec === 'function' && (pksRec(pack.id) || {}).ico) || [], out = [];
   for (const st of pack.icons || []) {
     const o = old.find(x => x.key === st.key);
-    if (!o) { out.push(`New icon set: “${st.name}”`); continue; }
-    const a = icoCount(st), b = icoCount(o); if (a !== b || JSON.stringify(st) !== JSON.stringify(o)) out.push(`The icon set “${st.name}” changed${a !== b ? ` (${b} → ${a} icons)` : ''}`);
+    if (!o) { out.push(`新图标集：“${st.name}”`); continue; }
+    const a = icoCount(st), b = icoCount(o); if (a !== b || JSON.stringify(st) !== JSON.stringify(o)) out.push(`图标集“${st.name}”已更改${a !== b ? `（${b} → ${a} 个图标）` : ''}`);
   }
-  for (const o of old) if (!(pack.icons || []).some(x => x.key === o.key)) out.push(`The icon set “${o.name}” is not in this version any more`);
+  for (const o of old) if (!(pack.icons || []).some(x => x.key === o.key)) out.push(`图标集“${o.name}”在此版本中已不存在`);
   return out;
 }
 
@@ -190,12 +190,12 @@ function icoPlan(pack) {
 const ICO_SAMPLE = ['check-circle', 'star', 'calendar', 'folder', 'tag', 'bell', 'plus', 'bold'];
 function icoSettingsHtml() {
   icoSync(); const sets = icoSets(), cur = icoSetNorm(S.settings.iconSet), have = sets.some(x => x.value === cur);
-  const list = [['', 'OpenTick’s own icons'], ...sets.map(x => [x.value, `${x.name} · ${x.pack}`])];
-  return `<div id="icosec"><h4 class="mh">Icons</h4>`
-    + (sets.length || cur ? `<label class="a11y-r"><span><b>Icon set</b><small>Redraws the icons everywhere: toolbars, lists, menus.</small></span><select data-pf="iconSet" aria-label="Icon set">${opts(have || !cur ? list : [...list, [cur, 'Not installed on this device']], cur)}</select></label>` : '')
+  const list = [['', 'OpenTick 自带的图标'], ...sets.map(x => [x.value, `${x.name} · ${x.pack}`])];
+  return `<div id="icosec"><h4 class="mh">图标</h4>`
+    + (sets.length || cur ? `<label class="a11y-r"><span><b>图标集</b><small>在各处重绘图标：工具栏、列表、菜单。</small></span><select data-pf="iconSet" aria-label="图标集">${opts(have || !cur ? list : [...list, [cur, '未安装在此设备上']], cur)}</select></label>` : '')
     + (sets.length ? `<div class="ico-prev" aria-hidden="true">${ICO_SAMPLE.map(k => ic(k, 22)).join('')}</div>` : '')
-    + `<p class="hint">${sets.length ? 'An icon pack can also add icons to the picker for tasks, lists and notes: they are there as soon as the pack is.' : 'Icon packs from the library (or a file of your own) redraw the icons everywhere and add new ones to the picker for tasks, lists and notes.'}${cur && !have ? ' The set you chose is not installed on this device, so OpenTick’s own icons are used here.' : ''}</p>`
-    + `<div class="ct-acts"><button type="button" class="btn sm" data-m="pklibi">${ic('search', 14)} Browse packs…</button></div></div>`;
+    + `<p class="hint">${sets.length ? '图标包还可以向任务、清单和笔记的选择器添加图标：扩展包一就绪，它们就会出现。' : '来自扩展包库（或你自己的文件）的图标包会在各处重绘图标，并向任务、清单和笔记的选择器添加新图标。'}${cur && !have ? ' 你选择的图标集未安装在此设备上，因此此处使用 OpenTick 自带的图标。' : ''}</p>`
+    + `<div class="ct-acts"><button type="button" class="btn sm" data-m="pklibi">${ic('search', 14)} 浏览扩展包…</button></div></div>`;
 }
 function icoRefresh() { const el = typeof $ === 'function' ? $('#icosec') : null; if (el && el.parentNode) { const t = document.createElement('div'); t.innerHTML = icoSettingsHtml(); el.replaceWith(t.firstElementChild); } }
 function icoChanged() { icoSync(true); if (typeof render === 'function') render(); icoRefresh(); }
