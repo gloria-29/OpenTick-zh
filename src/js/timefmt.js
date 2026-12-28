@@ -15,14 +15,17 @@ function timeFmtSet(h24) {
 // a moment in time as "13 Dec, 3:05 PM" (or 15:05): the date the way the browser writes it, the time the way Settings says. o: { weekday, year }
 function fmtStamp(t, o = {}) {
   const d = new Date(t); if (isNaN(d.getTime())) return '';
-  let date = ''; try { date = d.toLocaleDateString([], { ...(o.weekday ? { weekday: 'short' } : {}), day: 'numeric', month: 'short', ...(o.year ? { year: 'numeric' } : {}) }); } catch (e) { date = ymd(d); }
-  return date + ', ' + fmtMin(d.getHours() * 60 + d.getMinutes());
+  let date = ''; try { date = d.toLocaleDateString('zh-CN', { ...(o.weekday ? { weekday: 'short' } : {}), day: 'numeric', month: 'short', ...(o.year ? { year: 'numeric' } : {}) }); } catch (e) { date = ymd(d); }
+  return date + ' ' + fmtMin(d.getHours() * 60 + d.getMinutes());
 }
 const tfNorm = v => { const s = String(v == null ? '' : v); if (!validHM(s)) return ''; const n = toMin(s); return pad(Math.floor(n / 60)) + ':' + pad(n % 60); };
 const tfText = hm => (validHM(hm) ? fmtMin(toMin(hm)).replace(/ /g, ' ') : '');
 // what a person typed -> "HH:MM", '' for nothing, null when it is not a time. `prev` (the time in the box before) decides am or pm when nothing says so.
 function tfParse(raw, prev) {
-  const s = String(raw == null ? '' : raw).trim().toLowerCase().replace(/[.\s]/g, '').replace(/^(\d{1,2})h(\d{2})?$/, (a, h, m) => h + ':' + (m || '00'));
+  let s = String(raw == null ? '' : raw).trim().toLowerCase().replace(/[.\s]/g, '').replace(/^(\d{1,2})h(\d{2})?$/, (a, h, m) => h + ':' + (m || '00'));
+  s = s.replace(/^(上午|早上|凌晨|中午|下午|晚上|夜里)(\d{1,2}(?::\d{2})?)$/, (a, p, t) => t + (p === '上午' || p === '早上' || p === '凌晨' ? 'am' : 'pm'))
+    .replace(/(上午|早上|凌晨)$/, 'am').replace(/(中午|下午|晚上|夜里)$/, 'pm')
+    .replace(/点半$/, ':30').replace(/点(\d{1,2})分?$/, ':$1').replace(/点钟?$/, ':00');
   if (!s) return '';
   const m = s.match(/^(\d{1,2})(?::?(\d{2}))?(am|pm|a|p)?$/); if (!m) return null;
   let h = +m[1]; const mi = m[2] != null ? +m[2] : 0, ap = m[3] ? m[3][0] : ''; if (mi > 59) return null;
@@ -52,7 +55,7 @@ function tfEnhance(el) {
   if (el._tf || !el.matches || !el.matches('input[type=time]')) return;
   const hm = tfNorm(el.value), st = el._tf = { hm, emit: false };
   el.type = 'text'; el.setAttribute('data-tf', ''); el.classList.add('tf'); el.size = 8; el.autocomplete = 'off'; el.spellcheck = false; el.maxLength = 9;
-  el.setAttribute('inputmode', 'text'); el.setAttribute('placeholder', clock24() ? 'HH:MM' : 'h:mm AM'); const dl = tfList(); if (dl) el.setAttribute('list', dl.id);
+  el.setAttribute('inputmode', 'text'); el.setAttribute('placeholder', clock24() ? 'HH:MM' : 'h:mm 上午'); const dl = tfList(); if (dl) el.setAttribute('list', dl.id);
   // the value other code reads and writes is always "HH:MM"; what is drawn in the box is the formatted time
   Object.defineProperty(el, 'value', { configurable: true, get() { return st.hm; }, set(v) { st.hm = tfNorm(v); tfSet(el, tfText(st.hm)); } });
   tfSet(el, tfText(hm));
@@ -76,7 +79,7 @@ function tfScan(root) {
 function tfRepaint() {
   if (typeof document === 'undefined' || !document.querySelectorAll) return;
   tfList();
-  document.querySelectorAll('input[data-tf]').forEach(el => { if (el._tf) { tfSet(el, tfText(el._tf.hm)); el.setAttribute('placeholder', clock24() ? 'HH:MM' : 'h:mm AM'); } });
+  document.querySelectorAll('input[data-tf]').forEach(el => { if (el._tf) { tfSet(el, tfText(el._tf.hm)); el.setAttribute('placeholder', clock24() ? 'HH:MM' : 'h:mm 上午'); } });
 }
 function tfStart() {
   if (typeof MutationObserver === 'undefined' || !document.body) return;
