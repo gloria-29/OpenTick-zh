@@ -95,23 +95,23 @@ function tzWatch() {
   const z = tzLocal(); if (!S.settings.tzSeen) { S.settings.tzSeen = z; return; }
   if (S.settings.tzSeen === z) return;
   const n = tzReflow(); save();
-  if (n) { toast(`Your time zone is now ${tzCity(z)}: ${n} task time${n === 1 ? ' was' : 's were'} moved to match`); if (typeof refresh === 'function') refresh(); }
+  if (n) { toast(`你的时区现为 ${tzCity(z)}：已相应调整 ${n} 个任务时间`); if (typeof refresh === 'function') refresh(); }
 }
 // the zone picker behind "Another zone…" in the task panel
 async function tzPickTask(t) {
-  const v = await formDialog({ title: 'Planned in…', ok: 'Use this zone', fields: [{ k: 'tz', label: 'Time zone', type: 'select', v: t.tz || tzLocal(), opts: tzOptions(t.tz) }], check: x => (tzValid(x.tz) ? '' : 'Choose a time zone') });
+  const v = await formDialog({ title: '计划所在时区…', ok: '使用此时区', fields: [{ k: 'tz', label: '时区', type: 'select', v: t.tz || tzLocal(), opts: tzOptions(t.tz) }], check: x => (tzValid(x.tz) ? '' : '请选择时区') });
   return v ? v.tz : null;
 }
 // the "Planned in" choices for the task panel
-const tzTaskOptions = t => [['', 'My own time zone'], ...S.zones.filter(z => tzValid(z.tz)).map(z => [z.tz, `${tzLabel(z)} (${tzCity(z.tz)})`]), ...(t.tz && !S.zones.some(z => z.tz === t.tz) ? [[t.tz, tzCity(t.tz)]] : []), ['__more', 'Another zone…']];
+const tzTaskOptions = t => [['', '我自己的时区'], ...S.zones.filter(z => tzValid(z.tz)).map(z => [z.tz, `${tzLabel(z)} (${tzCity(z.tz)})`]), ...(t.tz && !S.zones.some(z => z.tz === t.tz) ? [[t.tz, tzCity(t.tz)]] : []), ['__more', '其他时区…']];
 if (typeof setInterval === 'function' && typeof document !== 'undefined') { const h = setInterval(() => { try { if (!document.hidden) tzWatch(); } catch (e) { /* later */ } }, 30000); if (h && h.unref) h.unref(); }
 
 /* ---------- saved zones ---------- */
 const tzById = id => S.zones.find(z => z.id === id);
 function tzNewZone(o = {}) { return tzNormalise({ id: uid(), name: '', tz: tzLocal(), projectId: '', listId: '', tags: [], created: Date.now(), ...o }); }
 // scopes ('list:ID', 'project:ID', 'tag:name'; '' = everything) shared by zones, countdowns and boards
-function scopeOptions(allLabel = 'Everything') {
-  return [['', allLabel], ...listTree().map(({ l, depth }) => ['list:' + l.id, 'List · ' + ' '.repeat(depth) + l.name]), ...S.projects.map(p => ['project:' + p.id, 'Project · ' + p.name]), ...allTags().map(g => ['tag:' + g, 'Tag · #' + g])];
+function scopeOptions(allLabel = '全部') {
+  return [['', allLabel], ...listTree().map(({ l, depth }) => ['list:' + l.id, '清单 · ' + ' '.repeat(depth) + l.name]), ...S.projects.map(p => ['project:' + p.id, '项目 · ' + p.name]), ...allTags().map(g => ['tag:' + g, '标签 · #' + g])];
 }
 // does a record that may carry listId / projectId / tags belong to a scope?
 function scopeHas(scope, o) {
@@ -124,7 +124,7 @@ function scopeHas(scope, o) {
 const tzScopeValid = sc => !sc || sc === '' || scopeOptions().some(o => o[0] === sc);
 // the rows of the planner: this device first, then the saved zones from the furthest behind to the furthest ahead
 function tzRows(now = Date.now(), scope = '') {
-  const loc = tzLocal(), rows = [{ id: 'local', name: 'Local', tz: loc, local: true }];
+  const loc = tzLocal(), rows = [{ id: 'local', name: '本地', tz: loc, local: true }];
   const zs = S.zones.filter(z => tzValid(z.tz) && scopeHas(scope, z)).map(z => ({ id: z.id, name: tzLabel(z), tz: z.tz, z })).sort((a, b) => tzOffset(now, a.tz) - tzOffset(now, b.tz) || a.name.localeCompare(b.name));
   return rows.concat(zs);
 }
@@ -160,35 +160,35 @@ function tzSummary(plan) {
 function tzScopeSel() { const sc = (U.tzScope = tzScopeValid(U.tzScope) ? U.tzScope || '' : ''); return sc; }
 function renderZones() {
   const st = tzState(), scope = tzScopeSel(), plan = tzPlan(st, scope), ref = plan.ref, at = plan.at, cfg = plan.cfg, selH = +st.time.slice(0, 2);
-  const tools = `<button class="ib" data-act="tzday" data-d="-1" title="Previous day" aria-label="Previous day">${ic('left')}</button><input type="date" class="tzdate" data-tzd value="${esc(st.day)}" aria-label="Day" title="Day (on the ${esc(ref.name)} clock)"><button class="ib" data-act="tzday" data-d="1" title="Next day" aria-label="Next day">${ic('right')}</button><button class="btn" data-act="tznow" title="Back to the next full hour">Now</button>`
-    + `<select data-tzf title="Show zones for" aria-label="Show zones for">${opts(scopeOptions('All zones'), scope)}</select><button class="btn pri" data-act="tzadd">${ic('plus', 16)}<span class="hide-m"> Add zone</span></button>`;
-  const hdr = `<div class="tzh tzcorner">${esc(ref.name)} clock</div>` + plan.cells.map((ms, i) => `<div class="tzh${plan.shared[i] ? ' ok' : ''}${i === selH ? ' sel' : ''}" title="${plan.shared[i] ? 'Everyone is in working hours' : ''}">${plan.shared[i] ? ic('check', 11) : ''}<span>${i === 0 ? '0' : i}</span></div>`).join('');
+  const tools = `<button class="ib" data-act="tzday" data-d="-1" title="前一天" aria-label="前一天">${ic('left')}</button><input type="date" class="tzdate" data-tzd value="${esc(st.day)}" aria-label="日期" title="日期（按${esc(ref.name)}时钟）"><button class="ib" data-act="tzday" data-d="1" title="后一天" aria-label="后一天">${ic('right')}</button><button class="btn" data-act="tznow" title="回到下一个整点">现在</button>`
+    + `<select data-tzf title="显示时区的范围" aria-label="显示时区的范围">${opts(scopeOptions('全部时区'), scope)}</select><button class="btn pri" data-act="tzadd">${ic('plus', 16)}<span class="hide-m"> 添加时区</span></button>`;
+  const hdr = `<div class="tzh tzcorner">${esc(ref.name)}时钟</div>` + plan.cells.map((ms, i) => `<div class="tzh${plan.shared[i] ? ' ok' : ''}${i === selH ? ' sel' : ''}" title="${plan.shared[i] ? '所有人都在工作时间内' : ''}">${plan.shared[i] ? ic('check', 11) : ''}<span>${i === 0 ? '0' : i}</span></div>`).join('');
   const rowsHtml = plan.grid.map(g => {
     const r = g.row, isRef = r.id === ref.id, selCell = g.cells[selH] || g.cells[0], nowAt = tzParts(at, r.tz), dd = dayDiff(tzDate(at, r.tz), st.day);
-    const lab = `<div class="tzl${isRef ? ' ref' : ''}"><div class="tzn"><b>${esc(r.name)}</b><small>${esc(tzCity(r.tz))} · ${esc(tzAbbr(at, r.tz))} · ${esc(tzOffLabel(at, r.tz))}</small></div><div class="tzt"><b>${esc(fmtMin(nowAt.h * 60 + nowAt.mi))}</b>${dd ? `<em>${dd > 0 ? '+' : '−'}${Math.abs(dd)} day${Math.abs(dd) === 1 ? '' : 's'}</em>` : ''}</div>`
-      + `<button class="ib sm tzrefb${isRef ? ' on' : ''}" data-act="tzref" data-id="${esc(r.id)}" title="${isRef ? 'The hours above are on this clock' : 'Plan from this zone: put its clock on top'}" aria-label="Plan from ${esc(r.name)}" aria-pressed="${isRef}">${ic('clock', 14)}</button>${r.z ? `<button class="ib sm" data-act="tzedit" data-id="${esc(r.id)}" title="Edit" aria-label="Edit ${esc(r.name)}">${ic('more', 14)}</button>` : '<span class="tzsp"></span>'}</div>`;
-    const cells = g.cells.map((c, i) => `<button class="tzc ${c.cls}${i === selH ? ' sel' : ''}${c.newDay ? ' nd' : ''}${plan.shared[i] ? ' all' : ''}" data-act="tzpick" data-h="${i}" aria-label="${esc(r.name)} ${esc(fmtMin(c.h * 60 + c.mi))}${c.newDay ? ', new day' : ''}" aria-pressed="${i === selH}">${c.newDay ? `<small>${DAYS[pYmd(c.date).getDay()]}</small>` : ''}<span>${c.mi ? fmtMin(c.h * 60 + c.mi, { noAp: true }) : clock24() ? pad(c.h) : (c.h % 12 || 12) + (c.h === 0 || c.h === 12 ? (c.h === 0 ? 'a' : 'p') : '')}</span></button>`).join('');
+    const lab = `<div class="tzl${isRef ? ' ref' : ''}"><div class="tzn"><b>${esc(r.name)}</b><small>${esc(tzCity(r.tz))} · ${esc(tzAbbr(at, r.tz))} · ${esc(tzOffLabel(at, r.tz))}</small></div><div class="tzt"><b>${esc(fmtMin(nowAt.h * 60 + nowAt.mi))}</b>${dd ? `<em>${dd > 0 ? '+' : '−'}${Math.abs(dd)} 天</em>` : ''}</div>`
+      + `<button class="ib sm tzrefb${isRef ? ' on' : ''}" data-act="tzref" data-id="${esc(r.id)}" title="${isRef ? '上方的时间按此时钟显示' : '以此时区规划：将此时钟置于顶部'}" aria-label="以${esc(r.name)}规划" aria-pressed="${isRef}">${ic('clock', 14)}</button>${r.z ? `<button class="ib sm" data-act="tzedit" data-id="${esc(r.id)}" title="编辑" aria-label="编辑 ${esc(r.name)}">${ic('more', 14)}</button>` : '<span class="tzsp"></span>'}</div>`;
+    const cells = g.cells.map((c, i) => `<button class="tzc ${c.cls}${i === selH ? ' sel' : ''}${c.newDay ? ' nd' : ''}${plan.shared[i] ? ' all' : ''}" data-act="tzpick" data-h="${i}" aria-label="${esc(r.name)} ${esc(fmtMin(c.h * 60 + c.mi))}${c.newDay ? '，新的一天' : ''}" aria-pressed="${i === selH}">${c.newDay ? `<small>${DAYS[pYmd(c.date).getDay()]}</small>` : ''}<span>${c.mi ? fmtMin(c.h * 60 + c.mi, { noAp: true }) : clock24() ? pad(c.h) : (c.h % 12 || 12) + (c.h === 0 || c.h === 12 ? (c.h === 0 ? 'a' : 'p') : '')}</span></button>`).join('');
     return lab + cells;
   }).join('');
-  const best = plan.runs.length ? `<p class="tzbest ok">${ic('check-circle', 15)} Everyone is in working hours: <b>${plan.runs.map(r => tzRunText(r)).join(', ')}</b> on the ${esc(ref.name)} clock.</p>` : plan.rows.length > 1 ? `<p class="tzbest">${ic('alert', 15)} No hour on this day is inside everyone's working hours (${esc(fmtMin(cfg.start * 60))}–${esc(fmtMin(cfg.end * 60))}).</p>` : `<p class="tzbest">${ic('globe', 15)} Add a zone to compare it with your own time.</p>`;
+  const best = plan.runs.length ? `<p class="tzbest ok">${ic('check-circle', 15)} 所有人都在工作时间内：<b>${plan.runs.map(r => tzRunText(r)).join('、')}</b>（按${esc(ref.name)}时钟）。</p>` : plan.rows.length > 1 ? `<p class="tzbest">${ic('alert', 15)} 这一天没有任何时间同时处于所有人的工作时间内（${esc(fmtMin(cfg.start * 60))}–${esc(fmtMin(cfg.end * 60))}）。</p>` : `<p class="tzbest">${ic('globe', 15)} 添加一个时区，与你的本地时间进行比较。</p>`;
   const sel = plan.rows.map(r => `<li><b>${esc(r.name)}</b> ${esc(tzFull(at, r.tz))} <small>${esc(tzAbbr(at, r.tz))}</small></li>`).join('');
-  $('#main').innerHTML = topHtml('Time zones', tools)
-    + `<div class="body tzbody"><div class="tzbar"><label class="tzt2">Selected time on the <b>${esc(ref.name)}</b> clock <input type="time" data-tzt value="${esc(st.time)}" aria-label="Time"></label><label class="tzt2">Working hours <select data-tzw="start" aria-label="Working hours start">${opts(Array.from({ length: 24 }, (_, h) => [h, fmtMin(h * 60)]), cfg.start)}</select> to <select data-tzw="end" aria-label="Working hours end">${opts(Array.from({ length: 24 }, (_, h) => [h + 1, fmtMin((h + 1) * 60)]), cfg.end)}</select></label></div>`
-    + `<div class="tzgrid" role="group" aria-label="Hours of the day in each zone" style="--tzn:${plan.rows.length}">${hdr}${rowsHtml}</div>${best}`
-    + `<div class="tzsel"><h3 class="hh">${ic('clock', 16)} ${esc(tzFull(at, ref.tz))} <small>${esc(ref.name)}</small></h3><ul class="tzlist">${sel}</ul><div class="tzact"><button class="btn pri" data-act="tztask">${ic('plus', 15)} Make a task</button><button class="btn" data-act="tzcd">${ic('hourglass', 15)} Make a countdown</button><button class="btn" data-act="tzcopy">${ic('copy', 15)} Copy</button></div></div>`
-    + `${S.zones.length ? '' : `<div class="empty sm">${ic('globe', 34)}<p>Add the places you work with. Each one gets a row, and the hours when everyone is awake light up.</p><button class="btn pri" data-act="tzadd">${ic('plus', 15)} Add a zone</button></div>`}</div>`;
+  $('#main').innerHTML = topHtml('时区', tools)
+    + `<div class="body tzbody"><div class="tzbar"><label class="tzt2">按 <b>${esc(ref.name)}</b> 时钟所选时间 <input type="time" data-tzt value="${esc(st.time)}" aria-label="时间"></label><label class="tzt2">工作时间 <select data-tzw="start" aria-label="工作时间开始">${opts(Array.from({ length: 24 }, (_, h) => [h, fmtMin(h * 60)]), cfg.start)}</select> 至 <select data-tzw="end" aria-label="工作时间结束">${opts(Array.from({ length: 24 }, (_, h) => [h + 1, fmtMin((h + 1) * 60)]), cfg.end)}</select></label></div>`
+    + `<div class="tzgrid" role="group" aria-label="各时区一天中的小时" style="--tzn:${plan.rows.length}">${hdr}${rowsHtml}</div>${best}`
+    + `<div class="tzsel"><h3 class="hh">${ic('clock', 16)} ${esc(tzFull(at, ref.tz))} <small>${esc(ref.name)}</small></h3><ul class="tzlist">${sel}</ul><div class="tzact"><button class="btn pri" data-act="tztask">${ic('plus', 15)} 创建任务</button><button class="btn" data-act="tzcd">${ic('hourglass', 15)} 创建倒计时</button><button class="btn" data-act="tzcopy">${ic('copy', 15)} 复制</button></div></div>`
+    + `${S.zones.length ? '' : `<div class="empty sm">${ic('globe', 34)}<p>添加你协作的地点。每个地点占一行，所有人都醒着的时间会亮起。</p><button class="btn pri" data-act="tzadd">${ic('plus', 15)} 添加时区</button></div>`}</div>`;
 }
 
 /* ---------- dialogs and actions ---------- */
 async function tzZoneForm(z) {
   const isNew = !z, d = z || tzNewZone();
-  const v = await formDialog({ title: isNew ? 'Add a time zone' : 'Edit time zone', ok: isNew ? 'Add' : 'Save', del: !isNew, fields: [
-    { k: 'name', label: 'Name', type: 'text', v: d.name, ph: 'e.g. New York office, Mum' },
-    { k: 'tz', label: 'Time zone', type: 'select', v: d.tz, opts: tzOptions(d.tz) },
-    { k: 'projectId', label: 'Project (optional)', type: 'select', v: d.projectId || '', opts: [['', 'None'], ...S.projects.map(p => [p.id, p.name])] },
-    { k: 'listId', label: 'List (optional)', type: 'select', v: d.listId || '', opts: [['', 'None'], ...listTree().map(({ l, depth }) => [l.id, ' '.repeat(depth) + l.name])] },
-    { k: 'tags', label: 'Tags (optional)', type: 'text', v: (d.tags || []).join(' '), ph: 'team travel' },
-  ], check: x => (tzValid(x.tz) ? '' : 'Choose a time zone') });
+  const v = await formDialog({ title: isNew ? '添加时区' : '编辑时区', ok: isNew ? '添加' : '保存', del: !isNew, fields: [
+    { k: 'name', label: '名称', type: 'text', v: d.name, ph: '例如：纽约办公室、妈妈' },
+    { k: 'tz', label: '时区', type: 'select', v: d.tz, opts: tzOptions(d.tz) },
+    { k: 'projectId', label: '项目（可选）', type: 'select', v: d.projectId || '', opts: [['', '无'], ...S.projects.map(p => [p.id, p.name])] },
+    { k: 'listId', label: '清单（可选）', type: 'select', v: d.listId || '', opts: [['', '无'], ...listTree().map(({ l, depth }) => [l.id, ' '.repeat(depth) + l.name])] },
+    { k: 'tags', label: '标签（可选）', type: 'text', v: (d.tags || []).join(' '), ph: '团队 出行' },
+  ], check: x => (tzValid(x.tz) ? '' : '请选择时区') });
   if (!v) return null;
   if (v._del) { S.zones = S.zones.filter(x => x !== z); save(); return 'deleted'; }
   const tags = [...new Set(String(v.tags).split(/[\s,]+/).map(g => g.replace(/^#/, '').toLowerCase()).filter(Boolean))];
@@ -207,23 +207,23 @@ const TZ_ACT = {
   tzcopy() { const t = tzSummary(tzPlan(tzState(), tzScopeSel())); if (typeof tplCopy === 'function') tplCopy(t); else toast(t); },
   async tztask() {
     const plan = tzPlan(tzState(), tzScopeSel()), loc = tzLocal(), d = tzDate(plan.at, loc), tm = tzHM(plan.at, loc), r = plan.ref;
-    const v = await formDialog({ title: 'Make a task', ok: 'Add task', fields: [
-      { k: 'title', label: 'Title', type: 'text', v: '', ph: 'e.g. Call with the New York team' },
-      { k: 'hint', type: 'hint', label: `${fmtDate(d)} at ${fmtTime(tm)} your time${r.local ? '' : ` · ${tzFull(plan.at, r.tz)} in ${r.name}`}` },
-      { k: 'dur', label: 'Length', type: 'select', v: 60, opts: [[0, 'No length'], [15, '15 minutes'], [30, '30 minutes'], [45, '45 minutes'], [60, '1 hour'], [90, '1 hour 30'], [120, '2 hours']] },
-      { k: 'listId', label: 'List', type: 'select', v: 'inbox', opts: listOpts() },
-      { k: 'tags', label: 'Tags', type: 'text', v: '', ph: 'meeting' },
-    ], check: x => (x.title.trim() ? '' : 'Give the task a title') });
+    const v = await formDialog({ title: '创建任务', ok: '添加任务', fields: [
+      { k: 'title', label: '标题', type: 'text', v: '', ph: '例如：与纽约团队通话' },
+      { k: 'hint', type: 'hint', label: `${fmtDate(d)} ${fmtTime(tm)}（你的时间）${r.local ? '' : ` · ${r.name} ${tzFull(plan.at, r.tz)}`}` },
+      { k: 'dur', label: '时长', type: 'select', v: 60, opts: [[0, '无时长'], [15, '15 分钟'], [30, '30 分钟'], [45, '45 分钟'], [60, '1 小时'], [90, '1 小时 30 分'], [120, '2 小时']] },
+      { k: 'listId', label: '清单', type: 'select', v: 'inbox', opts: listOpts() },
+      { k: 'tags', label: '标签', type: 'text', v: '', ph: '会议' },
+    ], check: x => (x.title.trim() ? '' : '请给任务起个标题') });
     if (!v) return;
     const t = newTask({ title: v.title.trim(), due: d, time: tm, ...(+v.dur ? { dur: +v.dur } : {}), listId: v.listId, tags: [...new Set(String(v.tags).split(/[\s,]+/).map(g => g.replace(/^#/, '').toLowerCase()).filter(Boolean))], ...(r.local ? {} : { tz: r.tz }) });
-    prefNewTask(t, {}); S.tasks.push(t); save(); sfx('add'); toast(`Added “${t.title}” on ${fmtDate(d)} at ${fmtTime(tm)}`);
+    prefNewTask(t, {}); S.tasks.push(t); save(); sfx('add'); toast(`已添加“${t.title}”（${fmtDate(d)} ${fmtTime(tm)}）`);
   },
-  tzcd() { const plan = tzPlan(tzState(), tzScopeSel()), r = plan.ref; cdForm(null, { date: tzDate(plan.at, r.tz), time: tzHM(plan.at, r.tz), tz: r.local ? '' : r.tz, name: '' }).then(x => { if (x) { sfx('add'); toast('Countdown added'); } }); },
+  tzcd() { const plan = tzPlan(tzState(), tzScopeSel()), r = plan.ref; cdForm(null, { date: tzDate(plan.at, r.tz), time: tzHM(plan.at, r.tz), tz: r.local ? '' : r.tz, name: '' }).then(x => { if (x) { sfx('add'); toast('倒计时已添加'); } }); },
   // the timetable's second zone
   async tt2() {
-    const cur = S.settings.tt.tz2 || '', items = [{ label: cur ? 'No second zone' : 'No second zone (now)' }, ...S.zones.filter(z => tzValid(z.tz)).map(z => ({ label: `${tzLabel(z)} · ${tzCity(z.tz)}${z.tz === cur ? ' ✓' : ''}` }))];
-    if (!S.zones.length) { toast('Add a time zone on the Time zones page first'); return; }
-    const i = await askMenu('Show a second time zone beside the hours', items); if (i == null) return;
+    const cur = S.settings.tt.tz2 || '', items = [{ label: cur ? '无第二时区' : '无第二时区（当前）' }, ...S.zones.filter(z => tzValid(z.tz)).map(z => ({ label: `${tzLabel(z)} · ${tzCity(z.tz)}${z.tz === cur ? ' ✓' : ''}` }))];
+    if (!S.zones.length) { toast('请先在时区页面添加一个时区'); return; }
+    const i = await askMenu('在时间旁显示第二时区', items); if (i == null) return;
     const zs = S.zones.filter(z => tzValid(z.tz)); S.settings.tt.tz2 = i === 0 ? '' : zs[i - 1].tz; save(); renderMain();
   },
 };
