@@ -17,7 +17,7 @@ function secretInit() {
   return SECRET.p;
 }
 const secretOs = () => SECRET.mode === 'os';
-const secretWhere = () => (SECRET.mode === 'os' ? 'the operating system’s secure store' : SECRET.mode === 'local' ? 'this device’s storage' + (typeof vaultLocalOn === 'function' && vaultLocalOn() ? ', sealed with your device passphrase' : ' (not in an operating-system store: this version has none for this device)') : 'not looked at yet');
+const secretWhere = () => (SECRET.mode === 'os' ? '操作系统的安全存储' : SECRET.mode === 'local' ? '此设备的存储空间' + (typeof vaultLocalOn === 'function' && vaultLocalOn() ? '，并用你的设备口令加密封存' : '（未存入操作系统存储：此版本在此设备上没有可用的操作系统存储）') : '尚未检查');
 async function secretGet(name) { if (!SECRET_NAME.test(name) || !secretOs()) return null; try { const v = await secretCall('secret_get', { name }); return typeof v === 'string' ? v : null; } catch (e) { return null; } }
 // true when the value is now in the OS store and reads back identical
 async function secretPut(name, text) { if (!SECRET_NAME.test(name) || !secretOs() || typeof text !== 'string') return false; try { await secretCall('secret_set', { name, value: text }); return (await secretCall('secret_get', { name })) === text; } catch (e) { return false; } }
@@ -32,6 +32,6 @@ async function credGet(id) {
 async function credPut(id, obj) {
   const n = 'opentick.cred.' + id; await secretInit(); const body = JSON.stringify(obj);
   if (!(typeof vaultLocalOn === 'function' && vaultLocalOn()) && await secretPut(n, body)) { try { localStorage.setItem(CRED_LS + id, '{"os":1}'); } catch (e) { /* the store has it */ } return 'os'; }
-  try { localStorage.setItem(CRED_LS + id, JSON.stringify(typeof vaultLocalOn === 'function' && vaultLocalOn() ? await vSeal(body, 'cred') : { plain: obj })); } catch (e) { throw new Error('This device could not store the login (is its storage full?).'); } return 'local';
+  try { localStorage.setItem(CRED_LS + id, JSON.stringify(typeof vaultLocalOn === 'function' && vaultLocalOn() ? await vSeal(body, 'cred') : { plain: obj })); } catch (e) { throw new Error('此设备无法保存登录信息（存储空间是否已满？）。'); } return 'local';
 }
 async function credDrop(id) { await secretInit(); await secretDrop('opentick.cred.' + id); try { localStorage.removeItem(CRED_LS + id); } catch (e) { /* nothing */ } }
