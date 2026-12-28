@@ -76,7 +76,7 @@ abstract class OtBaseWidget : AppWidgetProvider() {
     fun fallback(context: Context, id: Int, why: String): RemoteViews {
         val rv = RemoteViews(context.packageName, R.layout.ot_widget_loading)
         try {
-            rv.setTextViewText(R.id.ot_ld_text, if (why.isEmpty()) "OpenTick\nTap to open" else "OpenTick · tap to open\n$why")
+            rv.setTextViewText(R.id.ot_ld_text, if (why.isEmpty()) "OpenTick\n点按打开" else "OpenTick · 点按打开\n$why")
             rv.setOnClickPendingIntent(R.id.ot_ld_root, OtUi.appIntent(context, "open", "", id * 11 + 9))
         } catch (e: Throwable) { /* the card still shows */ }
         return rv
@@ -115,7 +115,7 @@ abstract class OtBaseWidget : AppWidgetProvider() {
     fun emptyText(rv: RemoteViews, th: OtTheme, h: Hd, data: JSONObject?, empty: Boolean, msg: String) {
         rv.setTextColor(h.empty, th.muted)
         val locked = data?.optBoolean("locked", false) == true
-        rv.setTextViewText(h.empty, if (data == null) "Open OpenTick once to fill this widget" else if (locked) OtUi.LOCKED else msg)
+        rv.setTextViewText(h.empty, if (data == null) "打开一次 OpenTick 即可填充此小部件" else if (locked) OtUi.LOCKED else msg)
         OtUi.show(rv, h.empty, empty || data == null || locked)
     }
 
@@ -123,7 +123,7 @@ abstract class OtBaseWidget : AppWidgetProvider() {
         rv.setTextColor(h.more, th.muted)
         OtUi.show(rv, h.more, hidden > 0)
         if (hidden > 0) {
-            rv.setTextViewText(h.more, "+$hidden more")
+            rv.setTextViewText(h.more, "还有 $hidden 项")
             rv.setOnClickPendingIntent(h.more, OtUi.appIntent(context, openOp, openId, id * 11 + 4))
         }
     }
