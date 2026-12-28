@@ -42,7 +42,7 @@ Vault.locked = !!(Vault.cfg && Vault.cfg.scopes.local && vHasBlob()); // the dat
 const vaultOn = () => !!Vault.cfg;
 const vaultScope = name => !!(Vault.cfg && Vault.cfg.scopes && Vault.cfg.scopes[name]);
 const vaultHeader = () => Vault.cfg && { id: Vault.cfg.id, v: 1, hv: Vault.cfg.hv || 1, kdf: Vault.cfg.kdf, p: Vault.cfg.p, r: Vault.cfg.r || null };
-function vaultSaveCfg() { try { localStorage.setItem(VAULT_CFG, JSON.stringify(Vault.cfg)); Vault.committed = true; } catch (e) { throw vErr('storage', 'Could not save the encryption settings: storage is full'); } }
+function vaultSaveCfg() { try { localStorage.setItem(VAULT_CFG, JSON.stringify(Vault.cfg)); Vault.committed = true; } catch (e) { throw vErr('storage', '无法保存加密设置：存储空间已满'); } }
 // a data set with nothing in it, shown (never saved) while the vault is locked
 const vaultPlaceholder = () => migrate({ v: 1, tasks: [] });
 
@@ -82,8 +82,8 @@ function vRecoveryParse(text) {
 /* ---------- a vault's header: the wrapped data key + how to unwrap it. Safe to store anywhere (it is useless without the passphrase). ---------- */
 function vHeaderCheck(h) {
   const ok = h && typeof h === 'object' && typeof h.id === 'string' && /^[\w-]{4,40}$/.test(h.id) && h.kdf && typeof h.kdf.s === 'string' && Number.isInteger(h.kdf.i) && h.p && typeof h.p.iv === 'string' && typeof h.p.ct === 'string';
-  if (!ok) throw vErr('header', 'The encryption information in this file is damaged');
-  if (h.kdf.i < VAULT_ITER_MIN || h.kdf.i > VAULT_ITER_MAX) throw vErr('header', 'The encryption settings in this file are not ones OpenTick accepts');
+  if (!ok) throw vErr('header', '此文件中的加密信息已损坏');
+  if (h.kdf.i < VAULT_ITER_MIN || h.kdf.i > VAULT_ITER_MAX) throw vErr('header', '此文件中的加密设置不是 OpenTick 可接受的设置');
   return h;
 }
 // unwrap the data key with the passphrase ('p') or the recovery key ('r'); resolves to the raw bytes (callers wipe them)
@@ -91,12 +91,12 @@ async function vRawDek(h, how, secret) {
   vHeaderCheck(h);
   let kek, w;
   if (how === 'r') {
-    const rb = vRecoveryParse(secret); if (!rb) throw vErr('badrecovery', 'That is not a recovery key (it has 32 letters and digits, in groups of four)');
-    if (!h.r) throw vErr('norecovery', 'There is no recovery key for this data');
+    const rb = vRecoveryParse(secret); if (!rb) throw vErr('badrecovery', '这不是恢复密钥（恢复密钥由 32 个字母和数字组成，每四个一组）');
+    if (!h.r) throw vErr('norecovery', '此数据没有恢复密钥');
     kek = await vKekRecovery(rb, u64(h.r.s)); w = h.r;
   } else { kek = await vKekPass(secret, u64(h.kdf.s), h.kdf.i); w = h.p; }
   try { return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u64(w.iv), additionalData: vWrapAad(h.id, how) }, kek, u64(w.ct))); }
-  catch (e) { throw vErr('wrong', how === 'r' ? 'That recovery key does not match' : 'That passphrase is not right'); }
+  catch (e) { throw vErr('wrong', how === 'r' ? '该恢复密钥不匹配' : '该口令不正确'); }
 }
 async function vUnlockHeader(h, how, secret) { const raw = await vRawDek(h, how, secret); try { return await vAesKey(raw); } finally { raw.fill(0); } }
 // a brand new vault: random data key, wrapped by the passphrase (and by a new recovery key when asked)
@@ -124,18 +124,18 @@ const VAULT_COMMON = /^(password|passw0rd|12345678|123456789|1234567890|qwertyui
 function vStrength(p) {
   p = vNfkc(p); const n = [...p].length;
   if (!n) return { ok: false, score: 0, label: '', tip: '' };
-  if (n < VAULT_PASS_MIN) return { ok: false, score: 1, label: 'Too short', tip: `Use at least ${VAULT_PASS_MIN} characters` };
-  if (VAULT_COMMON.test(p) || /^(.)\1+$/.test(p)) return { ok: false, score: 1, label: 'Too easy to guess', tip: 'Avoid common words and repeated characters' };
+  if (n < VAULT_PASS_MIN) return { ok: false, score: 1, label: '太短', tip: `请至少使用 ${VAULT_PASS_MIN} 个字符` };
+  if (VAULT_COMMON.test(p) || /^(.)\1+$/.test(p)) return { ok: false, score: 1, label: '太容易猜到', tip: '避免使用常见词语和重复字符' };
   const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter(r => r.test(p)).length, uniq = new Set(p).size;
   let s = n >= 20 ? 4 : n >= 15 ? 3 : n >= 12 ? (classes >= 2 ? 3 : 2) : n >= 10 ? (classes >= 3 ? 2 : 1) : (classes >= 3 ? 2 : 1);
   if (uniq < Math.min(6, n / 2)) s = Math.min(s, 1);
   s = Math.max(1, s);
-  return { ok: true, score: s, label: ['', 'Weak', 'Fair', 'Good', 'Strong'][s], tip: s < 3 ? 'Longer is stronger: try four or more unrelated words' : '' };
+  return { ok: true, score: s, label: ['', '弱', '一般', '良好', '强'][s], tip: s < 3 ? '越长越强：可尝试四个或更多互不相关的词语' : '' };
 }
 
 /* ---------- sealing and opening ----------
    A sealed text is { v, vid, z, iv, ct } (all text: safe in JSON / localStorage); sealed bytes are { vid, iv, ct } as typed arrays (for IndexedDB). */
-function vCur() { const c = Vault.cfg, key = c && Vault.keys.get(c.id); if (!key) throw vErr('locked', 'Encryption is on but locked: enter your passphrase first'); return { id: c.id, key }; }
+function vCur() { const c = Vault.cfg, key = c && Vault.keys.get(c.id); if (!key) throw vErr('locked', '加密已开启但处于锁定状态：请先输入口令'); return { id: c.id, key }; }
 async function vSeal(text, purpose) {
   const { id, key } = vCur(); let bytes = vEnc(text), z = 0;
   const g = await vGzip(bytes); if (g && g.length < bytes.length) { bytes = g; z = 1; }
@@ -143,10 +143,10 @@ async function vSeal(text, purpose) {
   return { v: 1, vid: id, z, iv: v64(iv), ct: v64(ct) };
 }
 async function vOpen(env, purpose, key) {
-  if (!env || !env.iv || !env.ct || !env.vid) throw vErr('bad', 'This encrypted data is damaged');
-  key = key || Vault.keys.get(env.vid); if (!key) throw vErr('nokey', 'This data is encrypted with a key this device does not have');
+  if (!env || !env.iv || !env.ct || !env.vid) throw vErr('bad', '此加密数据已损坏');
+  key = key || Vault.keys.get(env.vid); if (!key) throw vErr('nokey', '此数据使用此设备没有的密钥加密');
   let bytes; try { bytes = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u64(env.iv), additionalData: vAad(env.vid, purpose) }, key, u64(env.ct))); }
-  catch (e) { throw vErr('bad', 'This data could not be decrypted: it is damaged, or it was not made with this key'); }
+  catch (e) { throw vErr('bad', '无法解密此数据：数据已损坏，或不是用此密钥加密的'); }
   if (env.z) bytes = await vGunzip(bytes);
   return vDec(bytes);
 }
@@ -155,9 +155,9 @@ async function vSealBin(bytes, purpose) {
   return { vid: id, iv, ct };
 }
 async function vOpenBin(rec, purpose, key) {
-  key = key || Vault.keys.get(rec.vid); if (!key) throw vErr('nokey', 'This file is encrypted with a key this device does not have');
+  key = key || Vault.keys.get(rec.vid); if (!key) throw vErr('nokey', '此文件使用此设备没有的密钥加密');
   try { return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: rec.iv, additionalData: vAad(rec.vid, purpose) }, key, rec.ct)); }
-  catch (e) { throw vErr('bad', 'This file could not be decrypted: it is damaged, or it was not made with this key'); }
+  catch (e) { throw vErr('bad', '无法解密此文件：文件已损坏，或不是用此密钥加密的'); }
 }
 // is this parsed JSON one of our encrypted envelopes (a backup file, a sync file)?
 const vIsEnv = d => !!(d && typeof d === 'object' && d.enc && d.iv && d.ct && d.vid && d.vault);
@@ -169,7 +169,7 @@ async function vFile(text, kind, schema) {
 // open one of those files with a key you hold, or the passphrase / recovery key typed for it
 async function vFileOpen(d, kind, how, secret) {
   let key = Vault.keys.get(d.vid);
-  if (!key) { if (!how) throw vErr('nokey', 'This file is encrypted with another passphrase'); vHeaderCheck(d.vault); if (d.vault.id !== d.vid) throw vErr('header', 'This file is damaged'); key = await vUnlockHeader(d.vault, how, secret); }
+  if (!key) { if (!how) throw vErr('nokey', '此文件使用其他口令加密'); vHeaderCheck(d.vault); if (d.vault.id !== d.vid) throw vErr('header', '此文件已损坏'); key = await vUnlockHeader(d.vault, how, secret); }
   return vOpen(d, kind, key);
 }
 
@@ -190,7 +190,7 @@ async function vPersistRun() {
         localStorage.setItem(VAULT_ENC, JSON.stringify(env));
         if (Vault.committed) localStorage.setItem(KEY, VAULT_STUB); // only once the vault itself is saved: until then the readable copy is all there is
         if (VP.failed) { VP.failed = 0; }
-      } catch (e) { logE('storage', 'could not save the encrypted data', { err: e, locked: !!(e && e.vault === 'locked'), failures: VP.failed + 1 }); if (!VP.failed++ && typeof toast === 'function') toast(e && e.vault === 'locked' ? 'Locked: your last change was not saved' : 'Could not save — storage is full'); }
+      } catch (e) { logE('storage', '无法保存加密数据', { err: e, locked: !!(e && e.vault === 'locked'), failures: VP.failed + 1 }); if (!VP.failed++ && typeof toast === 'function') toast(e && e.vault === 'locked' ? '已锁定：你的最后一项更改未保存' : '无法保存——存储空间已满'); }
     }
   } finally { VP.busy = false; for (const f of VP.waiters.splice(0)) f(); }
 }
@@ -200,19 +200,19 @@ function persist(quiet) {
   if (Vault.locked) return false;
   if (Vault.cfg && Vault.cfg.scopes.local) { if (!Vault.key) return false; vPersistLocal(JSON.stringify(S)); vHint(); return true; }
   try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
-  catch (e) { logE('storage', 'could not save: storage is full or unavailable', { err: e }); if (!quiet && typeof toast === 'function') toast('Could not save — storage is full'); return false; }
+  catch (e) { logE('storage', '无法保存：存储空间已满或不可用', { err: e }); if (!quiet && typeof toast === 'function') toast('无法保存——存储空间已满'); return false; }
 }
 // the lock screen wears your theme: its name is not a secret, and it is kept beside the vault, not inside the data
 function vHint() { try { const t = S.settings && S.settings.theme; if (Vault.committed && Vault.cfg && t && Vault.cfg.theme !== t && /^[\w-]{1,40}$/.test(t)) { Vault.cfg.theme = t; localStorage.setItem(VAULT_CFG, JSON.stringify(Vault.cfg)); } } catch (e) { /* cosmetic */ } }
 // read the encrypted copy back (after the key is known)
 async function vaultLoadLocal() {
-  const raw = localStorage.getItem(VAULT_ENC); if (!raw) throw vErr('nodata', 'There is no encrypted data on this device');
+  const raw = localStorage.getItem(VAULT_ENC); if (!raw) throw vErr('nodata', '此设备上没有加密数据');
   return JSON.parse(await vOpen(JSON.parse(raw), 'local'));
 }
 // "unlock": the key is known → decrypt the data into memory
 async function vaultOpenData() {
   const d = await vaultLoadLocal();
-  if (!d || !Array.isArray(d.tasks)) throw vErr('bad', 'The decrypted data is not an OpenTick data set');
+  if (!d || !Array.isArray(d.tasks)) throw vErr('bad', '解密后的数据不是 OpenTick 数据集');
   S = migrate(d); initSeen(); Vault.locked = false;
 }
 
@@ -242,24 +242,24 @@ function vShareAsk(ms = 1500) {
 async function vaultApplyLocal() {
   await vDrain();
   if (Vault.cfg && Vault.cfg.scopes.local) { Vault.locked = false; vPersistLocal(JSON.stringify(S)); await vDrain(); vHint(); }
-  else { try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.removeItem(VAULT_ENC); } catch (e) { throw vErr('storage', 'Could not write the data back: storage is full'); } }
+  else { try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.removeItem(VAULT_ENC); } catch (e) { throw vErr('storage', '无法将数据写回：存储空间已满'); } }
 }
 async function vaultReseal(progress) {
   const say = t => { if (typeof progress === 'function') progress(t); };
-  say('Main data'); await vaultApplyLocal();
-  say('Safety copy'); if (typeof premergeReseal === 'function') await premergeReseal();
-  say('Sync login'); if (typeof saveSyncCfg === 'function') saveSyncCfg();
+  say('主要数据'); await vaultApplyLocal();
+  say('安全副本'); if (typeof premergeReseal === 'function') await premergeReseal();
+  say('同步登录信息'); if (typeof saveSyncCfg === 'function') saveSyncCfg();
   let keys = []; try { keys = (await idb('readonly', s => s.getAllKeys())) || []; } catch (e) { keys = []; }
   const snaps = keys.filter(k => /^snap:/.test(k)), files = keys.filter(k => /^(file|sound):/.test(k)); // attachments, and the reminder sound the person chose
-  let n = 0; for (const k of snaps) { say(`Automatic backups ${++n}/${snaps.length}`); try { await snapReseal(k); } catch (e) { /* one unreadable copy must not stop the rest */ } }
-  n = 0; for (const k of files) { say(`Attached files and sounds ${++n}/${files.length}`); try { await fileReseal(k); } catch (e) { /* the same */ } }
-  say('Widgets'); if (typeof widgetPush === 'function') widgetPush(true);
+  let n = 0; for (const k of snaps) { say(`自动备份 ${++n}/${snaps.length}`); try { await snapReseal(k); } catch (e) { /* one unreadable copy must not stop the rest */ } }
+  n = 0; for (const k of files) { say(`附件文件和声音 ${++n}/${files.length}`); try { await fileReseal(k); } catch (e) { /* the same */ } }
+  say('小组件'); if (typeof widgetPush === 'function') widgetPush(true);
 }
 // turn encryption on. Resolves to the recovery key (text). `scopes` = { local, backup, sync }
 async function vaultEnable(pass, scopes, o = {}) {
-  if (Vault.cfg) throw vErr('already', 'Encryption is already on');
-  if (!vaultAvail()) throw vErr('unavailable', 'Encryption is not available here');
-  const st = vStrength(pass); if (!st.ok) throw vErr('weak', st.tip || 'Choose a stronger passphrase');
+  if (Vault.cfg) throw vErr('already', '加密已开启');
+  if (!vaultAvail()) throw vErr('unavailable', '此处无法使用加密');
+  const st = vStrength(pass); if (!st.ok) throw vErr('weak', st.tip || '请选择更强的口令');
   const { header, key, recovery } = await vNewHeader(pass, true);
   const prev = Vault.cfg;
   Vault.cfg = { ...vaultDefaults(), ...header, scopes: { local: !!scopes.local, backup: !!scopes.backup, sync: !!scopes.sync }, remember: !!o.remember, mig: 1, theme: (S.settings && S.settings.theme) || '' };
@@ -268,12 +268,12 @@ async function vaultEnable(pass, scopes, o = {}) {
     flush(); await vDrain(); // the encrypted copy is written first …
     vaultSaveCfg();           // … and only then is the vault itself saved: the commit point. Before it nothing has changed; after it, the data needs the key
     if (Vault.cfg.scopes.local) localStorage.setItem(KEY, VAULT_STUB);
-  } catch (e) { logE('crypto', 'turning encryption on failed (nothing was changed)', { err: e }); Vault.cfg = prev; Vault.keys.delete(header.id); Vault.key = null; Vault.committed = false; try { localStorage.removeItem(VAULT_ENC); } catch (x) { /* nothing */ } throw e; }
+  } catch (e) { logE('crypto', '开启加密失败（未更改任何内容）', { err: e }); Vault.cfg = prev; Vault.keys.delete(header.id); Vault.key = null; Vault.committed = false; try { localStorage.removeItem(VAULT_ENC); } catch (x) { /* nothing */ } throw e; }
   if (Vault.cfg.remember) await vRememberPut(key);
   vShareStart();
   await vaultReseal(o.progress);
   Vault.cfg.mig = 0; vaultSaveCfg();
-  logI('crypto', 'encryption turned on', { scopes: Vault.cfg.scopes, remember: !!Vault.cfg.remember });
+  logI('crypto', '已开启加密', { scopes: Vault.cfg.scopes, remember: !!Vault.cfg.remember });
   if (typeof Sync !== 'undefined') { Sync.cfg.encSeen = false; Sync.cfg.hdr = 0; Sync.cfg.fp = null; saveSyncCfg(); } // the next sync uploads the sealed copy
   if (typeof hooks !== 'undefined') hooks.change();
   return recovery;
@@ -289,7 +289,7 @@ async function vaultSetScopes(next, o = {}) {
     saveSyncCfg();
   }
   await vaultReseal(o.progress);
-  logI('crypto', 'what is encrypted was changed', { from: was, to: Vault.cfg.scopes });
+  logI('crypto', '已更改加密范围', { from: was, to: Vault.cfg.scopes });
   if (typeof hooks !== 'undefined') hooks.change();
 }
 // turn encryption off: everything is written back readable, then the vault (and any remembered key) is erased
@@ -304,7 +304,7 @@ async function vaultDisable(o = {}) {
   Vault.committed = false; await vRememberDel();
   if (typeof Sync !== 'undefined') saveSyncCfg();
   Vault.keys.set(id, key);                           // kept for this session only, so one last sync can still read the (encrypted) cloud copy and replace it
-  logI('crypto', 'encryption turned off');
+  logI('crypto', '已关闭加密');
   return cfg;
 }
 // another device's vault (it came with a synced or imported file): adopt it with the passphrase typed for it. Local data is merged by the caller.
@@ -320,7 +320,7 @@ async function vaultJoin(header, how, secret, o = {}) {
   vShareStart();
   await vaultReseal(o.progress);
   Vault.cfg.mig = 0; vaultSaveCfg();
-  logI('crypto', 'joined the vault of another device', { local: Vault.cfg.scopes.local });
+  logI('crypto', '已加入另一台设备的保险库', { local: Vault.cfg.scopes.local });
   return key;
 }
 // the same vault, written with a newer header (another device changed the passphrase or the recovery key): keep the newest one
@@ -330,9 +330,9 @@ function vaultAdoptHeader(h) {
   Vault.cfg = { ...Vault.cfg, hv: h.hv, kdf: h.kdf, p: h.p, r: h.r || null }; vaultSaveCfg(); return true;
 }
 async function vaultChangePass(oldSecret, how, newPass) {
-  const st = vStrength(newPass); if (!st.ok) throw vErr('weak', st.tip || 'Choose a stronger passphrase');
+  const st = vStrength(newPass); if (!st.ok) throw vErr('weak', st.tip || '请选择更强的口令');
   const h = await vRewrapPass(vaultHeader(), how, oldSecret, newPass);
-  Vault.cfg = { ...Vault.cfg, hv: h.hv, kdf: h.kdf, p: h.p }; vaultSaveCfg(); logI('crypto', 'passphrase changed');
+  Vault.cfg = { ...Vault.cfg, hv: h.hv, kdf: h.kdf, p: h.p }; vaultSaveCfg(); logI('crypto', '口令已更改');
   if (typeof hooks !== 'undefined') hooks.change(); // the new header is part of the next sync
   return true;
 }
