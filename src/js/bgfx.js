@@ -6,12 +6,12 @@
    The layer sits behind everything (z-index -1), takes no pointer events, and its colours come from the active theme, so every
    built-in and imported theme works in light and dark. Peak strength is capped so text keeps its contrast (tested for every theme). */
 const BG_STYLES = [
-  ['accent', 'Accent glow', 'The theme colour and its neighbours'],
-  ['aurora', 'Aurora', 'Blue, teal and violet'],
-  ['dusk', 'Dusk', 'Violet, rose and amber'],
-  ['mist', 'Mist', 'Quiet neutral tones'],
+  ['accent', '强调色光晕', '主题色及其相邻色'],
+  ['aurora', '极光', '蓝、青与紫'],
+  ['dusk', '黄昏', '紫、玫瑰与琥珀'],
+  ['mist', '薄雾', '安静的中性色调'],
 ];
-const BG_SHAPES = [['blobs', 'Organic blobs', 'Soft, irregular forms'], ['circles', 'Soft circles', 'Round, gently drifting'], ['flow', 'Flowing forms', 'Long, slow ribbons']];
+const BG_SHAPES = [['blobs', '有机团块', '柔和的不规则形态'], ['circles', '柔和圆圈', '圆形，轻轻漂移'], ['flow', '流动形态', '长而缓慢的飘带']];
 const BG_DEF = { on: true, animate: true, style: 'accent', shape: 'blobs', intensity: 60, speed: 100 };
 let BG_AMAX = 0.12;
 const BG_FIVE = '<i></i><i></i><i></i><i></i><i></i>';
@@ -78,17 +78,17 @@ const bgSwatch = k => `<span class="bg-sw bg-sw-${k}" aria-hidden="true"></span>
 function bgSettingsHtml() {
   const c = bgNorm(S.settings.bg), red = bgReduced();
   const radio = (name, list, cur) => list.map(([k, n, d]) => `<label class="bg-opt${cur === k ? ' on' : ''}"><input type="radio" name="bg-${name}" value="${k}" data-bg="${name}"${cur === k ? ' checked' : ''}>${name === 'style' ? bgSwatch(k) : ''}<span><b>${n}</b><small>${d}</small></span></label>`).join('');
-  return `<h3>Background effects</h3>
-<div id="bgprev" class="bgfx-l bg-prev${bgIsLight() ? ' light' : ''}${!c.animate || red ? ' still' : ''}" ${bgAttrs(c)} role="img" aria-label="Preview of the background">${BG_FIVE}<span class="bg-prevt">Preview</span></div>
-<div class="mrow tight"><label class="chkl"><input type="checkbox" data-bg="on"${c.on ? ' checked' : ''}> Show the animated background</label></div>
-<div class="mrow tight"><label class="chkl"><input type="checkbox" data-bg="animate"${c.animate ? ' checked' : ''}${red ? ' disabled' : ''}> Let it move</label></div>
-${red ? '<p class="hint">Your device asks apps to reduce motion, so the background stays still. Change that in your system accessibility settings.</p>' : '<p class="hint">Turn off “Let it move” for a still background. It also pauses by itself while OpenTick is in the background.</p>'}
-<h4 class="mh">Style</h4><div class="bg-opts" role="radiogroup" aria-label="Style">${radio('style', BG_STYLES, c.style)}</div>
-<h4 class="mh">Shapes</h4><div class="bg-opts" role="radiogroup" aria-label="Shapes">${radio('shape', BG_SHAPES, c.shape)}</div>
-<h4 class="mh">Strength and speed</h4>
-<div class="bg-rng"><label for="bg-int">Strength</label><input id="bg-int" type="range" min="10" max="100" step="5" value="${c.intensity}" data-bg="intensity"><output id="bg-int-o">${c.intensity}%</output></div>
-<div class="bg-rng"><label for="bg-sp">Speed</label><input id="bg-sp" type="range" min="25" max="200" step="25" value="${c.speed}" data-bg="speed"${red || !c.animate ? ' disabled' : ''}><output id="bg-sp-o">${c.speed}%</output></div>
-<div class="mact"><button data-m="reset">Restore defaults</button><button class="pri" data-m="back">Back to settings</button></div>`;
+  return `<h3>背景效果</h3>
+<div id="bgprev" class="bgfx-l bg-prev${bgIsLight() ? ' light' : ''}${!c.animate || red ? ' still' : ''}" ${bgAttrs(c)} role="img" aria-label="背景预览">${BG_FIVE}<span class="bg-prevt">预览</span></div>
+<div class="mrow tight"><label class="chkl"><input type="checkbox" data-bg="on"${c.on ? ' checked' : ''}> 显示动态背景</label></div>
+<div class="mrow tight"><label class="chkl"><input type="checkbox" data-bg="animate"${c.animate ? ' checked' : ''}${red ? ' disabled' : ''}> 让它动起来</label></div>
+${red ? '<p class="hint">你的设备要求应用减少动态效果，因此背景保持静止。可在系统无障碍设置中更改。</p>' : '<p class="hint">关闭“让它动起来”可获得静止背景。OpenTick 在后台时它也会自动暂停。</p>'}
+<h4 class="mh">样式</h4><div class="bg-opts" role="radiogroup" aria-label="样式">${radio('style', BG_STYLES, c.style)}</div>
+<h4 class="mh">形状</h4><div class="bg-opts" role="radiogroup" aria-label="形状">${radio('shape', BG_SHAPES, c.shape)}</div>
+<h4 class="mh">强度与速度</h4>
+<div class="bg-rng"><label for="bg-int">强度</label><input id="bg-int" type="range" min="10" max="100" step="5" value="${c.intensity}" data-bg="intensity"><output id="bg-int-o">${c.intensity}%</output></div>
+<div class="bg-rng"><label for="bg-sp">速度</label><input id="bg-sp" type="range" min="25" max="200" step="25" value="${c.speed}" data-bg="speed"${red || !c.animate ? ' disabled' : ''}><output id="bg-sp-o">${c.speed}%</output></div>
+<div class="mact"><button data-m="reset">恢复默认</button><button class="pri" data-m="back">返回设置</button></div>`;
 }
 function bgSettingsPaint() { // re-draw the preview + page background from the saved settings
   const c = bgNorm(S.settings.bg), p = $('#bgprev'); bgApply();
