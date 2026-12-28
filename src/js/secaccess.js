@@ -43,20 +43,20 @@ const saCleanText = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008
 
 function saNative() {
   if (SA.native) return SA.native;
-  const T = PKA_FIELDS, D = PKA_DETAIL, kinds = { title: 'text', status: 'choice', 'due-date': 'date', priority: 'number', tags: 'tags', notes: 'text', subtasks: 'list', body: 'text', updated: 'date', done: 'yes/no', date: 'date' };
+  const T = PKA_FIELDS, D = PKA_DETAIL, kinds = { title: 'text', status: 'choice', 'due-date': 'date', priority: 'number', tags: 'tags', notes: 'text', subtasks: 'list', body: 'text', updated: 'date', done: 'yes/no', date: 'date' }, names = { title: '标题', status: '状态', 'due-date': '截止日期', priority: '优先级', tags: '标签', kind: '类型', class: '课程', notes: '笔记', subtasks: '子任务', body: '正文', updated: '更新时间', done: '已完成', date: '日期' };
   const mk = (target, name, icon, page, list, label) => ({
     target, name, icon, kind: 'native', page,
-    fields: () => Object.keys(T[target] || {}).map(k => ({ key: k, name: k.replace('-', ' '), type: kinds[k] || 'text' })).concat(Object.keys(D[target] || {}).map(k => ({ key: k, name: k.replace('-', ' '), type: kinds[k] || 'text', detail: true }))),
+    fields: () => Object.keys(T[target] || {}).map(k => ({ key: k, name: names[k] || k.replace('-', ' '), type: kinds[k] || 'text' })).concat(Object.keys(D[target] || {}).map(k => ({ key: k, name: names[k] || k.replace('-', ' '), type: kinds[k] || 'text', detail: true }))),
     list, find: id => list().find(r => r.id === id) || null, label,
     get: (rec, k) => (T[target] && T[target][k] ? T[target][k](rec) : D[target] && D[target][k] ? D[target][k](rec) : undefined),
   });
   SA.native = {
-    tasks: mk('tasks', 'Tasks', 'check-circle', 'tasks', () => S.tasks.filter(t => !t.deleted && !t.log), t => t.title),
-    notes: mk('notes', 'Notes', 'notes', 'notes', () => S.notes.slice(), n => n.title),
-    habits: mk('habits', 'Habits', 'activity', 'habits', () => S.habits.slice(), h => h.name),
-    projects: mk('projects', 'Projects', 'dashboard', 'home', () => S.projects.slice(), p => p.name),
-    contacts: mk('contacts', 'Contacts', 'contact', 'contacts', () => S.contacts.slice(), c => c.name), // (the name only: phone numbers, e-mail addresses and the rest are not offered)
-    countdowns: mk('countdowns', 'Countdowns', 'timer', 'calendar', () => S.countdowns.filter(c => !c.archived), c => c.name),
+    tasks: mk('tasks', '任务', 'check-circle', 'tasks', () => S.tasks.filter(t => !t.deleted && !t.log), t => t.title),
+    notes: mk('notes', '笔记', 'notes', 'notes', () => S.notes.slice(), n => n.title),
+    habits: mk('habits', '习惯', 'activity', 'habits', () => S.habits.slice(), h => h.name),
+    projects: mk('projects', '项目', 'dashboard', 'home', () => S.projects.slice(), p => p.name),
+    contacts: mk('contacts', '联系人', 'contact', 'contacts', () => S.contacts.slice(), c => c.name), // (the name only: phone numbers, e-mail addresses and the rest are not offered)
+    countdowns: mk('countdowns', '倒计时', 'timer', 'calendar', () => S.countdowns.filter(c => !c.archived), c => c.name),
   };
   if (typeof snAdapters === 'function') Object.assign(SA.native, snAdapters()); // 0.10.2: the other built-in sections, and the writable versions of habits, projects, contacts and countdowns (secnative.js)
   return SA.native;
@@ -68,8 +68,8 @@ function saCustom(s) {
   const calc = (e, f) => { try { const st = xfdStateOf(s, e), c = st ? st.calc[f.id] : null; return c ? c.v : null; } catch (x) { return null; } };
   const ad = {
     target: 'sec:' + s.id, name: s.name, icon: s.icon || 'layers', kind: s.packId ? 'pack' : 'custom', page: s.id, packId: s.packId || '', hidden: typeof pksHidden === 'function' && pksHidden(s), section: s,
-    fields: () => [{ key: 'title', name: s.title || 'Title', type: 'text' }, ...(s.checkable ? [{ key: 'done', name: 'Done', type: 'yes/no' }] : []),
-      ...s.fields.map(f => ({ key: 'f:' + f.id, name: f.name, type: SA_KIND[f.type] || 'text', detail: f.type === 'note', ...(f.type === 'calculated' ? { ro: true } : {}) })), { key: 'notes', name: 'Notes', type: 'text', detail: true }],
+    fields: () => [{ key: 'title', name: s.title || '标题', type: 'text' }, ...(s.checkable ? [{ key: 'done', name: '已完成', type: 'yes/no' }] : []),
+      ...s.fields.map(f => ({ key: 'f:' + f.id, name: f.name, type: SA_KIND[f.type] || 'text', detail: f.type === 'note', ...(f.type === 'calculated' ? { ro: true } : {}) })), { key: 'notes', name: '笔记', type: 'text', detail: true }],
     list: entries, find: id => entries().find(e => e.id === id) || null, label: e => e.title,
     get(e, k) {
       if (k === 'title') return e.title; if (k === 'done') return !!e.done; if (k === 'notes') return e.notes || '';
@@ -97,7 +97,7 @@ function saCustom(s) {
 function saPackAll(packId) {
   const ids = () => new Set(S.csections.filter(s => s.packId === packId).map(s => s.id)), list = () => { const i = ids(); return S.centries.filter(e => i.has(e.sid)); };
   const rec = typeof pksRec === 'function' ? pksRec(packId) : null;
-  return { target: 'pack:' + packId, name: (rec && rec.name) || packId, icon: 'layers', kind: 'pack', page: '', packId, fields: () => [{ key: 'title', name: 'Title', type: 'text' }, { key: 'done', name: 'Done', type: 'yes/no' }],
+  return { target: 'pack:' + packId, name: (rec && rec.name) || packId, icon: 'layers', kind: 'pack', page: '', packId, fields: () => [{ key: 'title', name: '标题', type: 'text' }, { key: 'done', name: '已完成', type: 'yes/no' }],
     list, find: id => list().find(e => e.id === id) || null, label: e => e.title, get: (e, k) => (k === 'title' ? e.title : k === 'done' ? !!e.done : undefined) };
 }
 // the adapter for a CONCRETE target; null when there is no such section (it was deleted, or it is not one OpenTick opens to packs). Slots are resolved first: saSlotTarget
@@ -135,8 +135,8 @@ function saTargets(o = {}) {
   for (const s of S.csections) { const hidden = typeof pksHidden === 'function' && pksHidden(s); if (hidden && !o.all) continue; out.push({ target: 'sec:' + s.id, name: s.name, icon: s.icon || 'layers', kind: s.packId ? 'pack' : 'custom', page: s.id, packId: s.packId || '', hidden }); }
   return out;
 }
-const saUnavailable = () => [['Deleting a task list', 'only you decide what happens to the tasks in it'], ['Settings other than a short list (theme, time format, week start, date style, spacing, effects, sound, volume)', 'never offered to anything'], ['Backups, sync, passwords, keys, encryption, library account, diagnostics', 'never offered to anything']];
-const saLabel = (target, id) => { const a = saAdapter(target), r = a && a.find(id); return r ? (a.label(r) || 'Untitled') : ''; };
+const saUnavailable = () => [['删除任务清单', '清单中的任务如何处理只能由你决定'], ['简短清单之外的设置（主题、时间格式、一周起始日、日期样式、间距、效果、声音、音量）', '绝不提供给任何功能'], ['备份、同步、密码、密钥、加密、扩展包库账号、诊断信息', '绝不提供给任何功能']];
+const saLabel = (target, id) => { const a = saAdapter(target), r = a && a.find(id); return r ? (a.label(r) || '无标题') : ''; };
 function saGet(ad, rec, keys) { const o = { id: rec.id }; for (const k of keys) { const v = ad.get(rec, k); if (v !== undefined) o[k] = v; } return o; }
 // which fields a SEARCH looks in when a person (not a pack) is searching: the title and short text-like fields
 const saSearchKeys = ad => ad.fields().filter(f => !f.detail && (f.key === 'title' || ['text', 'choice', 'choices', 'tags'].includes(f.type))).map(f => f.key);
@@ -145,7 +145,7 @@ function saSearch(target, query, o = {}) {
   const ad = saAdapter(target); if (!ad) return [];
   const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6), keys = o.keys || saSearchKeys(ad), lim = Math.max(1, Math.min(100, o.limit | 0 || 30));
   const text = r => keys.map(k => { const v = ad.get(r, k); return Array.isArray(v) ? v.join(' ') : v == null || typeof v === 'object' ? '' : String(v); }).join(' ').toLowerCase();
-  const rows = ad.list().map(r => ({ r, label: ad.label(r) || 'Untitled' })).filter(x => !words.length || words.every(w => text(x.r).includes(w) || x.label.toLowerCase().includes(w)));
+  const rows = ad.list().map(r => ({ r, label: ad.label(r) || '无标题' })).filter(x => !words.length || words.every(w => text(x.r).includes(w) || x.label.toLowerCase().includes(w)));
   const rank = words.length ? x => (x.label.toLowerCase().startsWith(words[0]) ? 0 : 1) : () => 0;
   rows.sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label));
   return rows.slice(0, lim).map(x => ({ id: x.r.id, label: x.label, ref: saRefMake(ad.target, x.r.id) }));
@@ -158,7 +158,7 @@ function saResolve(v) {
   const ad = saAdapter(p.target); if (!ad) return { state: 'nosection', ...p, ref: v };
   if (ad.hidden) return { state: 'hidden', ...p, ref: v, name: ad.name };
   const r = ad.find(p.id); if (!r) return { state: 'missing', ...p, ref: v, name: ad.name, page: ad.page };
-  return { state: 'ok', ...p, ref: v, name: ad.name, page: ad.page, label: ad.label(r) || 'Untitled', icon: ad.icon };
+  return { state: 'ok', ...p, ref: v, name: ad.name, page: ad.page, label: ad.label(r) || '无标题', icon: ad.icon };
 }
 // the section a reference FIELD points at right now ('' when it is a slot nobody has bound, or a section that is gone)
 function saFieldTarget(s, f) {
@@ -167,9 +167,9 @@ function saFieldTarget(s, f) {
 }
 // why a reference field cannot be filled in right now, in words ('' when it can)
 function saFieldWhy(s, f) {
-  const to = f && f.ref ? f.ref.to : ''; if (!to) return 'This field does not say which section it points at yet.';
-  if (saSlotName(to)) { const sl = saSlotsOf(s.packId).find(x => x.id === saSlotName(to)); if (!saSlotTarget(s.packId, to)) return `Choose which section “${sl ? sl.name : saSlotName(to)}” means (Settings → Sections and packs → ${(typeof pksRec === 'function' && pksRec(s.packId) || {}).name || 'the pack'}).`; return ''; }
-  return saAdapter(to) ? '' : 'The section this field points at is gone.';
+  const to = f && f.ref ? f.ref.to : ''; if (!to) return '此字段尚未指定指向的分区。';
+  if (saSlotName(to)) { const sl = saSlotsOf(s.packId).find(x => x.id === saSlotName(to)); if (!saSlotTarget(s.packId, to)) return `请选择“${sl ? sl.name : saSlotName(to)}”指的是哪个分区（设置 → 分区与扩展包 → ${(typeof pksRec === 'function' && pksRec(s.packId) || {}).name || '该扩展包'}）。`; return ''; }
+  return saAdapter(to) ? '' : '此字段指向的分区已不存在。';
 }
 // everything that refers to one record: entries of custom sections whose reference fields hold it, and entries a pack linked to it. Used before something is deleted, and by tests.
 function saBacklinks(target, id) {
