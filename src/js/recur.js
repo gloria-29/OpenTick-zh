@@ -6,17 +6,17 @@
 function repeatMoreHtml(t) {
   if (!t.repeat) return '';
   const ex = excList(t), ends = t.until ? 'date' : 'never';
-  return `<div class="dr sub"><span class="dlab">Ends</span><select data-f="endmode" aria-label="When the repeat ends">${opts([['never', 'Never'], ['date', 'On a date']], ends)}</select>${t.until ? `<input type="date" data-f="until" value="${esc(t.until)}" min="${esc(t.due || '')}" aria-label="Last day">` : ''}</div>
-<div class="dr al sub"><span class="dlab">Changes</span><div class="exl">${ex.map(k => `<button type="button" class="remchip exc${(t.exc[k] || {}).skip ? ' skip' : ''}" data-act="excedit" data-d="${esc(k)}" title="Edit this exception">${ic('clock', 12)} ${esc(excText(t, k))}</button>`).join('')}${t.due && t.status === 'open' ? `<button type="button" class="btn sm" data-act="excskip" title="This date does not happen: the task moves on to the next one">${ic('x', 12)} Skip ${esc(calDayLabel(t.due))}</button>` : ''}<button type="button" class="btn sm" data-act="excadd">${ic('plus', 12)} Change one date…</button></div></div>`;
+  return `<div class="dr sub"><span class="dlab">结束</span><select data-f="endmode" aria-label="重复何时结束">${opts([['never', '永不'], ['date', '在某日期']], ends)}</select>${t.until ? `<input type="date" data-f="until" value="${esc(t.until)}" min="${esc(t.due || '')}" aria-label="最后一天">` : ''}</div>
+<div class="dr al sub"><span class="dlab">例外日期</span><div class="exl">${ex.map(k => `<button type="button" class="remchip exc${(t.exc[k] || {}).skip ? ' skip' : ''}" data-act="excedit" data-d="${esc(k)}" title="编辑这个例外日期">${ic('clock', 12)} ${esc(excText(t, k))}</button>`).join('')}${t.due && t.status === 'open' ? `<button type="button" class="btn sm" data-act="excskip" title="这一天不发生：任务顺延到下一次">${ic('x', 12)} 跳过 ${esc(calDayLabel(t.due))}</button>` : ''}<button type="button" class="btn sm" data-act="excadd">${ic('plus', 12)} 调整某一天…</button></div></div>`;
 }
 
 // every N days / weeks / months / years, or on chosen weekdays
 function repeatDlg(t) {
   const r = t.repeat || { every: 1, unit: 'week' }, ws = +S.settings.weekStart || 0, order = Array.from({ length: 7 }, (_, i) => (ws + i) % 7);
-  openModal(`<h3>Repeat</h3><div class="form one">
-<div class="lbl">Every<div class="rep-row"><input type="number" id="rp-n" min="1" max="999" step="1" value="${r.every || 1}" aria-label="How many"><select id="rp-u" aria-label="Unit">${opts([['day', 'days'], ['week', 'weeks'], ['month', 'months'], ['year', 'years']], r.unit)}</select></div></div>
-<div class="lbl" id="rp-dw"${r.unit === 'week' ? '' : ' hidden'}>On these days<div class="dayp">${order.map(n => `<button type="button" class="dp${(r.days || []).includes(n) ? ' on' : ''}" data-d="${n}">${DAYS[n]}</button>`).join('')}</div><p class="hint">Pick days to repeat every week on exactly those days.</p></div></div>
-<div class="mact"><button data-m="no">Cancel</button><button class="pri" data-m="ok">Save</button></div>`, m => {
+  openModal(`<h3>重复</h3><div class="form one">
+<div class="lbl">每<div class="rep-row"><input type="number" id="rp-n" min="1" max="999" step="1" value="${r.every || 1}" aria-label="间隔数"><select id="rp-u" aria-label="单位">${opts([['day', '天'], ['week', '周'], ['month', '个月'], ['year', '年']], r.unit)}</select></div></div>
+<div class="lbl" id="rp-dw"${r.unit === 'week' ? '' : ' hidden'}>在这些星期几<div class="dayp">${order.map(n => `<button type="button" class="dp${(r.days || []).includes(n) ? ' on' : ''}" data-d="${n}">${DAYS[n]}</button>`).join('')}</div><p class="hint">选择星期几，任务将每周在这些天重复。</p></div></div>
+<div class="mact"><button data-m="no">取消</button><button class="pri" data-m="ok">保存</button></div>`, m => {
     const sync = () => { $('#rp-dw', m).hidden = $('#rp-u', m).value !== 'week'; };
     m.onchange = e => { if (e.target.id === 'rp-u') sync(); };
     m.onclick = e => {
@@ -38,9 +38,9 @@ function occSkip(t, d) {
   d = d || t.due;
   const prev = t.exc ? JSON.parse(JSON.stringify(t.exc)) : null, was = t.due;
   t.exc = t.exc || {}; t.exc[d] = { skip: true };
-  if (occSettle(t) === null) { if (prev) t.exc = prev; else delete t.exc; toast('That is the last date it happens on, so it cannot be skipped. Change “Ends”, or finish or delete the task instead.'); return false; }
+  if (occSettle(t) === null) { if (prev) t.exc = prev; else delete t.exc; toast('这是它最后一次发生的日期，无法跳过。请修改“结束”设置，或改为完成/删除该任务。'); return false; }
   save(); refresh(); renderMain();
-  toast(t.due !== was ? `Skipped ${calDayLabel(d)}. Next: ${dueLabel(t)}` : `Skipped ${calDayLabel(d)}`, { label: 'Undo', fn() { t.due = was; if (prev) t.exc = prev; else delete t.exc; save(); refresh(); renderMain(); } });
+  toast(t.due !== was ? `已跳过 ${calDayLabel(d)}。下一次：${dueLabel(t)}` : `已跳过 ${calDayLabel(d)}`, { label: '撤销', fn() { t.due = was; if (prev) t.exc = prev; else delete t.exc; save(); refresh(); renderMain(); } });
   return true;
 }
 
@@ -62,13 +62,13 @@ function occReturn(t, d) {
 function excDlg(t, k) {
   const old = k ? (t.exc || {})[k] || {} : null;
   const dates = k ? [k] : [t.due, ...repeatDates(t, t.due, ymd(addDays(pYmd(t.due), 400)))].filter(d => !(t.exc && t.exc[d])).slice(0, 24);
-  if (!dates.length) { toast('No more dates to change'); return; }
+  if (!dates.length) { toast('没有更多可调整的日期了'); return; }
   const first = dates[0], base = validHM(tmEff(t, first)) ? tmEff(t, first) : (t.time || '09:00');
-  openModal(`<h3>${k ? 'Edit this date' : 'A different time, or skip one date'}</h3><div class="form one">
-<label>Date<select id="ex-d" ${k ? 'disabled' : ''}>${opts(dates.map(d => [d, `${calDayLabel(d)}${validHM(tmEff(t, d)) ? ' · ' + fmtTime(tmEff(t, d)) : ''}`]), k || first)}</select></label>
-<label class="chkl"><input type="checkbox" id="ex-skip"${old && old.skip ? ' checked' : ''}> Skip this date (it does not happen)</label>
-<div id="ex-f"${old && old.skip ? ' hidden' : ''}><label>Time<input type="time" id="ex-t" value="${old && validHM(old.time) ? old.time : base}"></label><div class="lbl">Length${durHtml('exc', old && old.dur ? old.dur : durEff(t, first))}</div></div></div>
-<div class="mact">${k ? '<button class="danger" data-m="del">Remove</button>' : ''}<span class="sp"></span><button data-m="no">Cancel</button><button class="pri" data-m="ok">Save</button></div>`, m => {
+  openModal(`<h3>${k ? '编辑这一天' : '改时间，或跳过某一天'}</h3><div class="form one">
+<label>日期<select id="ex-d" ${k ? 'disabled' : ''}>${opts(dates.map(d => [d, `${calDayLabel(d)}${validHM(tmEff(t, d)) ? ' · ' + fmtTime(tmEff(t, d)) : ''}`]), k || first)}</select></label>
+<label class="chkl"><input type="checkbox" id="ex-skip"${old && old.skip ? ' checked' : ''}> 跳过这一天（不发生）</label>
+<div id="ex-f"${old && old.skip ? ' hidden' : ''}><label>时间<input type="time" id="ex-t" value="${old && validHM(old.time) ? old.time : base}"></label><div class="lbl">时长${durHtml('exc', old && old.dur ? old.dur : durEff(t, first))}</div></div></div>
+<div class="mact">${k ? '<button class="danger" data-m="del">移除</button>' : ''}<span class="sp"></span><button data-m="no">取消</button><button class="pri" data-m="ok">保存</button></div>`, m => {
     m.onchange = e => { if (e.target.id === 'ex-skip') $('#ex-f', m).hidden = e.target.checked; };
     m.oninput = e => { const box = e.target.closest && e.target.closest('[data-dur=exc]'); if (box) durMark(box, durRead(box) || 0); };
     m.onclick = e => {
@@ -83,7 +83,7 @@ function excDlg(t, k) {
         if (!Object.keys(e1).length) { if (t.exc) { delete t.exc[d]; if (!Object.keys(t.exc).length) delete t.exc; } } else { t.exc = t.exc || {}; t.exc[d] = e1; }
       }
       const back = old && old.skip && occReturn(t, d); // (un-skipping a date the task had moved past brings the due date back to it)
-      closeModal(); save(); refresh(); renderMain(); if (back) toast(`Due again on ${calDayLabel(t.due)}`);
+      closeModal(); save(); refresh(); renderMain(); if (back) toast(`截止日期已恢复为 ${calDayLabel(t.due)}`);
     };
   });
 }
