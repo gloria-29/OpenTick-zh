@@ -97,14 +97,14 @@ Object.assign(IC, {
 });
 // categories for the picker: [name, [icon names]]
 const ICON_CATS = [
-  ['Essentials', ['list', 'inbox', 'star', 'flag', 'heart', 'bookmark', 'bell', 'clock', 'calendar', 'tag', 'check-circle', 'target', 'zap', 'flame', 'sparkles', 'home', 'folder', 'layers', 'clipboard', 'checklist', 'archive', 'sticky', 'hash', 'eye', 'thumbs']],
-  ['Work', ['briefcase', 'building', 'users', 'user', 'contact', 'mail', 'phone', 'message', 'laptop', 'code', 'terminal', 'database', 'server', 'tool', 'package', 'truck', 'send', 'at', 'award', 'trophy', 'bars', 'pie', 'trending', 'settings']],
-  ['Study', ['graduation', 'backpack', 'book', 'book-open', 'pencil', 'ruler', 'calculator', 'flask', 'atom', 'palette', 'landmark', 'globe', 'notes', 'file-text', 'lightbulb', 'teacher', 'homework', 'exam']],
-  ['Money & shopping', ['dollar', 'wallet', 'card', 'bag', 'cart', 'gift', 'ticket']],
-  ['Health & food', ['dumbbell', 'bike', 'droplet', 'pill', 'smile', 'activity', 'bed', 'utensils', 'coffee', 'wine', 'cake', 'leaf']],
-  ['Travel & outdoors', ['plane', 'car', 'map', 'compass', 'mountain', 'sunset', 'anchor', 'umbrella', 'pin', 'camera', 'tree', 'paw', 'sun', 'moon', 'cloud-rain']],
-  ['Fun & media', ['music', 'headphones', 'mic', 'film', 'tv', 'gamepad', 'rocket', 'smartphone', 'embed']],
-  ['Home & life', ['key', 'lock', 'shield', 'shirt', 'scissors', 'timer', 'hourglass', 'alarm', 'door', 'repeat', 'sliders']],
+  ['常用', ['list', 'inbox', 'star', 'flag', 'heart', 'bookmark', 'bell', 'clock', 'calendar', 'tag', 'check-circle', 'target', 'zap', 'flame', 'sparkles', 'home', 'folder', 'layers', 'clipboard', 'checklist', 'archive', 'sticky', 'hash', 'eye', 'thumbs']],
+  ['工作', ['briefcase', 'building', 'users', 'user', 'contact', 'mail', 'phone', 'message', 'laptop', 'code', 'terminal', 'database', 'server', 'tool', 'package', 'truck', 'send', 'at', 'award', 'trophy', 'bars', 'pie', 'trending', 'settings']],
+  ['学习', ['graduation', 'backpack', 'book', 'book-open', 'pencil', 'ruler', 'calculator', 'flask', 'atom', 'palette', 'landmark', 'globe', 'notes', 'file-text', 'lightbulb', 'teacher', 'homework', 'exam']],
+  ['金钱与购物', ['dollar', 'wallet', 'card', 'bag', 'cart', 'gift', 'ticket']],
+  ['健康与饮食', ['dumbbell', 'bike', 'droplet', 'pill', 'smile', 'activity', 'bed', 'utensils', 'coffee', 'wine', 'cake', 'leaf']],
+  ['旅行与户外', ['plane', 'car', 'map', 'compass', 'mountain', 'sunset', 'anchor', 'umbrella', 'pin', 'camera', 'tree', 'paw', 'sun', 'moon', 'cloud-rain']],
+  ['娱乐与媒体', ['music', 'headphones', 'mic', 'film', 'tv', 'gamepad', 'rocket', 'smartphone', 'embed']],
+  ['家居与生活', ['key', 'lock', 'shield', 'shirt', 'scissors', 'timer', 'hourglass', 'alarm', 'door', 'repeat', 'sliders']],
 ];
 // the flat list (what lists and projects used to offer on their own) now holds every picker icon once
 { const all = []; for (const [, ks] of ICON_CATS) for (const k of ks) if (IC[k] && !all.includes(k)) all.push(k); LIST_ICONS.length = 0; LIST_ICONS.push(...all); }
@@ -115,9 +115,11 @@ const iconAny = (i, n = 18, fallback = '') => (i && IC[i] ? ic(i, n) : i && !ico
 const taskIcon = (t, n = 15) => (t && t.icon ? `<span class="tic" style="color:${listOf(t.listId).color}">${iconAny(t.icon, n)}</span>` : '');
 
 /* ---------- the picker ---------- */
+const ICON_ZH = { list: '清单', inbox: '收件箱', star: '星标', flag: '旗帜', heart: '爱心', bookmark: '书签', bell: '铃铛', clock: '时钟', calendar: '日历', tag: '标签', 'check-circle': '勾选圆圈', target: '目标', zap: '闪电', flame: '火焰', sparkles: '闪光', home: '主页', folder: '文件夹', layers: '图层', clipboard: '剪贴板', checklist: '检查清单', archive: '归档', sticky: '便签', hash: '井号', eye: '眼睛', thumbs: '点赞', briefcase: '公文包', building: '建筑', users: '多人', user: '用户', contact: '联系人', mail: '邮件', phone: '电话', message: '消息', laptop: '笔记本电脑', code: '代码', terminal: '终端', database: '数据库', server: '服务器', tool: '工具', package: '包裹', truck: '卡车', send: '发送', at: '艾特', award: '奖章', trophy: '奖杯', bars: '柱状图', pie: '饼图', trending: '趋势', settings: '设置', graduation: '毕业', backpack: '书包', book: '书', 'book-open': '打开的书', pencil: '铅笔', ruler: '尺子', calculator: '计算器', flask: '烧瓶', atom: '原子', palette: '调色板', landmark: '地标', globe: '地球', notes: '笔记', 'file-text': '文本文件', lightbulb: '灯泡', teacher: '教师', homework: '作业', exam: '考试', dollar: '美元', wallet: '钱包', card: '卡片', bag: '购物袋', cart: '购物车', gift: '礼物', ticket: '票券', dumbbell: '哑铃', bike: '自行车', droplet: '水滴', pill: '药丸', smile: '微笑', activity: '活动', bed: '床', utensils: '餐具', coffee: '咖啡', wine: '酒', cake: '蛋糕', leaf: '叶子', plane: '飞机', car: '汽车', map: '地图', compass: '指南针', mountain: '山', sunset: '日落', anchor: '锚', umbrella: '雨伞', pin: '图钉', camera: '相机', tree: '树', paw: '爪印', sun: '太阳', moon: '月亮', 'cloud-rain': '雨云', music: '音乐', headphones: '耳机', mic: '麦克风', film: '胶片', tv: '电视', gamepad: '游戏手柄', rocket: '火箭', smartphone: '智能手机', embed: '嵌入', key: '钥匙', lock: '锁', shield: '盾牌', shirt: '衬衫', scissors: '剪刀', timer: '计时器', hourglass: '沙漏', alarm: '闹钟', door: '门', repeat: '重复', sliders: '滑杆' };
 const iconSearchText = k => k.replace(/^[^.]*\./, '').replace(/[-_]/g, ' '); // (an icon from a pack is named "pack.icon"; people search for the icon)
+const iconNameZh = k => ICON_ZH[k] || iconSearchText(k);
 function iconGridHtml(cur, color) {
-  return ICON_CATS.concat(typeof icoCats === 'function' ? icoCats() : []).map(([name, ks]) => `<div class="ic-cat" data-cat><div class="ic-h">${esc(name)}</div><div class="ic-grid">${ks.filter(k => IC[k]).map(k => `<button type="button" data-i="${k}" data-q="${esc(iconSearchText(k) + ' ' + name.toLowerCase())}" class="${k === cur ? 'on' : ''}" title="${esc(iconSearchText(k))}" aria-label="${esc(iconSearchText(k))}" style="color:${color}">${ic(k, 20)}</button>`).join('')}</div></div>`).join('');
+  return ICON_CATS.concat(typeof icoCats === 'function' ? icoCats() : []).map(([name, ks]) => `<div class="ic-cat" data-cat><div class="ic-h">${esc(name)}</div><div class="ic-grid">${ks.filter(k => IC[k]).map(k => `<button type="button" data-i="${k}" data-q="${esc(iconSearchText(k) + ' ' + iconNameZh(k) + ' ' + name.toLowerCase())}" class="${k === cur ? 'on' : ''}" title="${esc(iconNameZh(k))}" aria-label="${esc(iconNameZh(k))}" style="color:${color}">${ic(k, 20)}</button>`).join('')}</div></div>`).join('');
 }
 // narrow the grid to the icons matching a search; a heading with nothing under it is hidden as well
 function iconFilter(root, q) {
@@ -130,9 +132,9 @@ function iconFilter(root, q) {
   const none = $('.ic-none', root); if (none) none.hidden = !!$$('[data-cat]', root).some(c => !c.hidden);
 }
 // a stand-alone picker: resolves to an icon name or emoji, '' for "no icon", or null when cancelled
-const pickIcon = (cur = '', color = 'var(--acc)', title = 'Choose an icon') => new Promise(res => {
+const pickIcon = (cur = '', color = 'var(--acc)', title = '选择图标') => new Promise(res => {
   const done = v => { closeModal(); res(v); };
-  openModal(`<h3>${esc(title)}</h3><div class="ic-pick"><input id="ip-q" type="search" placeholder="Search icons" autocomplete="off" aria-label="Search icons"><div class="ic-scroll" id="ip-g">${iconGridHtml(cur, color)}<p class="hint ic-none" hidden>No icon matches that.</p></div></div><div class="mrow"><label class="hb-own">or use an emoji <input id="ip-emoji" maxlength="8" value="${cur && !IC[cur] && !icoLost(cur) ? esc(cur) : ''}" placeholder="🙂" autocomplete="off"></label><button data-n="1">No icon</button></div><div class="mact"><button data-m="no">Cancel</button><button class="pri" data-m="emoji">Use emoji</button></div>`, m => {
+  openModal(`<h3>${esc(title)}</h3><div class="ic-pick"><input id="ip-q" type="search" placeholder="搜索图标" autocomplete="off" aria-label="搜索图标"><div class="ic-scroll" id="ip-g">${iconGridHtml(cur, color)}<p class="hint ic-none" hidden>没有匹配的图标。</p></div></div><div class="mrow"><label class="hb-own">或使用表情符号 <input id="ip-emoji" maxlength="8" value="${cur && !IC[cur] && !icoLost(cur) ? esc(cur) : ''}" placeholder="🙂" autocomplete="off"></label><button data-n="1">无图标</button></div><div class="mact"><button data-m="no">取消</button><button class="pri" data-m="emoji">使用表情符号</button></div>`, m => {
     m.oninput = e => { if (e.target.id === 'ip-q') iconFilter(m, e.target.value); };
     m.onkeydown = e => { if (e.key === 'Enter' && e.target.id === 'ip-emoji' && e.target.value.trim()) done(e.target.value.trim()); };
     m.onclick = e => {
@@ -140,7 +142,7 @@ const pickIcon = (cur = '', color = 'var(--acc)', title = 'Choose an icon') => n
       if (!b) { if (e.target.classList.contains('mback')) done(null); return; }
       if (b.dataset.i) done(b.dataset.i);
       else if (b.dataset.n) done('');
-      else if (b.dataset.m === 'emoji') { const v = $('#ip-emoji', m).value.trim(); if (v) done(v); else toast('Type an emoji, or pick an icon above'); }
+      else if (b.dataset.m === 'emoji') { const v = $('#ip-emoji', m).value.trim(); if (v) done(v); else toast('输入表情符号，或在上方选择图标'); }
       else done(null);
     };
   }, 'wide');
