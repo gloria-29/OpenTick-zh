@@ -113,39 +113,39 @@ const logoHtml = (n = 28) => `<span class="logo" style="width:${n}px;height:${n}
 const LIST_ICONS = ['list', 'inbox', 'sun', 'calendar', 'star', 'flag', 'heart', 'home', 'briefcase', 'book', 'cart', 'folder', 'target', 'zap', 'music', 'camera', 'code', 'gift', 'coffee', 'dollar', 'user', 'users', 'tool', 'globe', 'send', 'bookmark', 'bell', 'clock', 'tag', 'file-text', 'layers', 'flame'];
 const listIcon = (o, n = 18) => { const i = o && o.icon; return i && IC[i] ? ic(i, n) : i && !icoLost(i) ? `<span class="emo" style="font-size:${Math.round(n * 0.9)}px">${esc(i)}</span>` : ic(o && o.listIds ? 'layers' : 'list', n); };
 const U = { projList: {}, tagSel: [], tagMode: 'all', hist: { acts: [], kinds: [], q: '', sort: 'new', shown: 150 },  page: 'tasks', nav: 'today', q: '', sel: null, pinKey: null, calD: new Date(), fx: [], showDone: {}, drag: null, _rn: null, ttDate: null, ttTray: null, ttV: null };
-const SMART = [['inbox', 'Inbox', 'inbox'], ['today', 'Today', 'sun'], ['tomorrow', 'Tomorrow', 'sunrise'], ['week', 'Next 7 Days', 'calendar'], ['all', 'All', 'layers']];
-const PAGES = [['home', 'Projects', 'dashboard'], ['tasks', 'Tasks', 'check-circle'], ['notes', 'Notes', 'notes'], ['calendar', 'Calendar', 'calendar'], ['timetable', 'Week & day', 'table'], ['gantt', 'Timeline', 'gantt'], ['matrix', 'Matrix', 'grid'], ['habits', 'Habits', 'activity'], ['focus', 'Focus', 'clock'], ['templates', 'Templates', 'copy'], ['countdowns', 'Countdowns', 'hourglass'], ['zones', 'Time zones', 'globe'], ['kanban', 'Board', 'columns'], ['contacts', 'Contacts', 'contact'], ['stats', 'Statistics', 'chart'], ['history', 'History', 'history']];
+const SMART = [['inbox', '收件箱', 'inbox'], ['today', '今天', 'sun'], ['tomorrow', '明天', 'sunrise'], ['week', '未来 7 天', 'calendar'], ['all', '全部', 'layers']];
+const PAGES = [['home', '项目', 'dashboard'], ['tasks', '任务', 'check-circle'], ['notes', '笔记', 'notes'], ['calendar', '日历', 'calendar'], ['timetable', '周与日', 'table'], ['gantt', '时间线', 'gantt'], ['matrix', '矩阵', 'grid'], ['habits', '习惯', 'activity'], ['focus', '专注', 'clock'], ['templates', '模板', 'copy'], ['countdowns', '倒计时', 'hourglass'], ['zones', '时区', 'globe'], ['kanban', '看板', 'columns'], ['contacts', '联系人', 'contact'], ['stats', '统计', 'chart'], ['history', '历史记录', 'history']];
 // The sidebar and the phone tab bar show SECTIONS; each section groups related views (the pages above, whose ids are what everything else
 // uses: shortcuts, widgets, links, settings). A slim switcher under the page header moves between a section's views.
-const SECTIONS = [['home', 'Projects', 'dashboard', ['home']], ['tasks', 'Tasks', 'check-circle', ['tasks', 'kanban', 'matrix', 'gantt']], ['notes', 'Notes', 'notes', ['notes', 'templates']], ['calendar', 'Calendar', 'calendar', ['calendar', 'timetable', 'countdowns', 'zones']], ['habits', 'Habits', 'activity', ['habits', 'focus']], ['contacts', 'Contacts', 'contact', ['contacts']], ['stats', 'Statistics', 'chart', ['stats', 'history']]];
+const SECTIONS = [['home', '项目', 'dashboard', ['home']], ['tasks', '任务', 'check-circle', ['tasks', 'kanban', 'matrix', 'gantt']], ['notes', '笔记', 'notes', ['notes', 'templates']], ['calendar', '日历', 'calendar', ['calendar', 'timetable', 'countdowns', 'zones']], ['habits', '习惯', 'activity', ['habits', 'focus']], ['contacts', '联系人', 'contact', ['contacts']], ['stats', '统计', 'chart', ['stats', 'history']]];
 // how a view is named inside its section: [label, icon]
-const VIEW_TAB = { home: ['Projects', 'dashboard'], tasks: ['List', 'list'], kanban: ['Board', 'columns'], matrix: ['Matrix', 'grid'], gantt: ['Timeline', 'gantt'], notes: ['Notes', 'notes'], templates: ['Templates', 'copy'], calendar: ['Calendar', 'calendar'], timetable: ['Week & day', 'table'], countdowns: ['Countdowns', 'hourglass'], zones: ['Time zones', 'globe'], habits: ['Habits', 'activity'], focus: ['Focus', 'clock'], contacts: ['Contacts', 'contact'], stats: ['Overview', 'chart'], history: ['History', 'history'] };
+const VIEW_TAB = { home: ['项目', 'dashboard'], tasks: ['清单', 'list'], kanban: ['看板', 'columns'], matrix: ['矩阵', 'grid'], gantt: ['时间线', 'gantt'], notes: ['笔记', 'notes'], templates: ['模板', 'copy'], calendar: ['日历', 'calendar'], timetable: ['周与日', 'table'], countdowns: ['倒计时', 'hourglass'], zones: ['时区', 'globe'], habits: ['习惯', 'activity'], focus: ['专注', 'clock'], contacts: ['联系人', 'contact'], stats: ['概览', 'chart'], history: ['历史记录', 'history'] };
 const FLAT = ['done', 'trash', 'wontdo', 'expired', 'search'];
 // inline markdown in titles, never as links (rows are click targets)
-const FULLDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const FULLDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
 // a tag is a coloured pill when it has a colour, plain muted text otherwise
 const tagChip = g => { const c = tagColor(g); return `<span class="tag"${c ? ` style="--tc:${c}"` : ''}>#${esc(g)}</span>`; };
 // duration + timetable-slot badges shown in a task's meta line
 function metaX(t) {
   const sl = t.slotId && slotById(t.slotId), sj = t.subjectId && typeof scSubj === 'function' ? scSubj(t.subjectId) : null;
   const cd = t.kind === 'exam' && t.status === 'open' && t.due ? dayDiff(t.due, todayStr()) : null; // days to go, for an exam that is still ahead
-  return (t.kind ? `<span class="kb ${t.kind}" title="${t.kind === 'exam' ? 'Exam' : 'Homework'}">${ic(t.kind === 'exam' ? 'exam' : 'homework', 12)}${t.kind === 'exam' ? ` ${cd != null && cd >= 0 && cd <= 30 ? (cd === 0 ? 'Today' : cd === 1 ? 'Tomorrow' : 'In ' + cd + ' days') : 'Exam'}` : ''}</span>` : '')
-    + (sj ? `<span class="slb" style="--tc:${sj.color}" title="Class">${iconAny(sj.icon, 12)} ${esc(sj.name)}</span>` : '')
-    + (t.tz && typeof tzValid === 'function' && tzValid(t.tz) && t.time && t.due ? `<span class="tz-badge" title="Planned in ${esc(tzCity(t.tz))} time">${ic('globe', 12)} ${esc(tzFmt(tzToUtc(t.due, t.time, tzLocal()), t.tz))} ${esc(tzCity(t.tz))}</span>` : '')
-    + (t.room ? `<span title="Room">${ic('pin', 12)} ${esc(t.room)}</span>` : '')
-    + (t.dur ? `<span title="Duration">${ic('clock', 12)} ${fmtDur(t.dur)}</span>` : '') + (sl ? `<span class="slb" style="--tc:${sl.color}" title="Timetable slot">${ic('table', 12)} ${esc(sl.title)}</span>` : '')
+  return (t.kind ? `<span class="kb ${t.kind}" title="${t.kind === 'exam' ? '考试' : '作业'}">${ic(t.kind === 'exam' ? 'exam' : 'homework', 12)}${t.kind === 'exam' ? ` ${cd != null && cd >= 0 && cd <= 30 ? (cd === 0 ? '今天' : cd === 1 ? '明天' : cd + ' 天后') : '考试'}` : ''}</span>` : '')
+    + (sj ? `<span class="slb" style="--tc:${sj.color}" title="课程">${iconAny(sj.icon, 12)} ${esc(sj.name)}</span>` : '')
+    + (t.tz && typeof tzValid === 'function' && tzValid(t.tz) && t.time && t.due ? `<span class="tz-badge" title="按${esc(tzCity(t.tz))}时间安排">${ic('globe', 12)} ${esc(tzFmt(tzToUtc(t.due, t.time, tzLocal()), t.tz))} ${esc(tzCity(t.tz))}</span>` : '')
+    + (t.room ? `<span title="地点">${ic('pin', 12)} ${esc(t.room)}</span>` : '')
+    + (t.dur ? `<span title="时长">${ic('clock', 12)} ${fmtDur(t.dur)}</span>` : '') + (sl ? `<span class="slb" style="--tc:${sl.color}" title="时间表时段">${ic('table', 12)} ${esc(sl.title)}</span>` : '')
     + (t.pf && typeof pkxRow === 'function' ? pkxRow('tasks', t) : ''); // the fields a pack added that it wants on the line (packext.js)
 }
-const titleHtml = t => (t.title && t.title.trim() ? mdInline(t.title, true) : '<i>Untitled</i>');
+const titleHtml = t => (t.title && t.title.trim() ? mdInline(t.title, true) : '<i>未命名</i>');
 function noteBadge(t) {
   const nl = typeof linkedNotes === 'function' ? linkedNotes(t).length : 0, nf = (t.files || []).length;
   let out = '';
-  if (t.notes && t.notes.trim()) { const s = mdStats(t.notes); out += s.total ? `<span title="Checklist in notes">${ic('check-square', 12)} ${s.done}/${s.total}</span>` : `<span title="Has notes">${ic('file-text', 12)}</span>`; }
-  if (nl) out += `<span title="${nl} linked note${nl === 1 ? '' : 's'}">${ic('notes', 12)} ${nl}</span>`;
-  if (nf) out += `<span title="${nf} attachment${nf === 1 ? '' : 's'}">${ic('paperclip', 12)} ${nf}</span>`;
+  if (t.notes && t.notes.trim()) { const s = mdStats(t.notes); out += s.total ? `<span title="笔记中的清单">${ic('check-square', 12)} ${s.done}/${s.total}</span>` : `<span title="有笔记">${ic('file-text', 12)}</span>`; }
+  if (nl) out += `<span title="${nl} 篇关联笔记">${ic('notes', 12)} ${nl}</span>`;
+  if (nf) out += `<span title="${nf} 个附件">${ic('paperclip', 12)} ${nf}</span>`;
   return out;
 }
-const listOpts = () => [['inbox', 'Inbox'], ...listTree().map(({ l, depth }) => [l.id, '\u2003'.repeat(depth) + (depth ? '↳ ' : '') + l.name])];
+const listOpts = () => [['inbox', '收件箱'], ...listTree().map(({ l, depth }) => [l.id, '\u2003'.repeat(depth) + (depth ? '↳ ' : '') + l.name])];
 const opts = (arr, cur) => arr.map(([v, n]) => `<option value="${esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('');
 
 /* ---------- duration and reminder entry ----------
@@ -153,7 +153,7 @@ const opts = (arr, cur) => arr.map(([v, n]) => `<option value="${esc(v)}"${Strin
    due time" (task.reminder): a preset, or any amount in minutes / hours / days / weeks. Both are small widgets reused by the
    task panel, the schedule dialog and the slot editor, so each takes an id and is read back with durRead / remRead. */
 const DUR_PRESETS = [15, 30, 45, 60, 90, 120, 180, 240];
-const durHtml = (id, mins) => `<div class="durf" data-dur="${esc(id)}"><div class="durin"><input type="number" inputmode="numeric" class="dh" min="0" max="99" step="1" placeholder="0" value="${mins ? Math.floor(mins / 60) : ''}" aria-label="Hours"><span>h</span><input type="number" inputmode="numeric" class="dm" min="0" max="999" step="5" placeholder="0" value="${mins ? mins % 60 : ''}" aria-label="Minutes"><span>min</span><button type="button" class="btn sm" data-dp="0" title="No duration">${ic('x', 12)} Clear</button></div><div class="durp">${DUR_PRESETS.map(m => `<button type="button" class="btn sm${m === mins ? ' on' : ''}" data-dp="${m}">${fmtDur(m)}</button>`).join('')}</div></div>`;
+const durHtml = (id, mins) => `<div class="durf" data-dur="${esc(id)}"><div class="durin"><input type="number" inputmode="numeric" class="dh" min="0" max="99" step="1" placeholder="0" value="${mins ? Math.floor(mins / 60) : ''}" aria-label="小时"><span>小时</span><input type="number" inputmode="numeric" class="dm" min="0" max="999" step="5" placeholder="0" value="${mins ? mins % 60 : ''}" aria-label="分钟"><span>分钟</span><button type="button" class="btn sm" data-dp="0" title="无时长">${ic('x', 12)} 清除</button></div><div class="durp">${DUR_PRESETS.map(m => `<button type="button" class="btn sm${m === mins ? ' on' : ''}" data-dp="${m}">${fmtDur(m)}</button>`).join('')}</div></div>`;
 const durRead = box => { const n = sel => Math.max(0, Math.floor(+(box.querySelector(sel) || {}).value || 0)); return Math.min(n('.dh') * 60 + n('.dm'), 99 * 60 + 59) || null; };
 function durSet(box, mins) {
   const h = box.querySelector('.dh'), m = box.querySelector('.dm'); if (!h || !m) return;
@@ -161,18 +161,18 @@ function durSet(box, mins) {
   durMark(box, mins);
 }
 const durMark = (box, mins) => (box.querySelectorAll('[data-dp]') || []).forEach(b => b.classList.toggle('on', +b.dataset.dp === mins));
-const REM_PRESETS = [[0, 'On time'], [5, '5 minutes before'], [10, '10 minutes before'], [15, '15 minutes before'], [30, '30 minutes before'], [60, '1 hour before'], [120, '2 hours before'], [1440, '1 day before'], [2880, '2 days before'], [10080, '1 week before']];
-const REM_UNITS = [[1, 'minutes'], [60, 'hours'], [1440, 'days'], [10080, 'weeks']];
+const REM_PRESETS = [[0, '准时提醒'], [5, '提前 5 分钟'], [10, '提前 10 分钟'], [15, '提前 15 分钟'], [30, '提前 30 分钟'], [60, '提前 1 小时'], [120, '提前 2 小时'], [1440, '提前 1 天'], [2880, '提前 2 天'], [10080, '提前 1 周']];
+const REM_UNITS = [[1, '分钟'], [60, '小时'], [1440, '天'], [10080, '周']];
 function remParts(min) { const u = [10080, 1440, 60].find(x => min > 0 && min % x === 0) || 1; return { n: min == null ? 30 : min / u, u: min == null ? 1 : u }; }
 function remLabel(min) {
-  if (min == null) return 'No reminder'; if (min === 0) return 'On time';
+  if (min == null) return '无提醒'; if (min === 0) return '准时提醒';
   const { n, u } = remParts(min), name = REM_UNITS.find(x => x[0] === u)[1];
-  return `${n} ${n === 1 ? name.replace(/s$/, '') : name} before`;
+  return `提前 ${n} ${name}`;
 }
 // forceCustom keeps the custom fields open after "Custom…" was chosen, even while the value happens to equal a preset
 function remHtml(id, rem, forceCustom, keep) {
   const preset = rem != null && REM_PRESETS.some(x => x[0] === rem), custom = rem != null && (!preset || forceCustom), p = remParts(rem == null ? undefined : rem);
-  return `<div class="remf" data-rem="${esc(id)}"><select class="rsel" aria-label="Reminder">${opts([...(keep ? [['keep', '— Keep as is —']] : []), ['', 'No reminder'], ...REM_PRESETS, ['custom', 'Custom…']], keep && rem === undefined ? 'keep' : rem == null ? '' : custom ? 'custom' : rem)}</select><div class="remc"${custom ? '' : ' hidden'}><input type="number" inputmode="decimal" class="rn" min="0" step="any" value="${p.n}" aria-label="How long before"><select class="ru" aria-label="Unit">${opts(REM_UNITS, p.u)}</select><span class="hint">before</span></div></div>`;
+  return `<div class="remf" data-rem="${esc(id)}"><select class="rsel" aria-label="提醒">${opts([...(keep ? [['keep', '— 保持不变 —']] : []), ['', '无提醒'], ...REM_PRESETS, ['custom', '自定义…']], keep && rem === undefined ? 'keep' : rem == null ? '' : custom ? 'custom' : rem)}</select><div class="remc"${custom ? '' : ' hidden'}><input type="number" inputmode="decimal" class="rn" min="0" step="any" value="${p.n}" aria-label="提前多久"><select class="ru" aria-label="单位">${opts(REM_UNITS, p.u)}</select><span class="hint">前提醒</span></div></div>`;
 }
 function remRead(box) {
   const v = box.querySelector('.rsel').value;
@@ -204,19 +204,19 @@ function scopeTasks(nav) {
   return r;
 }
 const openCount = nav => scopeTasks(nav).filter(t => t.status === 'open').length;
-const allTags = () => [...new Set([...S.tasks.filter(t => !t.deleted).flatMap(t => t.tags), ...(S.templates || []).flatMap(t => t.tags)])].sort();
+const allTags = () => [...new Set([...S.tasks.filter(t => !t.deleted).flatMap(t => t.tags), ...(S.templates || []).flatMap(t => t.tags)])].sort((a, b) => a.localeCompare(b, 'zh-CN'));
 function navTitle(nav) {
   const s = SMART.find(x => x[0] === nav);
   if (s) return s[1];
-  if (nav === 'done') return 'Completed';
-  if (nav === 'wontdo') return "Won't Do";
-  if (nav === 'expired') return 'Expired';
-  if (nav === 'trash') return 'Trash';
-  if (nav === 'search') return 'Search';
+  if (nav === 'done') return '已完成';
+  if (nav === 'wontdo') return '不做';
+  if (nav === 'expired') return '已过期';
+  if (nav === 'trash') return '回收站';
+  if (nav === 'search') return '搜索';
   if (nav.startsWith('list:')) return listOf(nav.slice(5)).name;
-  if (nav.startsWith('project:')) return (projectOf(nav.slice(8)) || { name: 'Project' }).name;
+  if (nav.startsWith('project:')) return (projectOf(nav.slice(8)) || { name: '项目' }).name;
   if (nav.startsWith('tag:')) return '#' + nav.slice(4);
-  return 'Tasks';
+  return '任务';
 }
 const dueKey = t => (t.due ? t.due + ' ' + (tmEff(t) || '00:00') : '9999');
 // Each sort has a natural direction (what it did before directions existed); the arrow button next to the sort menu flips it.
@@ -229,9 +229,9 @@ function sortTasks(a) {
     manual: (x, y) => (x.order || 0) - (y.order || 0),
     due: (x, y) => dueKey(x).localeCompare(dueKey(y)) || y.priority - x.priority,
     priority: (x, y) => x.priority - y.priority || dueKey(x).localeCompare(dueKey(y)),
-    title: (x, y) => x.title.localeCompare(y.title),
+    title: (x, y) => x.title.localeCompare(y.title, 'zh-CN'),
     created: (x, y) => x.created - y.created,
-    tags: (x, y) => tk(x).localeCompare(tk(y)) || x.title.localeCompare(y.title),
+    tags: (x, y) => tk(x).localeCompare(tk(y)) || x.title.localeCompare(y.title, 'zh-CN'),
   }[m] || (() => 0);
   const last = m === 'due' ? t => !t.due : m === 'tags' ? t => !t.tags.length : null; // undated / untagged tasks stay at the bottom either way round
   return [...a].sort((x, y) => { if (last) { const lx = last(x), ly = last(y); if (lx !== ly) return lx ? 1 : -1; } return dir * asc(x, y); });
@@ -244,16 +244,16 @@ function groupTasks(a, gOverride) {
   if (g === 'tag') { // a task shows under each of its tags
     const byTag = new Map(), none = [];
     for (const t of a) { if (!t.tags.length) none.push(t); for (const x of t.tags) { if (!byTag.has(x)) byTag.set(x, []); byTag.get(x).push(t); } }
-    return [...[...byTag.keys()].sort().map(x => ({ title: '#' + esc(x), tasks: byTag.get(x) })), ...(none.length ? [{ title: 'No tag', tasks: none }] : [])];
+    return [...[...byTag.keys()].sort((a, b) => a.localeCompare(b, 'zh-CN')).map(x => ({ title: '#' + esc(x), tasks: byTag.get(x) })), ...(none.length ? [{ title: '无标签', tasks: none }] : [])];
   }
   const m = new Map();
-  const order = g === 'date' ? ['Overdue', 'Today', 'Tomorrow', 'Next 7 Days', 'Later', 'No Date'] : g === 'priority' ? ['High', 'Medium', 'Low', 'None'] : [listLabel('inbox'), ...listTree().map(x => listLabel(x.l.id))];
+  const order = g === 'date' ? ['已逾期', '今天', '明天', '未来 7 天', '更晚', '无日期'] : g === 'priority' ? ['高', '中', '低', '无'] : [listLabel('inbox'), ...listTree().map(x => listLabel(x.l.id))];
   for (const t of a) {
     let k;
     if (g === 'date') {
-      if (!t.due) k = 'No Date'; else if (isOverdue(t)) k = 'Overdue';
-      else { const d = dayDiff(t.due, td); k = d <= 0 ? 'Today' : d === 1 ? 'Tomorrow' : d < 7 ? 'Next 7 Days' : 'Later'; }
-    } else if (g === 'priority') k = ['None', 'Low', 'Medium', 'High'][t.priority];
+      if (!t.due) k = '无日期'; else if (isOverdue(t)) k = '已逾期';
+      else { const d = dayDiff(t.due, td); k = d <= 0 ? '今天' : d === 1 ? '明天' : d < 7 ? '未来 7 天' : '更晚'; }
+    } else if (g === 'priority') k = PRIO[t.priority];
     else k = listLabel(listOf(t.listId).id);
     if (!m.has(k)) m.set(k, []);
     m.get(k).push(t);
@@ -270,13 +270,13 @@ function vtabsHtml() {
   if (sec === 'calendar' && vs.includes('calendar')) { // one Calendar: Month and Agenda list tasks by date, Week / 3 days / Day are the time grid (the old Timetable)
     const cur = typeof calMode === 'function' ? calMode() : '';
     const tab = (on, act, attrs, ico, label) => `<button role="tab" class="${on ? 'on' : ''}" aria-selected="${on}" data-act="${act}" ${attrs}>${ic(ico, 15)}<span>${esc(label)}</span></button>`;
-    return `<nav class="vtabs" role="tablist" aria-label="${esc(name)} views">${CAL_MODES.map(([v, n, i, grid]) => tab(cur === v, grid ? 'ttview' : 'calview', `data-v="${v}"`, i, n)).join('')}${typeof scName === 'function' && typeof schoolOn === 'function' ? tab(schoolOn() && U.page === 'timetable', 'scmode', 'data-m="school"', 'graduation', scName()) : ''}${vs.filter(k => k !== 'calendar' && k !== 'timetable').map(k => tab(U.page === k, 'page', `data-page="${k}"`, viewTab(k)[1], viewTab(k)[0])).join('')}</nav>`;
+    return `<nav class="vtabs" role="tablist" aria-label="${esc(name)}视图">${CAL_MODES.map(([v, n, i, grid]) => tab(cur === v, grid ? 'ttview' : 'calview', `data-v="${v}"`, i, n)).join('')}${typeof scName === 'function' && typeof schoolOn === 'function' ? tab(schoolOn() && U.page === 'timetable', 'scmode', 'data-m="school"', 'graduation', scName()) : ''}${vs.filter(k => k !== 'calendar' && k !== 'timetable').map(k => tab(U.page === k, 'page', `data-page="${k}"`, viewTab(k)[1], viewTab(k)[0])).join('')}</nav>`;
   }
   if (vs.length < 2) return '';
-  return `<nav class="vtabs" role="tablist" aria-label="${esc(name)} views">${vs.map(k => `<button role="tab" class="${U.page === k ? 'on' : ''}" aria-selected="${U.page === k}" data-act="page" data-page="${k}">${ic(viewTab(k)[1], 15)}<span>${esc(viewTab(k)[0])}</span></button>`).join('')}</nav>`;
+  return `<nav class="vtabs" role="tablist" aria-label="${esc(name)}视图">${vs.map(k => `<button role="tab" class="${U.page === k ? 'on' : ''}" aria-selected="${U.page === k}" data-act="page" data-page="${k}">${ic(viewTab(k)[1], 15)}<span>${esc(viewTab(k)[0])}</span></button>`).join('')}</nav>`;
 }
 const topHtml = (title, tools = '') => vtabsHtml() ? topHead(title, tools) + vtabsHtml() : topHead(title, tools);
-const topHead = (title, tools = '') => `<header class="top"><button class="ib burger" data-act="burger" aria-label="Menu">${ic('menu', 22)}</button><h1>${secTitle(title)}</h1><div class="tools">${tools}${typeof tbTool === 'function' ? tbTool() : ''}${typeof prTool === 'function' ? prTool() : ''}${typeof b2Tool === 'function' ? b2Tool() : ''}</div><button class="ib pt pt-det" data-act="uitoggle" data-k="detail" title="Show / hide task details  ]" aria-label="Show or hide the task details">${ic('panel-right', 20)}</button></header>`;
+const topHead = (title, tools = '') => `<header class="top"><button class="ib burger" data-act="burger" aria-label="菜单">${ic('menu', 22)}</button><h1>${secTitle(title)}</h1><div class="tools">${tools}${typeof tbTool === 'function' ? tbTool() : ''}${typeof prTool === 'function' ? prTool() : ''}${typeof b2Tool === 'function' ? b2Tool() : ''}</div><button class="ib pt pt-det" data-act="uitoggle" data-k="detail" title="显示/隐藏任务详情  ]" aria-label="显示或隐藏任务详情">${ic('panel-right', 20)}</button></header>`;
 function render() {
   if (typeof icoSync === 'function') icoSync(); // an icon pack's icons and the chosen set (icopack.js): cheap unless something changed
   // a section reopens on the view you last used in it (Classes is the exception: it is not a view of the Calendar to come back to, it has its own button or pin)
@@ -295,7 +295,7 @@ function render() {
 // phone navigation: the sections and pinned views as bottom tabs (in the order they have in the sidebar), "More" opens the full menu
 function renderTabbar() {
   const el = $('#tabbar'); if (!el) return;
-  el.innerHTML = navHtml('bar') + `<button data-act="burger"${navMoreOn() ? ' class="on"' : ''}>${ic('menu', 22)}<small>More</small></button>`;
+  el.innerHTML = navHtml('bar') + `<button data-act="burger"${navMoreOn() ? ' class="on"' : ''}>${ic('menu', 22)}<small>更多</small></button>`;
   tabHeightSync();
 }
 function renderTimetable() { schoolOn() ? renderSchool() : renderTimetablePlan(); }
@@ -313,30 +313,30 @@ function renderSide() {
     if (l.parent && hiddenUnder.has(l.parent)) { hiddenUnder.add(l.id); continue; }
     if (kids && folded('l:' + l.id)) hiddenUnder.add(l.id);
     const key = 'list:' + l.id, n = openCount(key);
-    rows.push(`<div class="navrow${on(key) ? ' on' : ''}" data-lid="${esc(l.id)}" draggable="true" style="--d:${depth}">${kids ? `<button class="caret${folded('l:' + l.id) ? '' : ' open'}" data-act="fold" data-k="l:${esc(l.id)}" aria-label="${folded('l:' + l.id) ? 'Expand' : 'Collapse'} ${esc(l.name)}" aria-expanded="${!folded('l:' + l.id)}">${ic('right', 12)}</button>` : '<span class="caret sp"></span>'}<button class="nav${on(key)}" data-act="nav" data-nav="${esc(key)}" title="${esc(listLabel(l.id))}"><span class="ni" style="color:${l.color}">${listIcon(l, 18)}</span><span class="nl">${esc(l.name)}</span>${n ? `<span class="cnt">${n}</span>` : ''}</button><button class="ib sm nmore" data-act="listmenu" data-lid="${esc(l.id)}" title="List options" aria-label="Options for ${esc(l.name)}">${ic('more', 14)}</button></div>`);
+    rows.push(`<div class="navrow${on(key) ? ' on' : ''}" data-lid="${esc(l.id)}" draggable="true" style="--d:${depth}">${kids ? `<button class="caret${folded('l:' + l.id) ? '' : ' open'}" data-act="fold" data-k="l:${esc(l.id)}" aria-label="${folded('l:' + l.id) ? '展开' : '折叠'}${esc(l.name)}" aria-expanded="${!folded('l:' + l.id)}">${ic('right', 12)}</button>` : '<span class="caret sp"></span>'}<button class="nav${on(key)}" data-act="nav" data-nav="${esc(key)}" title="${esc(listLabel(l.id))}"><span class="ni" style="color:${l.color}">${listIcon(l, 18)}</span><span class="nl">${esc(l.name)}</span>${n ? `<span class="cnt">${n}</span>` : ''}</button><button class="ib sm nmore" data-act="listmenu" data-lid="${esc(l.id)}" title="清单选项" aria-label="${esc(l.name)}的选项">${ic('more', 14)}</button></div>`);
   }
   const projKids = p => { // the lists a project links, with their sublists, as rows under it
     const roots = (p.listIds || []).filter(id => S.lists.some(l => l.id === id)), out = [], seen = new Set();
     const walk = (id, d) => { if (seen.has(id)) return; seen.add(id); const l = listOf(id), key = 'list:' + id, n = openCount(key), sub = S.lists.filter(x => x.parent === id && x.id !== id), shut = folded('pl:' + p.id + ':' + id);
-      out.push(`<div class="navrow sub${on(key) ? ' on' : ''}" style="--d:${d + 1}">${sub.length ? `<button class="caret${shut ? '' : ' open'}" data-act="fold" data-k="pl:${esc(p.id)}:${esc(id)}" aria-label="${shut ? 'Expand' : 'Collapse'} ${esc(l.name)}" aria-expanded="${!shut}">${ic('right', 12)}</button>` : '<span class="caret sp"></span>'}<button class="nav${on(key)}" data-act="nav" data-nav="${esc(key)}" title="${esc(listLabel(id))}"><span class="ni" style="color:${l.color}">${listIcon(l, 16)}</span><span class="nl">${esc(l.name)}</span>${n ? `<span class="cnt">${n}</span>` : ''}</button></div>`);
+      out.push(`<div class="navrow sub${on(key) ? ' on' : ''}" style="--d:${d + 1}">${sub.length ? `<button class="caret${shut ? '' : ' open'}" data-act="fold" data-k="pl:${esc(p.id)}:${esc(id)}" aria-label="${shut ? '展开' : '折叠'}${esc(l.name)}" aria-expanded="${!shut}">${ic('right', 12)}</button>` : '<span class="caret sp"></span>'}<button class="nav${on(key)}" data-act="nav" data-nav="${esc(key)}" title="${esc(listLabel(id))}"><span class="ni" style="color:${l.color}">${listIcon(l, 16)}</span><span class="nl">${esc(l.name)}</span>${n ? `<span class="cnt">${n}</span>` : ''}</button></div>`);
       if (!shut) for (const c of sub) walk(c.id, d + 1); };
     for (const id of roots) walk(id, 0); return out;
   };
   const projRows = S.projects.flatMap(p => { const n = openCount('project:' + p.id), kids = (p.listIds || []).some(id => S.lists.some(l => l.id === id)), open = !!S.settings.ui.fold['pe:' + p.id];
-    return [`<div class="navrow proj${on('project:' + p.id) ? ' on' : ''}" style="--d:0">${kids ? `<button class="caret${open ? ' open' : ''}" data-act="pexp" data-pid="${esc(p.id)}" aria-label="${open ? 'Collapse' : 'Expand'} ${esc(p.name)}" aria-expanded="${open}">${ic('right', 12)}</button>` : '<span class="caret sp"></span>'}<button class="nav${on('project:' + p.id)}" data-act="nav" data-nav="project:${esc(p.id)}"><span class="ni" style="color:${p.color}">${listIcon(p, 18)}</span><span class="nl">${esc(p.name)}</span>${n ? `<span class="cnt">${n}</span>` : ''}</button></div>`, ...(open ? projKids(p) : [])]; });
+    return [`<div class="navrow proj${on('project:' + p.id) ? ' on' : ''}" style="--d:0">${kids ? `<button class="caret${open ? ' open' : ''}" data-act="pexp" data-pid="${esc(p.id)}" aria-label="${open ? '折叠' : '展开'}${esc(p.name)}" aria-expanded="${open}">${ic('right', 12)}</button>` : '<span class="caret sp"></span>'}<button class="nav${on('project:' + p.id)}" data-act="nav" data-nav="project:${esc(p.id)}"><span class="ni" style="color:${p.color}">${listIcon(p, 18)}</span><span class="nl">${esc(p.name)}</span>${n ? `<span class="cnt">${n}</span>` : ''}</button></div>`, ...(open ? projKids(p) : [])]; });
   $('#side').innerHTML = `
-<div class="brand">${logoHtml(28)}<span class="bn"><b>OpenTick</b><small class="ver" title="Version ${esc(APP_VERSION)}">v${esc(APP_VERSION)}</small></span><button class="ib" data-act="uitoggle" data-k="side" title="${S.settings.ui.side ? 'Hide sidebar' : 'Dock sidebar'}">${ic('panel-left', 18)}</button><button class="ib" data-act="settings" title="Settings">${ic('sliders', 18)}</button></div>
-<div class="search">${ic('search', 16)}<input id="q" placeholder="Search everything" aria-label="Search everything: tasks, notes, templates, settings" autocomplete="off" readonly>${U.q ? `<button class="ib sm" data-act="qclear" title="Clear this search" aria-label="Clear this search">${ic('x', 14)}</button>` : ''}</div>
+<div class="brand">${logoHtml(28)}<span class="bn"><b>OpenTick</b><small class="ver" title="版本 ${esc(APP_VERSION)}">v${esc(APP_VERSION)}</small></span><button class="ib" data-act="uitoggle" data-k="side" title="${S.settings.ui.side ? '隐藏侧边栏' : '固定侧边栏'}">${ic('panel-left', 18)}</button><button class="ib" data-act="settings" title="设置">${ic('sliders', 18)}</button></div>
+<div class="search">${ic('search', 16)}<input id="q" placeholder="搜索全部内容" aria-label="搜索全部内容：任务、笔记、模板、设置" autocomplete="off" readonly>${U.q ? `<button class="ib sm" data-act="qclear" title="清除搜索" aria-label="清除搜索">${ic('x', 14)}</button>` : ''}</div>
 <div class="pages">${navHtml('side')}${pagesMoreBtn()}</div>
 <div class="scroll">
 ${SMART.map(([k, n, i]) => item(k, n, i, null, openCount(k))).join('')}
-${sec('lists', 'Lists', `<button class="ib sm" data-act="addlist" title="New list" aria-label="New list">${ic('plus', 14)}</button>`)}
+${sec('lists', '清单', `<button class="ib sm" data-act="addlist" title="新建清单" aria-label="新建清单">${ic('plus', 14)}</button>`)}
 ${folded('lists') ? '' : rows.join('')}
-${sec('projects', 'Projects', `<button class="ib sm" data-act="addproject" title="New project" aria-label="New project">${ic('plus', 14)}</button>`)}
-${folded('projects') ? '' : projRows.join('') || '<p class="hint nohint">Link lists together in a project.</p>'}
-${tags.length ? sec('tags', 'Tags') + (folded('tags') ? '' : tags.map(g => item('tag:' + g, g, 'tag', tagColor(g), openCount('tag:' + g))).join('')) : ''}
-${sec('more', 'More')}
-${folded('more') ? '' : item('done', 'Completed', 'check-circle') + item('wontdo', "Won't Do", 'slash') + item('expired', 'Expired', 'hourglass') + item('trash', 'Trash', 'trash')}
+${sec('projects', '项目', `<button class="ib sm" data-act="addproject" title="新建项目" aria-label="新建项目">${ic('plus', 14)}</button>`)}
+${folded('projects') ? '' : projRows.join('') || '<p class="hint nohint">在项目中把多个清单关联起来。</p>'}
+${tags.length ? sec('tags', '标签') + (folded('tags') ? '' : tags.map(g => item('tag:' + g, g, 'tag', tagColor(g), openCount('tag:' + g))).join('')) : ''}
+${sec('more', '更多')}
+${folded('more') ? '' : item('done', '已完成', 'check-circle') + item('wontdo', '不做', 'slash') + item('expired', '已过期', 'hourglass') + item('trash', '回收站', 'trash')}
 </div>`;
   const nq = $('#q'); if (nq) nq.value = keep || U.q;
 }
@@ -345,20 +345,20 @@ ${folded('more') ? '' : item('done', 'Completed', 'check-circle') + item('wontdo
 // the strip at the top of a project: progress, what is in it, and the lists it links
 function projHead(p, all) {
   const done = all.filter(t => t.status === 'done').length, open = all.filter(t => t.status === 'open'), late = open.filter(isOverdue).length, pct = all.length ? Math.round(done / all.length * 100) : 0;
-  const chips = (p.listIds || []).filter(id => S.lists.some(l => l.id === id)).map(id => { const l = listOf(id); return `<button class="pchip" style="--c:${l.color}" data-act="nav" data-nav="list:${esc(l.id)}" title="Open ${esc(listLabel(l.id))}"><span>${listIcon(l, 13)}</span>${esc(l.name)}</button>`; }).join('');
-  return `<div class="projhead" style="--c:${p.color}"><div class="pbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><div class="pstat"><b>${pct}%</b><span>${done} of ${all.length} done</span>${late ? `<span class="late">${late} overdue</span>` : ''}</div><div class="pchips">${chips || '<span class="hint">No lists linked yet</span>'}</div></div>`;
+  const chips = (p.listIds || []).filter(id => S.lists.some(l => l.id === id)).map(id => { const l = listOf(id); return `<button class="pchip" style="--c:${l.color}" data-act="nav" data-nav="list:${esc(l.id)}" title="打开${esc(listLabel(l.id))}"><span>${listIcon(l, 13)}</span>${esc(l.name)}</button>`; }).join('');
+  return `<div class="projhead" style="--c:${p.color}"><div class="pbar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><div class="pstat"><b>${pct}%</b><span>已完成 ${done} / ${all.length}</span>${late ? `<span class="late">${late} 个已逾期</span>` : ''}</div><div class="pchips">${chips || '<span class="hint">尚未关联清单</span>'}</div></div>`;
 }
 // multi-tag filter strip: pick several tags, then choose whether a task needs all of them or any of them
 function tagBar(eff) {
   const tags = allTags(); if (!tags.length || FLAT.includes(eff) && eff !== 'search' && eff !== 'done') return '';
   const sel = U.tagSel, base = scopeTasks(eff), cnt = g => base.filter(t => t.tags.includes(g)).length;
-  return `<div class="tagbar"><span class="tb-l">${ic('tag', 14)} Tags</span><div class="tb-c">${tags.map(g => `<button class="tfc${sel.includes(g) ? ' on' : ''}"${tagColor(g) ? ` style="--tc:${tagColor(g)}"` : ''} data-act="tagtoggle" data-tag="${esc(g)}" aria-pressed="${sel.includes(g)}">#${esc(g)}<small>${cnt(g)}</small></button>`).join('')}</div>${sel.length ? `<div class="seg tb-m" title="Tasks need every chosen tag, or at least one">${[['all', 'All'], ['any', 'Any']].map(([v, n]) => `<button class="${U.tagMode === v ? 'on' : ''}" data-act="tagmode" data-v="${v}">${n}</button>`).join('')}</div><button class="btn sm" data-act="tagclear">Clear</button>` : ''}</div>`;
+  return `<div class="tagbar"><span class="tb-l">${ic('tag', 14)} 标签</span><div class="tb-c">${tags.map(g => `<button class="tfc${sel.includes(g) ? ' on' : ''}"${tagColor(g) ? ` style="--tc:${tagColor(g)}"` : ''} data-act="tagtoggle" data-tag="${esc(g)}" aria-pressed="${sel.includes(g)}">#${esc(g)}<small>${cnt(g)}</small></button>`).join('')}</div>${sel.length ? `<div class="seg tb-m" title="任务需包含全部所选标签，或至少包含一个">${[['all', '全部'], ['any', '任一']].map(([v, n]) => `<button class="${U.tagMode === v ? 'on' : ''}" data-act="tagmode" data-v="${v}">${n}</button>`).join('')}</div><button class="btn sm" data-act="tagclear">清除</button>` : ''}</div>`;
 }
 function rowHtml(t, showList) {
   const l = listOf(t.listId), done = t.subtasks.filter(s => s.done).length, fin = t.status !== 'open';
   const sOpen = typeof subIsOpen === 'function' && subIsOpen(t);
   return `<div class="task${fin ? ' fin' : ''}${sOpen ? ' subopen' : ''}${U.sel === t.id ? ' sel' : ''}${U.bsel && U.bsel.has(t.id) ? ' picked' : ''}${editedCls(t.id)}" data-act="open" data-id="${t.id}"${U.page === 'matrix' ? ' tabindex="0" role="button"' : canDrag() ? ' draggable="true"' : ''}>
-<button class="chk p${t.priority}${t.status === 'done' ? ' on' : ''}" data-act="toggle" data-id="${t.id}" aria-label="Complete task">${t.status === 'done' ? ic('check', 13) : t.status === 'wontdo' ? ic(t.expired ? 'hourglass' : 'slash', 13) : ''}</button>
+<button class="chk p${t.priority}${t.status === 'done' ? ' on' : ''}" data-act="toggle" data-id="${t.id}" aria-label="完成任务">${t.status === 'done' ? ic('check', 13) : t.status === 'wontdo' ? ic(t.expired ? 'hourglass' : 'slash', 13) : ''}</button>
 <div class="tb"><div class="ttl">${taskIcon(t)}${titleHtml(t)}</div><div class="meta">${t.due ? `<span class="due${isOverdue(t) ? ' late' : ''}">${esc(dueLabel(t))}</span>` : ''}${t.repeat ? ic('repeat', 12) : ''}${metaX(t)}${remsOf(t).length ? ic('bell', 12) : ''}${noteBadge(t)}${t.subtasks.length ? (typeof subBadge === 'function' ? subBadge(t, done) : `<span>${ic('list', 12)} ${done}/${t.subtasks.length}</span>`) : ''}${t.tags.map(tagChip).join('')}</div></div>
 ${showList ? `<span class="ln" title="${esc(listLabel(l.id))}"><i style="background:${l.color}"></i>${esc(l.name)}</span>` : ''}</div>${sOpen && typeof subTreeHtml === 'function' ? subTreeHtml(t) : ''}`;
 }
@@ -391,11 +391,11 @@ function treeSections(open, eff, roots, rootIsList) {
 }
 function renderKanban(list, open) {
   const sec = t => (list.sections.includes(t.section) ? t.section : '');
-  const cols = [{ id: '', name: 'Not Sectioned' }, ...list.sections.map(s => ({ id: s, name: s }))];
+  const cols = [{ id: '', name: '未分组' }, ...list.sections.map(s => ({ id: s, name: s }))];
   return `<div class="kan">${cols.map(c => {
     const ts = sortTasks(open.filter(t => sec(t) === c.id));
-    return `<div class="col" data-sec="${esc(c.id)}"><div class="chead"><b>${esc(c.name)}</b><span>${ts.length}</span>${c.id ? `<button class="ib sm" data-act="secdel" data-sec="${esc(c.id)}" title="Delete section">${ic('x', 14)}</button>` : ''}</div><div class="cbody">${ts.map(cardHtml).join('')}</div><input class="kadd" data-sec="${esc(c.id)}" placeholder="+ Add task" autocomplete="off"></div>`;
-  }).join('')}<button class="col addcol" data-act="secadd">${ic('plus', 16)} Add section</button></div>`;
+    return `<div class="col" data-sec="${esc(c.id)}"><div class="chead"><b>${esc(c.name)}</b><span>${ts.length}</span>${c.id ? `<button class="ib sm" data-act="secdel" data-sec="${esc(c.id)}" title="删除分组">${ic('x', 14)}</button>` : ''}</div><div class="cbody">${ts.map(cardHtml).join('')}</div><input class="kadd" data-sec="${esc(c.id)}" placeholder="+ 添加任务" autocomplete="off"></div>`;
+  }).join('')}<button class="col addcol" data-act="secadd">${ic('plus', 16)} 添加分组</button></div>`;
 }
 function renderTasks() {
   const draft = U._rn === U.nav && $('#add') ? $('#add').value : ''; U._rn = U.nav;
@@ -405,31 +405,31 @@ function renderTasks() {
   const open = all.filter(t => t.status === 'open'), fin = all.filter(t => t.status !== 'open');
   const kan = isList && list.view === 'kanban';
   let tools = '';
-  if (isList || proj) { const sc = isList ? 'list:' + list.id : 'project:' + proj.id, nn = noteScopeCount(sc); tools += `<button class="ib nbtn" data-act="scopenotes" data-scope="${esc(sc)}" title="Notes${nn ? ' (' + nn + ')' : ''} in this ${isList ? 'list' : 'project'}" aria-label="Notes in this ${isList ? 'list' : 'project'}">${ic('notes')}${nn ? `<i class="nbadge">${nn}</i>` : ''}</button>`; }
-  if (isList) tools += `<button class="ib${!kan ? ' on' : ''}" data-act="view" data-v="list" title="List view">${ic('list')}</button><button class="ib${kan ? ' on' : ''}" data-act="view" data-v="kanban" title="Board view">${ic('columns')}</button>`;
-  if (all.length && !(eff === 'trash')) tools += `<button class="ib${U.bsel ? ' on' : ''}" data-act="bstart" title="Select several tasks to edit them together" aria-label="Select several tasks">${ic('check-square')}</button>`;
-  if (!flat && !kan) tools += `<select data-sel="group" title="Group by">${opts([['none', 'No grouping'], ['date', 'Group: date'], ['priority', 'Group: priority'], ['list', 'Group: list'], ['tag', 'Group: tag']], S.settings.group)}</select><select data-sel="sort" title="Sort by">${opts([['manual', 'Sort: manual'], ['due', 'Sort: due date'], ['priority', 'Sort: priority'], ['title', 'Sort: title'], ['created', 'Sort: created'], ['tags', 'Sort: tags']], S.settings.sort)}</select><button class=\"ib\" data-act=\"sortdir\" title=\"${sortDir() === 'asc' ? 'Ascending' : 'Descending'} — click to reverse\" aria-label=\"Reverse the sort order\">${ic(sortDir() === 'asc' ? 'arrow-up' : 'arrow-down')}</button>`;
-  if (isList && list.id !== 'inbox') tools += `<button class="ib" data-act="listmenu" title="List options">${ic('more')}</button>`;
-  if (proj) tools += `<button class="btn" data-act="projmenu" data-pid="${esc(proj.id)}">${ic('sliders', 15)} Edit project</button>`;
-  if (eff.startsWith('tag:')) tools += `<button class="ib" data-tlall="${esc(eff.slice(4))}" title="Everything tagged #${esc(eff.slice(4))}: tasks, notes, lists, projects, people" aria-label="Everything with this tag">${ic('hash')}</button><button class="ib" data-act="tagmenu" data-tag="${esc(eff.slice(4))}" title="Tag colour & name">${ic('more')}</button>`;
-  if (eff === 'trash' && all.length) tools += `<button class="btn" data-act="emptytrash">Empty trash</button>`;
-  if (eff === 'done' && all.length) tools += `<button class="btn" data-act="cleardone">Clear</button>`;
+  if (isList || proj) { const sc = isList ? 'list:' + list.id : 'project:' + proj.id, nn = noteScopeCount(sc); tools += `<button class="ib nbtn" data-act="scopenotes" data-scope="${esc(sc)}" title="此${isList ? '清单' : '项目'}中的笔记${nn ? '（' + nn + '）' : ''}" aria-label="此${isList ? '清单' : '项目'}中的笔记">${ic('notes')}${nn ? `<i class="nbadge">${nn}</i>` : ''}</button>`; }
+  if (isList) tools += `<button class="ib${!kan ? ' on' : ''}" data-act="view" data-v="list" title="清单视图">${ic('list')}</button><button class="ib${kan ? ' on' : ''}" data-act="view" data-v="kanban" title="看板视图">${ic('columns')}</button>`;
+  if (all.length && !(eff === 'trash')) tools += `<button class="ib${U.bsel ? ' on' : ''}" data-act="bstart" title="选择多个任务一起编辑" aria-label="选择多个任务">${ic('check-square')}</button>`;
+  if (!flat && !kan) tools += `<select data-sel="group" title="分组方式">${opts([['none', '不分组'], ['date', '分组：日期'], ['priority', '分组：优先级'], ['list', '分组：清单'], ['tag', '分组：标签']], S.settings.group)}</select><select data-sel="sort" title="排序方式">${opts([['manual', '排序：手动'], ['due', '排序：截止日期'], ['priority', '排序：优先级'], ['title', '排序：标题'], ['created', '排序：创建时间'], ['tags', '排序：标签']], S.settings.sort)}</select><button class=\"ib\" data-act=\"sortdir\" title=\"${sortDir() === 'asc' ? '升序' : '降序'} — 点击反转\" aria-label=\"反转排序顺序\">${ic(sortDir() === 'asc' ? 'arrow-up' : 'arrow-down')}</button>`;
+  if (isList && list.id !== 'inbox') tools += `<button class="ib" data-act="listmenu" title="清单选项">${ic('more')}</button>`;
+  if (proj) tools += `<button class="btn" data-act="projmenu" data-pid="${esc(proj.id)}">${ic('sliders', 15)} 编辑项目</button>`;
+  if (eff.startsWith('tag:')) tools += `<button class="ib" data-tlall="${esc(eff.slice(4))}" title="所有带 #${esc(eff.slice(4))} 标签的内容：任务、笔记、清单、项目、联系人" aria-label="所有带此标签的内容">${ic('hash')}</button><button class="ib" data-act="tagmenu" data-tag="${esc(eff.slice(4))}" title="标签颜色与名称">${ic('more')}</button>`;
+  if (eff === 'trash' && all.length) tools += `<button class="btn" data-act="emptytrash">清空回收站</button>`;
+  if (eff === 'done' && all.length) tools += `<button class="btn" data-act="cleardone">清除</button>`;
   let body;
-  if (!all.length) body = `<div class="empty">${ic('check-circle', 44)}<p>${eff === 'search' ? 'No matches' : eff === 'trash' ? 'Trash is empty' : 'Nothing here yet'}</p></div>`;
+  if (!all.length) body = `<div class="empty">${ic('check-circle', 44)}<p>${eff === 'search' ? '没有匹配项' : eff === 'trash' ? '回收站是空的' : '这里还没有内容'}</p></div>`;
   else if (kan) body = renderKanban(list, open);
   else if (flat) body = all.map(t => rowHtml(t, true)).join('');
   else {
     const g0 = S.settings.group, treeOk = (proj || subs) && (g0 === 'none' || g0 === 'list');
     if (treeOk && open.length) { const roots = proj ? (proj.listIds || []).filter(id => S.lists.some(l => l.id === id)) : [list.id]; body = treeSections(open, eff, roots, !proj); }
     else body = groupTasks(sortTasks(open), proj && S.settings.group === 'none' ? 'list' : undefined).map(g => (g.title ? `<div class="grp">${g.title}<span>${g.tasks.length}</span></div>` : '') + g.tasks.map(t => rowHtml(t, !isList || subs)).join('')).join('');
-    if (fin.length) body += `<button class="grp tog" data-act="showdone">${ic(U.showDone[eff] ? 'down' : 'right', 14)} Completed<span>${fin.length}</span></button>` + (U.showDone[eff] ? fin.map(t => rowHtml(t, !isList || subs)).join('') : '');
+    if (fin.length) body += `<button class="grp tog" data-act="showdone">${ic(U.showDone[eff] ? 'down' : 'right', 14)} 已完成<span>${fin.length}</span></button>` + (U.showDone[eff] ? fin.map(t => rowHtml(t, !isList || subs)).join('') : '');
   }
-  if (body && body.includes('gtog')) { tools = `<button class="ib" data-act="gfoldall" title="Fold or unfold every section" aria-label="Fold or unfold every section">${ic('collapse')}</button>` + tools; }
+  if (body && body.includes('gtog')) { tools = `<button class="ib" data-act="gfoldall" title="折叠或展开全部分组" aria-label="折叠或展开全部分组">${ic('collapse')}</button>` + tools; }
   const pl = proj ? projectListIds(proj) : [], pTarget = proj ? (pl.includes(U.projList[proj.id]) ? U.projList[proj.id] : (proj.listIds || []).find(id => S.lists.some(l => l.id === id))) : null;
-  const tgt = isList ? list.name : proj && pTarget ? listLabel(pTarget) : 'Inbox';
-  $('#main').innerHTML = (!U.q && isList ? bannerHtml('list', list) : !U.q && proj ? bannerHtml('project', proj) : '') + topHtml(U.q ? `Search “${esc(U.q)}”` : (eff.startsWith('tag:') && tagColor(eff.slice(4)) ? `<span style="color:${tagColor(eff.slice(4))}">${esc(navTitle(eff))}</span>` : esc(navTitle(eff))), tools)
+  const tgt = isList ? list.name : proj && pTarget ? listLabel(pTarget) : '收件箱';
+  $('#main').innerHTML = (!U.q && isList ? bannerHtml('list', list) : !U.q && proj ? bannerHtml('project', proj) : '') + topHtml(U.q ? `搜索“${esc(U.q)}”` : (eff.startsWith('tag:') && tagColor(eff.slice(4)) ? `<span style="color:${tagColor(eff.slice(4))}">${esc(navTitle(eff))}</span>` : esc(navTitle(eff))), tools)
     + (proj ? projHead(proj, all) : '') + tagBar(eff) + tplStripHtml(eff) + cdStripHtml(eff)
-    + (proj && !pTarget ? `<div class="quick"><p class="hint">Link at least one list to this project to add tasks here. <button class="btn sm" data-act="projmenu" data-pid="${esc(proj.id)}">Choose lists</button></p></div>` : flat || kan ? '' : `<div class="quick${proj ? ' withsel' : ''}">${proj && pl.length > 1 ? `<select data-sel="projlist" data-pid="${esc(proj.id)}" title="Add new tasks to…">${opts(pl.map(id => [id, listLabel(id)]), pTarget)}</select>` : ''}<input id="add" autocomplete="off" placeholder="+ Add task to “${esc(tgt)}” — try “Pay rent every month !high #bills”"></div>`)
+    + (proj && !pTarget ? `<div class="quick"><p class="hint">至少为此项目关联一个清单，才能在这里添加任务。<button class="btn sm" data-act="projmenu" data-pid="${esc(proj.id)}">选择清单</button></p></div>` : flat || kan ? '' : `<div class="quick${proj ? ' withsel' : ''}">${proj && pl.length > 1 ? `<select data-sel="projlist" data-pid="${esc(proj.id)}" title="新任务添加到…">${opts(pl.map(id => [id, listLabel(id)]), pTarget)}</select>` : ''}<input id="add" autocomplete="off" placeholder="+ 添加任务到“${esc(tgt)}” — 试试“每月1日交房租 !高 #账单”"></div>`)
     + `<div class="body${kan ? ' kb' : ''}">${body}</div>`;
   if (draft && $('#add')) $('#add').value = draft;
 }
@@ -437,20 +437,20 @@ function renderTasks() {
 /* ---------- history page ---------- */
 const HIST_ICON = { add: 'plus', edit: 'notes', done: 'check-circle', reopen: 'refresh', wontdo: 'slash', expired: 'hourglass', delete: 'trash', restore: 'upload', purge: 'x', import: 'download' };
 const HIST_NOTE_KIND = ['app', 'settings', 'pack', 'theme', 'import']; // lines about the app, not about one record: their text is shown as it is, not in quotes
-const HIST_KIND_NAME = { task: 'Task', list: 'List', project: 'Project', habit: 'Habit', note: 'Note', template: 'Template', countdown: 'Countdown', zone: 'Time zone', board: 'Board', slot: 'Slot', contact: 'Contact', section: 'Section', entry: 'Entry', settings: 'Settings', pack: 'Pack', theme: 'Theme', import: 'Import', app: '' };
-const HIST_FIELD = { title: 'Title', due: 'Due date', time: 'Time', dur: 'Duration', priority: 'Priority', tags: 'Tags', listId: 'List', section: 'Section', repeat: 'Repeat', reminder: 'Reminder', notes: 'Notes', subtasks: 'Subtasks', start: 'Plan start', astart: 'Actual start', slotId: 'Timetable slot', name: 'Name', color: 'Colour', icon: 'Icon', goal: 'Goal', sections: 'Sections', view: 'View', days: 'Days', end: 'End', loc: 'Location', body: 'Text', pinned: 'Pin', projectId: 'Project', banner: 'Banner', columns: 'Columns', scope: 'Scope', tz: 'Time zone', kb: 'Board column', org: 'Organisation', role: 'Role', emails: 'Emails', phones: 'Phone numbers', avail: 'Available hours', contactIds: 'People', classIds: 'Classes', fields: 'Fields', vals: 'Details' };
+const HIST_KIND_NAME = { task: '任务', list: '清单', project: '项目', habit: '习惯', note: '笔记', template: '模板', countdown: '倒计时', zone: '时区', board: '看板', slot: '时段', contact: '联系人', section: '分区', entry: '条目', settings: '设置', pack: '扩展包', theme: '主题', import: '导入', app: '' };
+const HIST_FIELD = { title: '标题', due: '截止日期', time: '时间', dur: '时长', priority: '优先级', tags: '标签', listId: '清单', section: '分组', repeat: '重复', reminder: '提醒', notes: '笔记', subtasks: '子任务', start: '计划开始', astart: '实际开始', slotId: '时间表时段', name: '名称', color: '颜色', icon: '图标', goal: '目标', sections: '分组', view: '视图', days: '星期', end: '结束', loc: '地点', body: '正文', pinned: '置顶', projectId: '项目', banner: '横幅', columns: '列', scope: '范围', tz: '时区', kb: '看板列', org: '组织', role: '角色', emails: '邮箱', phones: '电话号码', avail: '可用时间', contactIds: '联系人', classIds: '课程', fields: '字段', vals: '详情' };
 function histVal(k, v) {
-  if (v == null || v === '') return 'none';
+  if (v == null || v === '') return '无';
   if (k === 'due' || k === 'start' || k === 'astart') return fmtDate(v);
   if (k === 'priority') return PRIO[v] || v;
-  if (k === 'listId') { const l = S.lists.find(x => x.id === v); return l ? l.name : 'another list'; }
-  if (k === 'projectId') { const q = projectOf(v); return q ? q.name : 'another project'; }
-  if (k === 'repeat') return repeatLabel(v) || 'none';
+  if (k === 'listId') { const l = S.lists.find(x => x.id === v); return l ? l.name : '其他清单'; }
+  if (k === 'projectId') { const q = projectOf(v); return q ? q.name : '其他项目'; }
+  if (k === 'repeat') return repeatLabel(v) || '无';
   if (k === 'dur') return fmtDur(v);
-  if (k === 'reminder') return remLabel(v).toLowerCase();
+  if (k === 'reminder') return remLabel(v);
   if (k === 'goal') return habitGoalLabel(habitGoal({ goal: v }));
-  if (k === 'slotId') { const sl = slotById(v); return sl ? sl.title : 'a slot'; }
-  if (Array.isArray(v)) return v.join(', ') || 'none';
+  if (k === 'slotId') { const sl = slotById(v); return sl ? sl.title : '某个时段'; }
+  if (Array.isArray(v)) return v.join('、') || '无';
   return String(v).slice(0, 60);
 }
 function histDetail(e) {
@@ -458,13 +458,13 @@ function histDetail(e) {
   if (!e.f) return '';
   return Object.entries(e.f).map(([k, [a, b]]) => {
     const lab = HIST_FIELD[k] || k;
-    if (k === 'notes' || k === 'body') return 'Notes edited'.replace('Notes', lab === 'Text' ? 'Text' : 'Notes');
-    if (k === 'subtasks') return 'Subtasks changed';
-    if (k === 'pinned') return b ? 'Pinned' : 'Unpinned';
-    if (k === 'tags') { const A = a || [], B = b || [], add = B.filter(x => !A.includes(x)), rem = A.filter(x => !B.includes(x)); return 'Tags: ' + [...add.map(x => '+#' + x), ...rem.map(x => '−#' + x)].join(' '); }
-    if (k === 'color') return 'Colour changed';
-    if (k === 'banner') return 'Banner changed';
-    return `${lab}: ${esc(histVal(k, a))} → ${esc(histVal(k, b))}`;
+    if (k === 'notes' || k === 'body') return lab + '已编辑';
+    if (k === 'subtasks') return '子任务已更改';
+    if (k === 'pinned') return b ? '已置顶' : '已取消置顶';
+    if (k === 'tags') { const A = a || [], B = b || [], add = B.filter(x => !A.includes(x)), rem = A.filter(x => !B.includes(x)); return '标签：' + [...add.map(x => '+#' + x), ...rem.map(x => '−#' + x)].join(' '); }
+    if (k === 'color') return '颜色已更改';
+    if (k === 'banner') return '横幅已更改';
+    return `${lab}：${esc(histVal(k, a))} → ${esc(histVal(k, b))}`;
   }).join(' · ');
 }
 function histFiltered() {
@@ -472,32 +472,32 @@ function histFiltered() {
   return S.history.filter(e => (!h.kinds.length || h.kinds.includes(e.k)) && (!q || (e.n + ' ' + (e.d || '')).toLowerCase().includes(q)));
 }
 const histTime = t => { const d = new Date(t); return fmtMin(d.getHours() * 60 + d.getMinutes()); }; // in the clock format chosen in Settings
-const histDay = t => { const k = ymd(new Date(t)); return k === todayStr() ? 'Today' : k === ymd(addDays(new Date(), -1)) ? 'Yesterday' : `${FULLDAYS[pYmd(k).getDay()]} ${pYmd(k).getDate()} ${MONTHS[pYmd(k).getMonth()]}${k.slice(0, 4) !== String(new Date().getFullYear()) ? ' ' + k.slice(0, 4) : ''}`; };
+const histDay = t => { const k = ymd(new Date(t)); return k === todayStr() ? '今天' : k === ymd(addDays(new Date(), -1)) ? '昨天' : `${k.slice(0, 4) !== String(new Date().getFullYear()) ? k.slice(0, 4) + '年' : ''}${MONTHS[pYmd(k).getMonth()]}${pYmd(k).getDate()}日 ${FULLDAYS[pYmd(k).getDay()]}`; };
 function histRow(e) {
   const gone = e.k === 'task' && e.a !== 'purge' && !getT(e.id);
-  return `<div class="hrow" data-act="hopen" data-k="${e.k}" data-id="${esc(e.id)}"><span class="hic a-${e.a}">${ic(HIST_ICON[e.a] || 'notes', 16)}</span><div class="hb"><div class="ht"><b class="a-${e.a}">${HIST_ACT[e.a] || e.a}</b>${HIST_KIND_NAME[e.k] ? ` <span class="hk">${HIST_KIND_NAME[e.k]}</span>` : ''} <span class="hnm">${HIST_NOTE_KIND.includes(e.k) ? esc(e.n) : '“' + esc(e.n) + '”'}</span>${gone ? ' <span class="hk">(gone)</span>' : ''}</div>${histDetail(e) ? `<div class="hdt">${histDetail(e)}</div>` : ''}</div><time title="${esc(fmtStamp(e.t, { year: true }))}">${histTime(e.t)}</time></div>`;
+  return `<div class="hrow" data-act="hopen" data-k="${e.k}" data-id="${esc(e.id)}"><span class="hic a-${e.a}">${ic(HIST_ICON[e.a] || 'notes', 16)}</span><div class="hb"><div class="ht"><b class="a-${e.a}">${HIST_ACT[e.a] || e.a}</b>${HIST_KIND_NAME[e.k] ? ` <span class="hk">${HIST_KIND_NAME[e.k]}</span>` : ''} <span class="hnm">${HIST_NOTE_KIND.includes(e.k) ? esc(e.n) : '“' + esc(e.n) + '”'}</span>${gone ? ' <span class="hk">（已删除）</span>' : ''}</div>${histDetail(e) ? `<div class="hdt">${histDetail(e)}</div>` : ''}</div><time title="${esc(fmtStamp(e.t, { year: true }))}">${histTime(e.t)}</time></div>`;
 }
 function histListHtml() {
   const h = U.hist, base = histFiltered(), list = base.filter(e => !h.acts.length || h.acts.includes(e.a));
-  if (!list.length) return `<div class="empty">${ic('history', 44)}<p>${S.history.length ? 'Nothing matches these filters' : 'Nothing logged yet — changes you make will appear here'}</p></div>`;
-  const sorted = [...list].sort({ new: (x, y) => y.t - x.t, old: (x, y) => x.t - y.t, action: (x, y) => (HIST_ACT[x.a] || x.a).localeCompare(HIST_ACT[y.a] || y.a) || y.t - x.t, name: (x, y) => x.n.localeCompare(y.n) || y.t - x.t }[h.sort] || ((x, y) => y.t - x.t));
+  if (!list.length) return `<div class="empty">${ic('history', 44)}<p>${S.history.length ? '没有符合筛选条件的内容' : '尚未记录任何内容 — 你所做的更改会显示在这里'}</p></div>`;
+  const sorted = [...list].sort({ new: (x, y) => y.t - x.t, old: (x, y) => x.t - y.t, action: (x, y) => (HIST_ACT[x.a] || x.a).localeCompare(HIST_ACT[y.a] || y.a, 'zh-CN') || y.t - x.t, name: (x, y) => x.n.localeCompare(y.n, 'zh-CN') || y.t - x.t }[h.sort] || ((x, y) => y.t - x.t));
   const shown = sorted.slice(0, h.shown); let out = '', last = null;
   for (const e of shown) {
     const key = h.sort === 'action' ? (HIST_ACT[e.a] || e.a) : h.sort === 'name' ? null : histDay(e.t);
     if (key !== last) { last = key; if (key) out += `<div class="grp">${esc(key)}<span>${h.sort === 'action' ? sorted.filter(x => x.a === e.a).length : ''}</span></div>`; }
     out += histRow(e);
   }
-  return out + (sorted.length > shown.length ? `<button class="btn hmore" data-act="hmore">Show ${Math.min(150, sorted.length - shown.length)} more (${sorted.length - shown.length} left)</button>` : '');
+  return out + (sorted.length > shown.length ? `<button class="btn hmore" data-act="hmore">再显示 ${Math.min(150, sorted.length - shown.length)} 条（还剩 ${sorted.length - shown.length} 条）</button>` : '');
 }
 function renderHistory() {
-  if (!histOn() && !S.history.length) { $('#main').innerHTML = topHtml('History') + `<div class="body stpage">${stOffHtml('History')}</div>`; return; }
+  if (!histOn() && !S.history.length) { $('#main').innerHTML = topHtml('历史记录') + `<div class="body stpage">${stOffHtml('历史记录')}</div>`; return; }
   const h = U.hist, base = histFiltered(), cnt = a => base.filter(e => e.a === a).length;
   const acts = Object.keys(HIST_ACT).filter(a => S.history.some(e => e.a === a));
   const kinds = ['task', 'list', 'project', 'habit', 'note', 'template', 'countdown', 'zone', 'board', 'slot', 'contact', 'section', 'entry', 'settings', 'pack', 'theme', 'import'].filter(k => S.history.some(e => e.k === k));
-  $('#main').innerHTML = topHtml('History', `<select data-hsel="sort" title="Order">${opts([['new', 'Newest first'], ['old', 'Oldest first'], ['action', 'By action'], ['name', 'By name']], h.sort)}</select>${S.history.length ? `<button class="btn" data-act="hclear">Clear</button>` : ''}`)
-    + (histOn() ? '' : `<div class="stoff sm" role="status"><p><b>History is off.</b> Nothing new is being recorded. These are the entries from before you turned it off.</p><button class="btn pri" data-act="histon">Turn on history</button></div>`)
-    + `<div class="hfilters"><div class="search hs">${ic('search', 16)}<input id="hq" placeholder="Search the history" autocomplete="off" value="${esc(h.q)}"></div><div class="hchips">${acts.map(a => `<button class="tfc hc a-${a}${h.acts.includes(a) ? ' on' : ''}" data-act="hact" data-a="${a}" aria-pressed="${h.acts.includes(a)}">${HIST_ACT[a]}<small>${cnt(a)}</small></button>`).join('')}${kinds.length > 1 ? '<span class="hsep"></span>' + kinds.map(k => `<button class="tfc${h.kinds.includes(k) ? ' on' : ''}" data-act="hkind" data-k="${k}" aria-pressed="${h.kinds.includes(k)}">${HIST_KIND_NAME[k]}${k === 'settings' ? '' : 's'}</button>`).join('') : ''}${h.acts.length || h.kinds.length || h.q ? '<button class="btn sm" data-act="hreset">Reset</button>' : ''}</div></div>`
-    + `<div class="body hist" id="hlist">${histListHtml()}</div><p class="hint pad">Kept on this device only (last ${HIST_MAX}). Quick edits to one item are combined.</p>`;
+  $('#main').innerHTML = topHtml('历史记录', `<select data-hsel="sort" title="排序">${opts([['new', '最新优先'], ['old', '最早优先'], ['action', '按操作'], ['name', '按名称']], h.sort)}</select>${S.history.length ? `<button class="btn" data-act="hclear">清除</button>` : ''}`)
+    + (histOn() ? '' : `<div class="stoff sm" role="status"><p><b>历史记录已关闭。</b>不会再记录新内容。以下是在关闭之前记录的条目。</p><button class="btn pri" data-act="histon">开启历史记录</button></div>`)
+    + `<div class="hfilters"><div class="search hs">${ic('search', 16)}<input id="hq" placeholder="搜索历史记录" autocomplete="off" value="${esc(h.q)}"></div><div class="hchips">${acts.map(a => `<button class="tfc hc a-${a}${h.acts.includes(a) ? ' on' : ''}" data-act="hact" data-a="${a}" aria-pressed="${h.acts.includes(a)}">${HIST_ACT[a]}<small>${cnt(a)}</small></button>`).join('')}${kinds.length > 1 ? '<span class="hsep"></span>' + kinds.map(k => `<button class="tfc${h.kinds.includes(k) ? ' on' : ''}" data-act="hkind" data-k="${k}" aria-pressed="${h.kinds.includes(k)}">${HIST_KIND_NAME[k]}</button>`).join('') : ''}${h.acts.length || h.kinds.length || h.q ? '<button class="btn sm" data-act="hreset">重置</button>' : ''}</div></div>`
+    + `<div class="body hist" id="hlist">${histListHtml()}</div><p class="hint pad">仅保存在这台设备上（最近 ${HIST_MAX} 条）。对同一项目的快速编辑会合并。</p>`;
 }
 
 /* ---------- calendar ----------
@@ -505,7 +505,7 @@ function renderHistory() {
    round again, not only the next one: those later dates are "virtual" (dashed, not tickable) and open the real task. */
 /* One Calendar, five ways to look at it. Month and Agenda list tasks by date (page "calendar"); Week, 3 days and Day are the time grid with lessons,
    weekly slots and timed tasks (page "timetable", which used to be a view of its own). Both pages keep their own date, and switching carries it over. */
-const CAL_MODES = [['month', 'Month', 'calendar', false], ['week', 'Week', 'table', true], ['3day', '3 days', 'columns', true], ['day', 'Day', 'sun', true], ['agenda', 'Agenda', 'list', false]];
+const CAL_MODES = [['month', '月', 'calendar', false], ['week', '周', 'table', true], ['3day', '3天', 'columns', true], ['day', '日', 'sun', true], ['agenda', '议程', 'list', false]];
 const CAL_STEP = { agenda: 30 };
 const calView = () => ((S.settings.cal || {}).view === 'agenda' ? 'agenda' : 'month'); // what the "calendar" page shows (an old saved week or day view now lives on the grid)
 const calMode = () => (U.page === 'timetable' ? (schoolOn() ? '' : ttView()) : calView()); // the mode that is on, for the switcher
@@ -518,13 +518,13 @@ function calGo(v, date) {
   save(); render();
 }
 // the header every Calendar mode shares: back / today / forward, one Add, and a More menu that holds the rest (nothing else is an unlabelled icon)
-const calTools = nav => `<button class="ib" data-act="${nav}prev" title="Previous" aria-label="Previous">${ic('left')}</button><button class="btn" data-act="${nav}today" title="Jump to today">Today</button><button class="ib" data-act="${nav}next" title="Next" aria-label="Next">${ic('right')}</button><button class="btn pri" data-act="caladd" title="Add a task, a lesson or a weekly slot">${ic('plus', 16)}<span class="hide-m"> Add</span></button><button class="ib" data-act="calmore" title="More: unscheduled tasks, holidays, second time zone, classes, settings" aria-label="More options" aria-haspopup="menu">${ic('more')}</button>`;
+const calTools = nav => `<button class="ib" data-act="${nav}prev" title="上一个" aria-label="上一个">${ic('left')}</button><button class="btn" data-act="${nav}today" title="跳到今天">今天</button><button class="ib" data-act="${nav}next" title="下一个" aria-label="下一个">${ic('right')}</button><button class="btn pri" data-act="caladd" title="添加任务、课时或每周时段">${ic('plus', 16)}<span class="hide-m"> 添加</span></button><button class="ib" data-act="calmore" title="更多：未安排的任务、节假日、第二时区、课程、设置" aria-label="更多选项" aria-haspopup="menu">${ic('more')}</button>`;
 const calSub = label => `<div class="cal-sub" aria-live="polite"><b>${label}</b></div>`;
 function calMoreItems() {
   const grid = calIsGrid(), tz2 = typeof tzValid === 'function' && tzValid(S.settings.tt.tz2) && S.settings.tt.tz2 !== tzLocal(), out = [];
-  if (grid) out.push({ label: ttTrayOn() ? 'Hide unscheduled tasks' : 'Show unscheduled tasks', icon: 'list', run: () => ACT.tttray() }, { label: tz2 ? 'Second time zone…' : 'Add a second time zone…', icon: 'globe', run: () => ACT.tt2() });
-  out.push({ label: 'Holidays and days off…', icon: 'sun', run: () => holDlg() });
-  if (grid) out.push({ label: 'Timetable settings…', icon: 'sliders', run: () => ACT.ttset() });
+  if (grid) out.push({ label: ttTrayOn() ? '隐藏未安排的任务' : '显示未安排的任务', icon: 'list', run: () => ACT.tttray() }, { label: tz2 ? '第二时区…' : '添加第二时区…', icon: 'globe', run: () => ACT.tt2() });
+  out.push({ label: '节假日与休息日…', icon: 'sun', run: () => holDlg() });
+  if (grid) out.push({ label: '时间表设置…', icon: 'sliders', run: () => ACT.ttset() });
   return out;
 }
 // the dates (from..to, inclusive) on which an open repeating task comes round again after its own due date
@@ -555,15 +555,15 @@ function calItems(from, to) {
   for (const k of Object.keys(by)) by[k].sort((a, b) => (tmEff(a.t, a.d) || '').localeCompare(tmEff(b.t, b.d) || '') || b.t.priority - a.t.priority || (a.virt ? 1 : 0) - (b.virt ? 1 : 0));
   return by;
 }
-const calDayLabel = k => { const d = pYmd(k), f = fmtDate(k); return ['Today', 'Tomorrow', 'Yesterday'].includes(f) ? `${f} · ${DAYS[d.getDay()]} ${d.getDate()}` : `${FULLDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`; };
+const calDayLabel = k => { const d = pYmd(k), f = fmtDate(k); return ['今天', '明天', '昨天'].includes(f) ? `${f} · ${DAYS[d.getDay()]} ${MONTHS[d.getMonth()]}${d.getDate()}日` : `${MONTHS[d.getMonth()]}${d.getDate()}日 ${FULLDAYS[d.getDay()]}`; };
 const calChip = it => {
   const t = it.t, rep = it.virt || t.repeat;
-  return `<div class="chip p${t.priority}${t.status !== 'open' ? ' fin' : ''}${it.virt ? ' virt' : ''}${U.sel === t.id ? ' sel' : ''}" data-act="open" data-id="${t.id}"${it.virt ? ` title="Repeats ${esc(repeatLabel(t.repeat).toLowerCase())}: ${esc(fmtDate(it.d))}"` : ''}>${validHM(tmEff(t, it.d)) ? `<small>${fmtTime(tmEff(t, it.d))}</small> ` : ''}${rep && !t.status.startsWith('w') ? ic('repeat', 10) + ' ' : ''}${mdInline(t.title, true)}</div>`;
+  return `<div class="chip p${t.priority}${t.status !== 'open' ? ' fin' : ''}${it.virt ? ' virt' : ''}${U.sel === t.id ? ' sel' : ''}" data-act="open" data-id="${t.id}"${it.virt ? ` title="重复：${esc(repeatLabel(t.repeat))}：${esc(fmtDate(it.d))}"` : ''}>${validHM(tmEff(t, it.d)) ? `<small>${fmtTime(tmEff(t, it.d))}</small> ` : ''}${rep && !t.status.startsWith('w') ? ic('repeat', 10) + ' ' : ''}${mdInline(t.title, true)}</div>`;
 };
 const calRow = (it, showList = true) => {
   if (!it.virt) return rowHtml(it.t, showList);
   const t = it.t;
-  return `<div class="task virt" data-act="open" data-id="${t.id}" title="A later repeat of this task"><span class="vic">${ic('repeat', 13)}</span><div class="tb"><div class="ttl">${titleHtml(t)}</div><div class="meta"><span>${esc(repeatLabel(t.repeat))}</span>${tmEff(t, it.d) ? `<span>${tmEff(t, it.d)}</span>` : ''}${t.tags.map(tagChip).join('')}</div></div>${showList ? `<span class="ln"><i style="background:${listOf(t.listId).color}"></i>${esc(listOf(t.listId).name)}</span>` : ''}</div>`;
+  return `<div class="task virt" data-act="open" data-id="${t.id}" title="此任务的后续重复"><span class="vic">${ic('repeat', 13)}</span><div class="tb"><div class="ttl">${titleHtml(t)}</div><div class="meta"><span>${esc(repeatLabel(t.repeat))}</span>${tmEff(t, it.d) ? `<span>${tmEff(t, it.d)}</span>` : ''}${t.tags.map(tagChip).join('')}</div></div>${showList ? `<span class="ln"><i style="background:${listOf(t.listId).color}"></i>${esc(listOf(t.listId).name)}</span>` : ''}</div>`;
 };
 function renderCal() {
   const view = calView(), d0 = new Date(U.calD.getFullYear(), U.calD.getMonth(), U.calD.getDate()), ws = +S.settings.weekStart, td = todayStr();
@@ -575,28 +575,28 @@ function renderCal() {
     const head = Array.from({ length: 7 }, (_, i) => `<div class="dow">${DAYS[(ws + i) % 7]}</div>`).join('');
     const cells = Array.from({ length: 42 }, (_, i) => addDays(start, i)).map(d => {
       const k = ymd(d), ts = by[k] || [], ho = holOn(d);
-      return `<div class="day${d.getMonth() !== mo ? ' out' : ''}${k === td ? ' today' : ''}${ho ? ' hol' : ''}" data-act="calday" data-d="${k}"${ho ? ` style="--hc:${holColor(ho)}"` : ''}><span class="dn">${d.getDate()}</span>${ho ? `<span class="holl mq" title="${esc(holName(ho))}">${esc(holName(ho))}</span>` : ''}${ts.slice(0, 3).map(calChip).join('')}${ts.length > 3 ? `<div class="more" data-act="calgo" data-d="${k}">+${ts.length - 3} more</div>` : ''}</div>`;
+      return `<div class="day${d.getMonth() !== mo ? ' out' : ''}${k === td ? ' today' : ''}${ho ? ' hol' : ''}" data-act="calday" data-d="${k}"${ho ? ` style="--hc:${holColor(ho)}"` : ''}><span class="dn">${d.getDate()}</span>${ho ? `<span class="holl mq" title="${esc(holName(ho))}">${esc(holName(ho))}</span>` : ''}${ts.slice(0, 3).map(calChip).join('')}${ts.length > 3 ? `<div class="more" data-act="calgo" data-d="${k}">还有 ${ts.length - 3} 个</div>` : ''}</div>`;
     }).join('');
-    title = `${MONTHS[mo]} ${y}`;
+    title = `${y}年${MONTHS[mo]}`;
     body = `<div class="cal"><div class="dows">${head}</div><div class="cgrid">${cells}</div></div>`;
   } else {
     const from = ymd(d0), to = ymd(addDays(d0, 29)), by = calItems(from, to), late = from <= td ? S.tasks.filter(t => !t.deleted && t.status === 'open' && t.due && t.due < td && t.due < to) : [];
     const days = Object.keys(by).sort(), n = days.length + (late.length ? 1 : 0);
-    const e0 = addDays(d0, 29), dm = x => `${x.getDate()} ${MONTHS[x.getMonth()].slice(0, 3)}`;
-    title = `Agenda · ${dm(d0)} – ${dm(e0)}`;
-    body = `<div class="body agenda">${holIn(from, to).map(o => holBand(o, 'big') ).join('')}${late.length ? `<div class="grp late">Overdue<span>${late.length}</span></div>` + late.sort((a, b) => dueKey(a).localeCompare(dueKey(b))).map(t => rowHtml(t, true)).join('') : ''}${days.map(k => `<div class="grp${k === td ? ' today' : ''}" data-act="calgo" data-d="${k}">${esc(calDayLabel(k))}<span>${by[k].length}</span></div>` + by[k].map(it => calRow(it)).join('')).join('')}${n ? '' : `<div class="empty">${ic('calendar', 44)}<p>Nothing planned in the next 30 days</p></div>`}</div>`;
+    const e0 = addDays(d0, 29), dm = x => `${MONTHS[x.getMonth()]}${x.getDate()}日`;
+    title = `议程 · ${dm(d0)} – ${dm(e0)}`;
+    body = `<div class="body agenda">${holIn(from, to).map(o => holBand(o, 'big') ).join('')}${late.length ? `<div class="grp late">已逾期<span>${late.length}</span></div>` + late.sort((a, b) => dueKey(a).localeCompare(dueKey(b))).map(t => rowHtml(t, true)).join('') : ''}${days.map(k => `<div class="grp${k === td ? ' today' : ''}" data-act="calgo" data-d="${k}">${esc(calDayLabel(k))}<span>${by[k].length}</span></div>` + by[k].map(it => calRow(it)).join('')).join('')}${n ? '' : `<div class="empty">${ic('calendar', 44)}<p>未来 30 天没有安排</p></div>`}</div>`;
   }
-  $('#main').innerHTML = topHtml('Calendar', calTools('cal')) + calSub(esc(title)) + body;
+  $('#main').innerHTML = topHtml('日历', calTools('cal')) + calSub(esc(title)) + body;
 }
 
 /* ---------- eisenhower matrix ----------
    Urgent = due today or overdue, important = medium or high priority. Dragging a task into another box edits those two
    things: priority for important / not important, due date for urgent / not urgent. */
 const MQ = [
-  { n: 'Urgent & Important', sub: 'Do first', c: 'var(--red)', imp: true, urg: true, add: { priority: 3 } },
-  { n: 'Not Urgent & Important', sub: 'Schedule', c: 'var(--p2)', imp: true, urg: false, add: { priority: 3 } },
-  { n: 'Urgent & Not Important', sub: 'Delegate', c: 'var(--p1)', imp: false, urg: true, add: {} },
-  { n: 'Not Urgent & Not Important', sub: 'Eliminate', c: 'var(--muted)', imp: false, urg: false, add: {} },
+  { n: '紧急且重要', sub: '优先做', c: 'var(--red)', imp: true, urg: true, add: { priority: 3 } },
+  { n: '不紧急但重要', sub: '安排时间', c: 'var(--p2)', imp: true, urg: false, add: { priority: 3 } },
+  { n: '紧急但不重要', sub: '委托他人', c: 'var(--p1)', imp: false, urg: true, add: {} },
+  { n: '不紧急也不重要', sub: '舍弃', c: 'var(--muted)', imp: false, urg: false, add: {} },
 ];
 const mxUrg = t => !!(t.due && t.due <= todayStr()), mxImp = t => t.priority >= 2;
 const mxOf = t => MQ.findIndex(q => q.imp === mxImp(t) && q.urg === mxUrg(t));
@@ -609,10 +609,10 @@ function mxMove(t, qi) {
 }
 function renderMatrix() {
   const open = S.tasks.filter(t => !t.deleted && t.status === 'open');
-  $('#main').innerHTML = topHtml('Matrix') + `<div class="matrix">${MQ.map((q, i) => {
+  $('#main').innerHTML = topHtml('矩阵') + `<div class="matrix">${MQ.map((q, i) => {
     const ts = sortTasks(open.filter(t => mxOf(t) === i));
-    return `<div class="quad" data-qi="${i}" style="--c:${q.c}"><div class="qh"><b>${q.n}</b><small>${q.sub} · ${ts.length}</small></div><div class="qb">${ts.map(t => rowHtml(t, true)).join('') || '<p class="hint qempty">Drop a task here</p>'}</div><input class="qadd" data-q="${i}" placeholder="+ Add task" autocomplete="off"></div>`;
-  }).join('')}</div><p class="hint pad">Drag a task into another box to change it · Urgent = due today or overdue · Important = medium or high priority</p>`;
+    return `<div class="quad" data-qi="${i}" style="--c:${q.c}"><div class="qh"><b>${q.n}</b><small>${q.sub} · ${ts.length}</small></div><div class="qb">${ts.map(t => rowHtml(t, true)).join('') || '<p class="hint qempty">将任务拖到这里</p>'}</div><input class="qadd" data-q="${i}" placeholder="+ 添加任务" autocomplete="off"></div>`;
+  }).join('')}</div><p class="hint pad">将任务拖到另一个象限即可更改 · 紧急 = 今天截止或已逾期 · 重要 = 中或高优先级</p>`;
   U.matrixCtx = MQ.map(q => ({ ...q.add, ...(q.urg ? { due: todayStr() } : {}) }));
 }
 
@@ -620,13 +620,13 @@ function renderMatrix() {
    A habit has a goal: every day (the default), or N times a week / month. The streak counts consecutive periods
    (days, weeks or months) in which the goal was met; the current period never breaks it until it has ended. */
 const HABIT_ICONS = ['💧', '📚', '🏃', '🧘', '💤', '🥗', '✍️', '🎸', '💪', '🚴', '🏊', '🧠', '🍎', '☕', '🚭', '💊', '🦷', '🧹', '🛏️', '📝', '🎨', '🎹', '🎧', '🌱', '🙏', '🚶', '📵', '💰', '📖', '🗣️', '🐕', '☀️', '🌙', '🏋️', '🥤', '🍳', '🧺', '📞', '❤️', '🎯'];
-const HABIT_PER = [['day', 'Daily'], ['week', 'Weekly'], ['month', 'Monthly']];
+const HABIT_PER = [['day', '每天'], ['week', '每周'], ['month', '每月']];
 const FIRE_MIN = 2; // the flame shows when a check-in takes the streak to this length or more
 function habitGoal(h) {
   const g = h.goal || {}, per = ['day', 'week', 'month'].includes(g.per) ? g.per : 'day', max = per === 'week' ? 7 : per === 'month' ? 31 : 1;
   return { per, n: per === 'day' ? 1 : Math.max(1, Math.min(max, Math.round(+g.n) || 1)) };
 }
-const habitGoalLabel = g => (g.per === 'day' ? 'Every day' : `${g.n}× a ${g.per}`);
+const habitGoalLabel = g => (g.per === 'day' ? '每天' : `每${g.per === 'week' ? '周' : '月'} ${g.n} 次`);
 const hStart = (d, per) => (per === 'day' ? new Date(d.getFullYear(), d.getMonth(), d.getDate()) : per === 'week' ? addDays(new Date(d.getFullYear(), d.getMonth(), d.getDate()), -((d.getDay() - +S.settings.weekStart + 7) % 7)) : new Date(d.getFullYear(), d.getMonth(), 1));
 const hPrev = (d, per) => (per === 'day' ? addDays(d, -1) : per === 'week' ? addDays(d, -7) : new Date(d.getFullYear(), d.getMonth() - 1, 1));
 const hKey = (d, per) => ymd(hStart(d, per));
@@ -648,15 +648,15 @@ function renderFocus() {
   const week = Array.from({ length: 7 }, (_, i) => { const d = addDays(new Date(), i - 6); return { d, m: mins(ymd(d)) }; });
   const mx = Math.max(30, ...week.map(x => x.m));
   const openT = S.tasks.filter(t => !t.deleted && t.status === 'open');
-  $('#main').innerHTML = topHtml('Focus') + `<div class="body focus">
-<div class="modes">${[['focus', 'Focus'], ['short', 'Short break'], ['long', 'Long break']].map(([k, n]) => `<button class="${P.mode === k ? 'on' : ''}" data-act="pmode" data-m="${k}">${n}</button>`).join('')}</div>
+  $('#main').innerHTML = topHtml('专注') + `<div class="body focus">
+<div class="modes">${[['focus', '专注'], ['short', '短休息'], ['long', '长休息']].map(([k, n]) => `<button class="${P.mode === k ? 'on' : ''}" data-act="pmode" data-m="${k}">${n}</button>`).join('')}</div>
 <div class="ring"><svg viewBox="0 0 240 240"><circle cx="120" cy="120" r="110" class="bg"/><circle id="pring" cx="120" cy="120" r="110" class="fg" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - P.left / P.total)}" transform="rotate(-90 120 120)"/></svg><div id="pclock">${fmtClock(P.left)}</div></div>
-<div class="padj" role="group" aria-label="Adjust the time">${[[-5, '−5'], [1, '+1'], [5, '+5'], [10, '+10'], [30, '+30']].map(([m, l]) => `<button class="btn sm" data-act="padd" data-m="${m}" title="${m > 0 ? 'Add' : 'Take away'} ${Math.abs(m)} minute${Math.abs(m) === 1 ? '' : 's'}">${l} min</button>`).join('')}</div>
-<div class="pctl"><button class="btn pri big" data-act="ptoggle">${P.run ? 'Pause' : P.left < P.total ? 'Resume' : 'Start'}</button><button class="btn big" data-act="preset">Reset</button><button class="btn big" data-act="pskip">Skip</button></div>
-<div class="pcus"><input id="pcus" placeholder="Any time: 45, 1h30, 90s, 25:00" autocomplete="off" aria-label="Set any time"><button class="btn" data-act="pcustom">Set time</button></div>
-<label class="fdl"><input type="checkbox" data-fd${S.settings.pomo.faceDown ? ' checked' : ''}><span><b>Face-down mode</b><small>For phones: time only counts while the phone lies face down, and pauses when you pick it up. Keeps the screen on while it runs.</small></span></label><div id="pfd" class="pfd"></div>
-<select data-sel="ptask"><option value="">No task linked</option>${openT.map(t => `<option value="${t.id}"${P.task === t.id ? ' selected' : ''}>${esc(t.title)}</option>`).join('')}</select>
-<div class="stats"><div><b>${mins(td)}</b><small>min today</small></div><div><b>${S.pomo.filter(p => ymd(new Date(p.ts)) === td).length}</b><small>sessions today</small></div><div><b>${Math.round(S.pomo.reduce((a, p) => a + p.min, 0) / 6) / 10}</b><small>hours total</small></div></div>
+<div class="padj" role="group" aria-label="调整时间">${[[-5, '−5'], [1, '+1'], [5, '+5'], [10, '+10'], [30, '+30']].map(([m, l]) => `<button class="btn sm" data-act="padd" data-m="${m}" title="${m > 0 ? '增加' : '减少'} ${Math.abs(m)} 分钟">${l} 分钟</button>`).join('')}</div>
+<div class="pctl"><button class="btn pri big" data-act="ptoggle">${P.run ? '暂停' : P.left < P.total ? '继续' : '开始'}</button><button class="btn big" data-act="preset">重置</button><button class="btn big" data-act="pskip">跳过</button></div>
+<div class="pcus"><input id="pcus" placeholder="任意时长：45、1h30、90s、25:00" autocomplete="off" aria-label="设置任意时长"><button class="btn" data-act="pcustom">设置时长</button></div>
+<label class="fdl"><input type="checkbox" data-fd${S.settings.pomo.faceDown ? ' checked' : ''}><span><b>翻面模式</b><small>适用于手机：仅当手机屏幕朝下放置时才计时，拿起时自动暂停。运行期间保持屏幕常亮。</small></span></label><div id="pfd" class="pfd"></div>
+<select data-sel="ptask"><option value="">未关联任务</option>${openT.map(t => `<option value="${t.id}"${P.task === t.id ? ' selected' : ''}>${esc(t.title)}</option>`).join('')}</select>
+<div class="stats"><div><b>${mins(td)}</b><small>今日分钟数</small></div><div><b>${S.pomo.filter(p => ymd(new Date(p.ts)) === td).length}</b><small>今日次数</small></div><div><b>${Math.round(S.pomo.reduce((a, p) => a + p.min, 0) / 6) / 10}</b><small>累计小时数</small></div></div>
 <div class="bars">${week.map(x => `<div><i style="height:${Math.round(x.m / mx * 100)}%"></i><small>${DAYS[x.d.getDay()]}</small></div>`).join('')}</div></div>`;
   paintClock();
 }
@@ -672,10 +672,10 @@ function paintClock() {
 function notesHtml(t) {
   const mode = U.nMode || (t.notes.trim() ? 'preview' : 'write');
   const seg = (m, n) => `<button class="${mode === m ? 'on' : ''}" data-act="nmode" data-m="${m}">${n}</button>`;
-  return `<div class="notes"><div class="nbar"><div class="seg">${seg('write', 'Write')}${seg('preview', 'Preview')}</div>${mode === 'write' ? undoBtns('', 'n') + mdToolbar('') : ''}<button class="ib sm nx" data-act="nexpand" title="Open the notes in a wider editor" aria-label="Open the notes in a wider editor">${ic('fit', 15)}</button></div>`
+  return `<div class="notes"><div class="nbar"><div class="seg">${seg('write', '编辑')}${seg('preview', '预览')}</div>${mode === 'write' ? undoBtns('', 'n') + mdToolbar('') : ''}<button class="ib sm nx" data-act="nexpand" title="在更宽的编辑器中打开笔记" aria-label="在更宽的编辑器中打开笔记">${ic('fit', 15)}</button></div>`
     + (mode === 'write'
-      ? `<textarea data-f="notes" data-md placeholder="Notes — Markdown supported">${esc(t.notes)}</textarea>`
-      : `<div class="nprev md" id="nprev" data-act="nedit" title="Click to edit">${t.notes.trim() ? md(t.notes) : '<span class="hint">Nothing to preview yet</span>'}</div>`) + '</div>';
+      ? `<textarea data-f="notes" data-md placeholder="笔记 — 支持 Markdown">${esc(t.notes)}</textarea>`
+      : `<div class="nprev md" id="nprev" data-act="nedit" title="点击编辑">${t.notes.trim() ? md(t.notes) : '<span class="hint">暂无可预览的内容</span>'}</div>`) + '</div>';
 }
 // the notes box of a task grows with its text (never below a comfortable size, never taller than most of the screen)
 function fitTa(ta) {
@@ -689,50 +689,50 @@ function classRows(t) {
   const kindIc = t.kind === 'exam' ? 'exam' : t.kind === 'homework' ? 'homework' : 'graduation';
   // collapsed unless the person opened it for this task, or chose "open school options" in Settings; what they last did to it sticks while the task stays open
   const sch = (U.schOpen || {})[t.id], open = sch != null ? sch : !!S.settings.ui.schoolOpen, sj0 = t.subjectId && scSubj(t.subjectId);
-  const sum = [t.kind === 'exam' ? 'Exam' : t.kind === 'homework' ? 'Homework' : '', sj0 ? sj0.name : '', t.room || ''].filter(Boolean).join(' · ');
-  let h = `<details class="dr-more sch" data-sch="${esc(t.id)}"${open ? ' open' : ''}><summary>${ic(kindIc, 16)}<span>School</span><small>${esc(sum || 'Class, homework, exam')}</small></summary><div class="dr"><span>${ic(kindIc, 16)}</span><select data-f="kind" title="Task, homework or exam">${opts([['', 'Task'], ['homework', 'Homework'], ['exam', 'Exam']], t.kind || '')}</select>${use ? `<select data-f="subject" title="Class">${opts(scSubjOpts(), t.subjectId && scSubj(t.subjectId) ? t.subjectId : '')}</select>` : ''}</div>`;
+  const sum = [t.kind === 'exam' ? '考试' : t.kind === 'homework' ? '作业' : '', sj0 ? sj0.name : '', t.room || ''].filter(Boolean).join(' · ');
+  let h = `<details class="dr-more sch" data-sch="${esc(t.id)}"${open ? ' open' : ''}><summary>${ic(kindIc, 16)}<span>学校</span><small>${esc(sum || '课程、作业、考试')}</small></summary><div class="dr"><span>${ic(kindIc, 16)}</span><select data-f="kind" title="任务、作业或考试">${opts([['', '任务'], ['homework', '作业'], ['exam', '考试']], t.kind || '')}</select>${use ? `<select data-f="subject" title="课程">${opts(scSubjOpts(), t.subjectId && scSubj(t.subjectId) ? t.subjectId : '')}</select>` : ''}</div>`;
   if (use) {
     const ch = scLessonChoices(t), cur = t.lessonId && t.due ? t.lessonId + '|' + t.due : '';
-    if (cur && !ch.some(c => c[0] === cur) && scGet(t.lessonId)) ch.unshift([cur, 'Tied to a lesson on another day']);
-    h += `<div class="dr"><span>${ic('table', 16)}</span><select data-f="lesson" title="The lesson this belongs to: it is drawn inside that lesson on the timetable">${opts([['', 'Not tied to a lesson'], ...ch], cur && ch.some(c => c[0] === cur) ? cur : '')}</select>${t.subjectId && scSubj(t.subjectId) ? `<button class="btn sm" data-act="nextlesson" title="Due at the next lesson of this class">Next lesson</button>` : ''}</div>`;
+    if (cur && !ch.some(c => c[0] === cur) && scGet(t.lessonId)) ch.unshift([cur, '关联到另一天的课时']);
+    h += `<div class="dr"><span>${ic('table', 16)}</span><select data-f="lesson" title="所属课时：会在时间表中显示在该课时内">${opts([['', '不关联课时'], ...ch], cur && ch.some(c => c[0] === cur) ? cur : '')}</select>${t.subjectId && scSubj(t.subjectId) ? `<button class="btn sm" data-act="nextlesson" title="截止日期设为本课程的下一节课">下一节课</button>` : ''}</div>`;
   }
-  if (t.kind === 'exam' || t.room) h += `<div class="dr"><span>${ic('pin', 16)}</span><input data-f="room" value="${esc(t.room || '')}" placeholder="Room or place" autocomplete="off"></div>`;
+  if (t.kind === 'exam' || t.room) h += `<div class="dr"><span>${ic('pin', 16)}</span><input data-f="room" value="${esc(t.room || '')}" placeholder="教室或地点" autocomplete="off"></div>`;
   return h + '</details>';
 }
 function renderDetail() {
   const t = getT(U.sel), el = $('#detail');
   if (U._dsel !== U.sel) { U._dsel = U.sel; U.nMode = null; if (U.sel) fx('#detail > *', 'fade'); } // opening another task starts in the default mode
   document.body.classList.toggle('dopen', !!t); document.body.classList.toggle('dauto', !!(S.settings.ui.autoDetail && !t));
-  if (!t) { el.innerHTML = `<div class="empty">${ic('check-circle', 44)}<p>Select a task to see details</p></div>`; fxFlush(); return; }
+  if (!t) { el.innerHTML = `<div class="empty">${ic('check-circle', 44)}<p>选择一个任务查看详情</p></div>`; fxFlush(); return; }
   const rk = repeatKey(t.repeat), l = listOf(t.listId), secs = l.sections || [];
   const td = todayStr(), tm = ymd(addDays(new Date(), 1)), nw = ymd(addDays(new Date(), ((8 - new Date().getDay()) % 7) || 7));
   const slots = [...S.slots].sort((a, b) => (a.days[0] || 0) - (b.days[0] || 0) || a.start.localeCompare(b.start));
-  const RN = { daily: 'Daily', weekdays: 'Weekdays', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly' };
+  const RN = { daily: '每天', weekdays: '工作日', weekly: '每周', monthly: '每月', yearly: '每年' };
   el.innerHTML = `
-<div class="dhead"><button class="chk p${t.priority}${t.status === 'done' ? ' on' : ''}" data-act="toggle" data-id="${t.id}" aria-label="Complete task">${t.status === 'done' ? ic('check', 13) : ''}</button><input class="dtitle" data-f="title" value="${esc(t.title)}" placeholder="Task title"><button class="ib mob" data-act="closedetail" aria-label="Close">${ic('x', 20)}</button><button class="ib dhide" data-act="uitoggle" data-k="detail" title="Hide task details  ]" aria-label="Hide the task details panel">${ic('panel-right', 18)}</button></div>
-<div class="dstat"><span class="sv" data-sv aria-live="polite"></span><span id="d-ed">${editedText(t)}</span><span class="dc">Created ${esc(fmtDate(ymd(new Date(t.created || Date.now()))))}</span></div>
+<div class="dhead"><button class="chk p${t.priority}${t.status === 'done' ? ' on' : ''}" data-act="toggle" data-id="${t.id}" aria-label="完成任务">${t.status === 'done' ? ic('check', 13) : ''}</button><input class="dtitle" data-f="title" value="${esc(t.title)}" placeholder="任务标题"><button class="ib mob" data-act="closedetail" aria-label="关闭">${ic('x', 20)}</button><button class="ib dhide" data-act="uitoggle" data-k="detail" title="隐藏任务详情  ]" aria-label="隐藏任务详情面板">${ic('panel-right', 18)}</button></div>
+<div class="dstat"><span class="sv" data-sv aria-live="polite"></span><span id="d-ed">${editedText(t)}</span><span class="dc">创建于 ${esc(fmtDate(ymd(new Date(t.created || Date.now()))))}</span></div>
 <div class="dbody">
 <div class="dr"><span>${ic('calendar', 16)}</span><input type="date" data-f="due" value="${t.due || ''}"><input type="time" data-f="time" value="${t.time || ''}"${t.due ? '' : ' disabled'}></div>
-<div class="chips"><button class="btn sm${t.due === td ? ' on' : ''}" data-act="qdate" data-w="today">Today</button><button class="btn sm${t.due === tm ? ' on' : ''}" data-act="qdate" data-w="tomorrow">Tomorrow</button><button class="btn sm${t.due === nw ? ' on' : ''}" data-act="qdate" data-w="next">Next week</button><button class="btn sm${!t.due ? ' on' : ''}" data-act="qdate" data-w="none">No date</button></div>${t.due && t.time && typeof tzTaskOptions === 'function' ? `<div class="dr" title="The zone this time was planned in. Your own time follows it when you travel."><span>${ic('globe', 16)}</span><select data-f="tz" aria-label="Planned in time zone">${opts(tzTaskOptions(t), t.tz || '')}</select></div>` : ''}
-<div class="dr al"><span>${ic('clock', 16)}</span>${durHtml('task', t.dur)}</div>${slots.length ? `<div class="dr"><span>${ic('table', 16)}</span><select data-f="slot" title="Timetable slot">${opts([['', 'No timetable slot'], ...slots.map(x => [x.id, `${x.title} · ${x.days.map(d => DAYS[d]).join('/')} ${fmtTime(x.start)}`])], t.slotId && slotById(t.slotId) ? t.slotId : '')}</select></div>` : ''}
+<div class="chips"><button class="btn sm${t.due === td ? ' on' : ''}" data-act="qdate" data-w="today">今天</button><button class="btn sm${t.due === tm ? ' on' : ''}" data-act="qdate" data-w="tomorrow">明天</button><button class="btn sm${t.due === nw ? ' on' : ''}" data-act="qdate" data-w="next">下周</button><button class="btn sm${!t.due ? ' on' : ''}" data-act="qdate" data-w="none">无日期</button></div>${t.due && t.time && typeof tzTaskOptions === 'function' ? `<div class="dr" title="安排此时间时所在的时区。旅行时，你的本地时间会随之调整。"><span>${ic('globe', 16)}</span><select data-f="tz" aria-label="安排时所在的时区">${opts(tzTaskOptions(t), t.tz || '')}</select></div>` : ''}
+<div class="dr al"><span>${ic('clock', 16)}</span>${durHtml('task', t.dur)}</div>${slots.length ? `<div class="dr"><span>${ic('table', 16)}</span><select data-f="slot" title="时间表时段">${opts([['', '无时间表时段'], ...slots.map(x => [x.id, `${x.title} · ${x.days.map(d => DAYS[d]).join('/')} ${fmtTime(x.start)}`])], t.slotId && slotById(t.slotId) ? t.slotId : '')}</select></div>` : ''}
 ${classRows(t)}<div class="dr"><span>${ic('flag', 16)}</span><div class="pri">${[3, 2, 1, 0].map(p => `<button class="pf p${p}${t.priority === p ? ' on' : ''}" data-act="prio" data-p="${p}">${PRIO[p]}</button>`).join('')}</div></div>
-<div class="dr"><span>${ic('list', 16)}</span><select data-f="list">${opts(listOpts(), t.listId)}</select>${secs.length ? `<select data-f="section">${opts([['', 'Not sectioned'], ...secs.map(s => [s, s])], t.section || '')}</select>` : ''}</div>
-<div class="dr"><span>${ic('repeat', 16)}</span><select data-f="repeat">${opts([['none', 'Does not repeat'], ...Object.keys(RN).map(k => [k, RN[k]]), ...(rk === 'custom' ? [['custom', repeatLabel(t.repeat)]] : []), ['edit', 'Custom…']], rk)}</select></div>
+<div class="dr"><span>${ic('list', 16)}</span><select data-f="list">${opts(listOpts(), t.listId)}</select>${secs.length ? `<select data-f="section">${opts([['', '未分组'], ...secs.map(s => [s, s])], t.section || '')}</select>` : ''}</div>
+<div class="dr"><span>${ic('repeat', 16)}</span><select data-f="repeat">${opts([['none', '不重复'], ...Object.keys(RN).map(k => [k, RN[k]]), ...(rk === 'custom' ? [['custom', repeatLabel(t.repeat)]] : []), ['edit', '自定义…']], rk)}</select></div>
 ${repeatMoreHtml(t)}
 <div class="dr al"><span>${ic('bell', 16)}</span>${remListHtml(t)}</div>
-<div class="dr"><span>${ic('sparkles', 16)}</span><button class="btn sm ticbtn" data-act="taskicon" title="Give this task an icon">${t.icon ? iconAny(t.icon, 16) + ' Change icon' : 'Add an icon'}</button>${t.icon ? '<button class="btn sm" data-act="taskiconx">Remove</button>' : ''}</div>
-<div class="dr"><span>${ic('tag', 16)}</span><input data-f="tags" value="${esc(t.tags.map(g => '#' + g).join(' '))}" placeholder="#tags"></div>
+<div class="dr"><span>${ic('sparkles', 16)}</span><button class="btn sm ticbtn" data-act="taskicon" title="为此任务添加图标">${t.icon ? iconAny(t.icon, 16) + ' 更换图标' : '添加图标'}</button>${t.icon ? '<button class="btn sm" data-act="taskiconx">移除</button>' : ''}</div>
+<div class="dr"><span>${ic('tag', 16)}</span><input data-f="tags" value="${esc(t.tags.map(g => '#' + g).join(' '))}" placeholder="#标签"></div>
 ${gtDetailHtml(t)}
-${t.tags.length ? `<div class="chips tg">${t.tags.map(g => `<button class="tag tagb"${tagColor(g) ? ` style="--tc:${tagColor(g)}"` : ''} data-act="tagcolor" data-tag="${esc(g)}" title="Colour this tag">#${esc(g)}</button>`).join('')}<small class="hint">tap a tag to colour it</small></div>` : ''}
+${t.tags.length ? `<div class="chips tg">${t.tags.map(g => `<button class="tag tagb"${tagColor(g) ? ` style="--tc:${tagColor(g)}"` : ''} data-act="tagcolor" data-tag="${esc(g)}" title="为此标签设置颜色">#${esc(g)}</button>`).join('')}<small class="hint">点按标签设置颜色</small></div>` : ''}
 ${notesHtml(t)}
 ${linkedNotesHtml(t)}
 ${typeof ctPeopleHtml === 'function' ? ctPeopleHtml('task', t) : ''}
 ${typeof pkxDetail === 'function' ? pkxDetail('tasks', t) : ''}
 ${typeof tlBlock === 'function' ? tlBlock('task', t) : ''}
 ${filesHtml('task', t.id)}
-<div class="subs lnks"><div class="fh"><b>${ic('check-square', 14)} Subtasks</b>${t.subtasks.length ? `<span class="fcnt">${t.subtasks.filter(x => x.done).length}/${t.subtasks.length}</span>` : ''}</div>${t.subtasks.map(s => `<div class="sub"><button class="chk sm${s.done ? ' on' : ''}" data-act="subtog" data-sid="${s.id}">${s.done ? ic('check', 11) : ''}</button><input data-sf="${s.id}" value="${esc(s.title)}" class="${s.done ? 'fin' : ''}">${s.start || s.due ? `<small class="sd" title="Subtask dates (shown in the Gantt view)">${esc(s.start && s.due ? fmtDate(s.start) + ' – ' + fmtDate(s.due) : fmtDate(s.start || s.due))}</small>` : ''}<button class="ib sm" data-act="subdel" data-sid="${s.id}">${ic('x', 14)}</button></div>`).join('')}<input id="d-subnew" placeholder="+ Add subtask" autocomplete="off"></div>
+<div class="subs lnks"><div class="fh"><b>${ic('check-square', 14)} 子任务</b>${t.subtasks.length ? `<span class="fcnt">${t.subtasks.filter(x => x.done).length}/${t.subtasks.length}</span>` : ''}</div>${t.subtasks.map(s => `<div class="sub"><button class="chk sm${s.done ? ' on' : ''}" data-act="subtog" data-sid="${s.id}">${s.done ? ic('check', 11) : ''}</button><input data-sf="${s.id}" value="${esc(s.title)}" class="${s.done ? 'fin' : ''}">${s.start || s.due ? `<small class="sd" title="子任务日期（在甘特视图中显示）">${esc(s.start && s.due ? fmtDate(s.start) + ' – ' + fmtDate(s.due) : fmtDate(s.start || s.due))}</small>` : ''}<button class="ib sm" data-act="subdel" data-sid="${s.id}">${ic('x', 14)}</button></div>`).join('')}<input id="d-subnew" placeholder="+ 添加子任务" autocomplete="off"></div>
 </div>
-<div class="dfoot">${t.deleted ? `<button class="btn" data-act="restore">Restore</button><button class="btn danger" data-act="purge">Delete forever</button>` : (t.status === 'wontdo' ? `<button class="btn" data-act="wontdo">Reopen</button>` : `<button class="btn" data-act="wontdo">Won't do</button><button class="btn" data-act="expired" title="It can no longer be done (its time has gone by)">Expired</button>`) + `<button class="btn" data-act="dup">Duplicate</button><button class="btn danger" data-act="del">Delete</button>`}</div>`;
+<div class="dfoot">${t.deleted ? `<button class="btn" data-act="restore">恢复</button><button class="btn danger" data-act="purge">永久删除</button>` : (t.status === 'wontdo' ? `<button class="btn" data-act="wontdo">重新打开</button>` : `<button class="btn" data-act="wontdo">不做</button><button class="btn" data-act="expired" title="已无法完成（时间已过）">已过期</button>`) + `<button class="btn" data-act="dup">复制</button><button class="btn danger" data-act="del">删除</button>`}</div>`;
   fitTa($('#detail textarea[data-f="notes"]'));
   fxFlush();
 }
@@ -798,13 +798,13 @@ const ttFitHH = (avail, spanMin) => Math.max(TT_HH_MIN, Math.min(TT_HH_MAX, Math
 const TT_AUTO = [6, 22];
 function ttRange(days) {
   const a = days[0], b = days[days.length - 1];
-  if (days.length === 1) return `${FULLDAYS[a.getDay()]} ${a.getDate()} ${MONTHS[a.getMonth()]} ${a.getFullYear()}`;
-  return a.getMonth() === b.getMonth() ? `${a.getDate()} – ${b.getDate()} ${MONTHS[b.getMonth()]} ${b.getFullYear()}` : `${a.getDate()} ${MONTHS[a.getMonth()].slice(0, 3)} – ${b.getDate()} ${MONTHS[b.getMonth()].slice(0, 3)} ${b.getFullYear()}`;
+  if (days.length === 1) return `${a.getFullYear()}年${MONTHS[a.getMonth()]}${a.getDate()}日 ${FULLDAYS[a.getDay()]}`;
+  return a.getMonth() === b.getMonth() ? `${b.getFullYear()}年${MONTHS[b.getMonth()]}${a.getDate()}日 – ${b.getDate()}日` : `${a.getFullYear()}年${MONTHS[a.getMonth()]}${a.getDate()}日 – ${b.getFullYear()}年${MONTHS[b.getMonth()]}${b.getDate()}日`;
 }
 // the room the tray needs: on by default only when the window is wide enough to keep the grid readable
 const ttTrayOn = () => { if (narrow(820)) return false; const u = S.settings.ui; return U.ttTray == null ? zvw() - (u.side ? u.sideW : 0) - (u.detail ? u.detailW : 0) >= 900 : U.ttTray; };
 const ttUnscheduled = () => S.tasks.filter(t => !t.deleted && t.status === 'open' && !t.time).sort((a, b) => dueKey(a).localeCompare(dueKey(b)) || b.priority - a.priority);
-const ttTrayItem = t => `<div class="tri p${t.priority}${U.sel === t.id ? ' sel' : ''}"${dragAttr()} data-act="open" data-id="${t.id}"><div class="tri-b"><div class="ttl">${titleHtml(t)}</div><div class="meta">${t.due ? `<span class="due${isOverdue(t) ? ' late' : ''}">${esc(dueLabel(t))}</span>` : ''}${metaX(t)}</div></div><button class="ib sm" data-act="ttsched" data-id="${t.id}" title="Pick a day and time" aria-label="Schedule on the timetable">${ic('clock', 15)}</button></div>`;
+const ttTrayItem = t => `<div class="tri p${t.priority}${U.sel === t.id ? ' sel' : ''}"${dragAttr()} data-act="open" data-id="${t.id}"><div class="tri-b"><div class="ttl">${titleHtml(t)}</div><div class="meta">${t.due ? `<span class="due${isOverdue(t) ? ' late' : ''}">${esc(dueLabel(t))}</span>` : ''}${metaX(t)}</div></div><button class="ib sm" data-act="ttsched" data-id="${t.id}" title="选择日期和时间" aria-label="在时间表中安排">${ic('clock', 15)}</button></div>`;
 // a week strip for day / 3-day views: tap a day to jump to it (dots show how busy it is)
 function ttStrip(base) {
   const ws = +S.settings.weekStart, start = addDays(base, -((base.getDay() - ws + 7) % 7)), td = todayStr(), sel = ymd(base), span = ttView() === '3day' ? [sel, ymd(addDays(base, 1)), ymd(addDays(base, 2))] : [sel];
@@ -826,36 +826,36 @@ function renderTimetablePlan() {
   const ppm = TT_HH / 60;
   data.forEach(x => ttLayout(x.items, TT_MINH() / ppm));
   const pos = it => `top:${(it.a - from) * ppm}px;height:${Math.max(TT_MINH(), (it.b - it.a) * ppm - 2)}px;left:calc(${(it.col / it.n) * 100}% + 1px);width:calc(${100 / it.n}% - 3px)`;
-  const taskLine = t => `<div class="bl${t.status !== 'open' ? ' fin' : ''}" data-act="open" data-id="${t.id}"><button class="chk sm p${t.priority}${t.status === 'done' ? ' on' : ''}" data-act="toggle" data-id="${t.id}" aria-label="Complete task">${t.status === 'done' ? ic('check', 11) : ''}</button><span>${titleHtml(t)}</span></div>`;
+  const taskLine = t => `<div class="bl${t.status !== 'open' ? ' fin' : ''}" data-act="open" data-id="${t.id}"><button class="chk sm p${t.priority}${t.status === 'done' ? ' on' : ''}" data-act="toggle" data-id="${t.id}" aria-label="完成任务">${t.status === 'done' ? ic('check', 11) : ''}</button><span>${titleHtml(t)}</span></div>`;
   // a class lesson: drawn at its lesson time (start and end), not draggable (its times belong to Lesson times); its text wraps instead of sliding
   const lessonBlock = (it, d) => {
-    const s = it.s, nm = s ? s.name : 'Lesson', room = scRoom(it.l, s), te = scTeacherOf(it.l, s), rng = fmtRange(it.a, it.b);
-    return `<div class="blk lsn${it.clash ? ' clash' : ''}" style="${pos(it)};--c:${scColor(s)}" data-act="sclesson" data-lid="${it.l.id}" data-date="${ymd(d)}" data-a="${it.a}" data-b="${it.b}" title="${esc(nm)} ${rng}${room ? ' · ' + esc(room) : ''}${it.clash ? ' (overlaps another block)' : ''}" tabindex="0" role="button" aria-label="${esc(nm)}, ${rng}${room ? ', ' + esc(room) : ''}${te ? ', ' + esc(te.name) : ''}">`
+    const s = it.s, nm = s ? s.name : '课时', room = scRoom(it.l, s), te = scTeacherOf(it.l, s), rng = fmtRange(it.a, it.b);
+    return `<div class="blk lsn${it.clash ? ' clash' : ''}" style="${pos(it)};--c:${scColor(s)}" data-act="sclesson" data-lid="${it.l.id}" data-date="${ymd(d)}" data-a="${it.a}" data-b="${it.b}" title="${esc(nm)} ${rng}${room ? ' · ' + esc(room) : ''}${it.clash ? '（与另一个时段重叠）' : ''}" tabindex="0" role="button" aria-label="${esc(nm)}, ${rng}${room ? ', ' + esc(room) : ''}${te ? ', ' + esc(te.name) : ''}">`
       + `<div class="bt">${it.clash && it.n === 1 ? ic('alert', 12) + ' ' : ''}${s ? iconAny(s.icon || 'graduation', 13) + ' ' : ic('graduation', 13) + ' '}<span class="tt-t">${esc(nm)}</span><span class="tt-tm">${rng}</span></div>`
       + `<div class="bm">${rng}</div>${room || te ? `<div class="lw">${room ? `<span>${ic('pin', 11)}<span class="mq">${esc(room)}</span></span>` : ''}${te ? `<span>${ic('teacher', 11)}<span class="mq">${esc(te.name)}</span></span>` : ''}</div>` : ''}${it.tasks.map(taskLine).join('')}</div>`;
   };
   const block = (it, d) => it.k === 'lesson' ? lessonBlock(it, d) : it.k === 'slot'
-    ? `<div class="blk slot${it.clash ? ' clash' : ''}${editedCls(it.s.id)}" style="${pos(it)};--c:${it.s.color}" data-act="ttslot" data-sid="${it.s.id}" data-day="${d.getDay()}" data-a="${it.a}" data-b="${it.b}"${dragAttr()} title="${esc(it.s.title)} ${fmtRange(it.a, it.b)}${it.clash ? ' (overlaps another slot)' : ''}" tabindex="0" role="button" aria-label="${esc(it.s.title)}, ${fmtRange(it.a, it.b)}${it.clash ? ', overlaps another slot' : ''}"><div class="bt">${it.clash && it.n === 1 ? ic('alert', 12) + ' ' : ''}<span class="tt-t">${it.s.icon ? iconAny(it.s.icon, 13) + " " : ""}${esc(it.s.title)}</span><span class="tt-tm">${fmtRange(it.a, it.b)}</span></div><div class="bm">${fmtRange(it.a, it.b)} · ${fmtDur(it.b - it.a)}${it.s.loc ? ` · ${ic('pin', 11)} ${esc(it.s.loc)}` : ''}</div>${it.tasks.map(taskLine).join('')}<i class="rz rz-t" data-e="top" data-k="slot" data-id="${it.s.id}"></i><i class="rz" data-k="slot" data-id="${it.s.id}"></i></div>`
-    : `<div class="blk tk p${it.t.priority}${it.t.status !== 'open' ? ' fin' : ''}${U.sel === it.t.id ? ' sel' : ''}${editedCls(it.t.id)}" style="${pos(it)}" data-act="open" data-id="${it.t.id}" data-a="${it.a}" data-b="${it.b}"${dragAttr()} title="${esc(it.t.title)} ${fmtRange(it.a, it.b)}" tabindex="0" role="button" aria-label="${esc(it.t.title)}, ${fmtRange(it.a, it.b)}"><div class="bt"><button class="chk sm p${it.t.priority}${it.t.status === 'done' ? ' on' : ''}" data-act="toggle" data-id="${it.t.id}" aria-label="Complete task">${it.t.status === 'done' ? ic('check', 11) : ''}</button> <span class="tt-t">${titleHtml(it.t)}</span><span class="tt-tm">${fmtRange(it.a, it.b)}</span></div><div class="bm">${fmtRange(it.a, it.b)} · ${fmtDur(it.b - it.a)}</div><i class="rz rz-t" data-e="top" data-k="task" data-id="${it.t.id}"></i><i class="rz" data-k="task" data-id="${it.t.id}"></i></div>`;
-  const head = `<div class="tt-row"><div class="tt-cor"></div>${data.map(x => `<button class="tt-dh${x.k === td ? ' today' : ''}" data-act="ttday" data-d="${x.k}" title="Open this day"><small>${DAYS[x.d.getDay()]}</small><b>${x.d.getDate()}</b></button>`).join('')}</div>`;
+    ? `<div class="blk slot${it.clash ? ' clash' : ''}${editedCls(it.s.id)}" style="${pos(it)};--c:${it.s.color}" data-act="ttslot" data-sid="${it.s.id}" data-day="${d.getDay()}" data-a="${it.a}" data-b="${it.b}"${dragAttr()} title="${esc(it.s.title)} ${fmtRange(it.a, it.b)}${it.clash ? '（与另一个时段重叠）' : ''}" tabindex="0" role="button" aria-label="${esc(it.s.title)}, ${fmtRange(it.a, it.b)}${it.clash ? '，与另一个时段重叠' : ''}"><div class="bt">${it.clash && it.n === 1 ? ic('alert', 12) + ' ' : ''}<span class="tt-t">${it.s.icon ? iconAny(it.s.icon, 13) + " " : ""}${esc(it.s.title)}</span><span class="tt-tm">${fmtRange(it.a, it.b)}</span></div><div class="bm">${fmtRange(it.a, it.b)} · ${fmtDur(it.b - it.a)}${it.s.loc ? ` · ${ic('pin', 11)} ${esc(it.s.loc)}` : ''}</div>${it.tasks.map(taskLine).join('')}<i class="rz rz-t" data-e="top" data-k="slot" data-id="${it.s.id}"></i><i class="rz" data-k="slot" data-id="${it.s.id}"></i></div>`
+    : `<div class="blk tk p${it.t.priority}${it.t.status !== 'open' ? ' fin' : ''}${U.sel === it.t.id ? ' sel' : ''}${editedCls(it.t.id)}" style="${pos(it)}" data-act="open" data-id="${it.t.id}" data-a="${it.a}" data-b="${it.b}"${dragAttr()} title="${esc(it.t.title)} ${fmtRange(it.a, it.b)}" tabindex="0" role="button" aria-label="${esc(it.t.title)}, ${fmtRange(it.a, it.b)}"><div class="bt"><button class="chk sm p${it.t.priority}${it.t.status === 'done' ? ' on' : ''}" data-act="toggle" data-id="${it.t.id}" aria-label="完成任务">${it.t.status === 'done' ? ic('check', 11) : ''}</button> <span class="tt-t">${titleHtml(it.t)}</span><span class="tt-tm">${fmtRange(it.a, it.b)}</span></div><div class="bm">${fmtRange(it.a, it.b)} · ${fmtDur(it.b - it.a)}</div><i class="rz rz-t" data-e="top" data-k="task" data-id="${it.t.id}"></i><i class="rz" data-k="task" data-id="${it.t.id}"></i></div>`;
+  const head = `<div class="tt-row"><div class="tt-cor"></div>${data.map(x => `<button class="tt-dh${x.k === td ? ' today' : ''}" data-act="ttday" data-d="${x.k}" title="打开这一天"><small>${DAYS[x.d.getDay()]}</small><b>${x.d.getDate()}</b></button>`).join('')}</div>`;
   const adOpen = tt.adOpen !== false, adN = data.reduce((n, x) => n + x.allday.length + (x.off ? 1 : 0), 0);
-  const allday = `<div class="tt-row tt-adrow${adOpen ? '' : ' closed'}"><div class="tt-cor"><button class="adtog" data-act="ttad" aria-expanded="${adOpen}" title="${adOpen ? 'Hide' : 'Show'} all-day tasks"><span>all day</span>${adN ? `<b>${adN}</b>` : ''}${ic(adOpen ? 'up' : 'down', 12)}</button></div>${data.map(x => `<div class="tt-ad${x.off ? ' hasoff' : ''}" data-d="${x.k}">${x.off ? `<div class="chip offc" style="--hc:${holColor(x.off)}" title="${esc(scName())}: day off">${ic('sun', 12)}<span class="adt">${esc(holName(x.off))}</span></div>` : ''}${x.allday.map(t => `<div class="chip adc p${t.priority}${t.status !== 'open' ? ' fin' : ''}${U.sel === t.id ? ' sel' : ''}${editedCls(t.id)}" data-act="open" data-id="${t.id}"${dragAttr()}><button class="chk sm p${t.priority}${t.status === 'done' ? ' on' : ''}" data-act="toggle" data-id="${t.id}" aria-label="Complete task">${t.status === 'done' ? ic('check', 13) : ''}</button><span class="adt">${titleHtml(t)}</span></div>`).join('')}</div>`).join('')}</div>`;
+  const allday = `<div class="tt-row tt-adrow${adOpen ? '' : ' closed'}"><div class="tt-cor"><button class="adtog" data-act="ttad" aria-expanded="${adOpen}" title="${adOpen ? '隐藏' : '显示'}全天任务"><span>全天</span>${adN ? `<b>${adN}</b>` : ''}${ic(adOpen ? 'up' : 'down', 12)}</button></div>${data.map(x => `<div class="tt-ad${x.off ? ' hasoff' : ''}" data-d="${x.k}">${x.off ? `<div class="chip offc" style="--hc:${holColor(x.off)}" title="${esc(scName())}：休息日">${ic('sun', 12)}<span class="adt">${esc(holName(x.off))}</span></div>` : ''}${x.allday.map(t => `<div class="chip adc p${t.priority}${t.status !== 'open' ? ' fin' : ''}${U.sel === t.id ? ' sel' : ''}${editedCls(t.id)}" data-act="open" data-id="${t.id}"${dragAttr()}><button class="chk sm p${t.priority}${t.status === 'done' ? ' on' : ''}" data-act="toggle" data-id="${t.id}" aria-label="完成任务">${t.status === 'done' ? ic('check', 13) : ''}</button><span class="adt">${titleHtml(t)}</span></div>`).join('')}</div>`).join('')}</div>`;
   // an optional second time zone beside the hours (Time zones page): the same grid line read on another clock
   const tz2 = typeof tzValid === 'function' && tzValid(tt.tz2) && tt.tz2 !== tzLocal() ? tt.tz2 : '';
   const hours = Array.from({ length: (to - from) / 60 }, (_, i) => `<span style="top:${i * TT_HH}px">${fmtHour(from / 60 + i)}</span>`).join('')
     + (tz2 ? Array.from({ length: (to - from) / 60 }, (_, i) => { const ms = tzToUtc(days[0] ? ymd(days[0]) : todayStr(), pad((from / 60 + i) % 24) + ':00', tzLocal()), p = tzParts(ms, tz2), dd = dayDiff(`${p.y}-${pad(p.m)}-${pad(p.d)}`, tzDate(ms, tzLocal())); return `<span class="g2" style="top:${i * TT_HH}px" title="${esc(tzCity(tz2))}">${esc(p.mi ? fmtMin(p.h * 60 + p.mi) : fmtHour(p.h))}${dd ? `<sup>${dd > 0 ? '+' : '−'}${Math.abs(dd)}</sup>` : ''}</span>`; }).join('') : '');
   const cols = data.map(x => `<div class="tt-col${x.k === td ? ' today' : ''}${x.off ? ' off' : ''}" data-act="ttcell" data-d="${x.k}" data-from="${from}">${x.off ? `<div class="tt-hol" style="--hc:${holColor(x.off)}"><span class="mq">${ic('sun', 12)} ${esc(holName(x.off))}</span></div>` : ''}${x.items.map(it => block(it, x.d)).join('')}${x.k === td && nowM >= from && nowM <= to ? `<div class="tt-now" style="top:${(nowM - from) * ppm}px"></div>` : ''}</div>`).join('');
   const trayOn = ttTrayOn(), un = ttUnscheduled();
-  const tray = trayOn ? `<aside class="tray"><div class="rs rs-l" data-rs="tray" role="separator" aria-orientation="vertical" tabindex="0" title="Drag to resize · double-click to reset"></div><div class="trh"><b>Tasks</b><small>${un.length} without a time</small><button class="ib sm" data-act="tttray" title="Hide this panel">${ic('x', 14)}</button></div><input class="tradd" placeholder="+ New task  (try “Study 4pm for 90min”)" autocomplete="off"><div class="trl">${un.slice(0, 80).map(ttTrayItem).join('') || '<p class="hint">Nothing waiting — nice.</p>'}</div><p class="hint">Drag a task onto the grid, or press the clock to pick a time. Pull a block’s top or bottom edge to resize it.</p></aside>` : '';
+  const tray = trayOn ? `<aside class="tray"><div class="rs rs-l" data-rs="tray" role="separator" aria-orientation="vertical" tabindex="0" title="拖动调整大小 · 双击重置"></div><div class="trh"><b>任务</b><small>${un.length} 个未安排时间</small><button class="ib sm" data-act="tttray" title="隐藏此面板">${ic('x', 14)}</button></div><input class="tradd" placeholder="+ 新建任务（试试“学习 90分钟”）" autocomplete="off"><div class="trl">${un.slice(0, 80).map(ttTrayItem).join('') || '<p class="hint">没有待安排的任务，很好。</p>'}</div><p class="hint">将任务拖到网格上，或点按时钟选择时间。拖动时段块的上边缘或下边缘可调整时长。</p></aside>` : '';
   const old = $('.tt-scroll'), keep = old && !U.ttRe ? old.scrollTop * (TT_HH / (prevHH || TT_HH)) : null;
   const draft = $('.tradd') ? $('.tradd').value : '';
-  const hint = S.slots.length ? '' : `<p class="hint pad">${phone ? 'Tap' : 'Click or drag across'} the grid to add a task or a weekly slot.</p>`;
-  const legend = phone ? '' : `<div class="tt-legend"><span><i class="lg slot"></i>Weekly slot</span><span><i class="lg task"></i>Task with a time</span>${S.settings.tt.classes !== false && scHas() ? `<span><i class="lg lsn"></i>${esc(scName())} lesson</span>` : ''}<span class="hint tt-tip" tabindex="0" title="Click or drag on the grid to add · drag a block to move it · pull its top or bottom edge to resize">${ic('info', 13)} How to</span></div>`;
+  const hint = S.slots.length ? '' : `<p class="hint pad">${phone ? '点按' : '点击或拖过'}网格，添加任务或每周时段。</p>`;
+  const legend = phone ? '' : `<div class="tt-legend"><span><i class="lg slot"></i>每周时段</span><span><i class="lg task"></i>有时间的任务</span>${S.settings.tt.classes !== false && scHas() ? `<span><i class="lg lsn"></i>${esc(scName())}课时</span>` : ''}<span class="hint tt-tip" tabindex="0" title="在网格上点击或拖动添加 · 拖动时段块移动 · 拖动上边缘或下边缘调整时长">${ic('info', 13)} 操作说明</span></div>`;
   const strip = view === 'week' || !phone ? '' : ttStrip(days[0]); // the quick day strip is for a phone, where the grid shows only one or three days
-  const zcap = tz2 ? `<p class="tt-tz2 hint pad">${ic('globe', 12)} Left: ${esc(tzCity(tzLocal()))} (your time) · Right: ${esc((S.zones.find(z => z.tz === tz2) || {}).name || tzCity(tz2))}, ${esc(tzOffLabel(Date.now(), tz2))}</p>` : '';
-  $('#main').innerHTML = topHtml('Calendar', calTools('tt')) + calSub(esc(ttRange(days))) + strip + hint + zcap + legend
+  const zcap = tz2 ? `<p class="tt-tz2 hint pad">${ic('globe', 12)} 左侧：${esc(tzCity(tzLocal()))}（你的时间）· 右侧： ${esc((S.zones.find(z => z.tz === tz2) || {}).name || tzCity(tz2))}, ${esc(tzOffLabel(Date.now(), tz2))}</p>` : '';
+  $('#main').innerHTML = topHtml('日历', calTools('tt')) + calSub(esc(ttRange(days))) + strip + hint + zcap + legend
     + `<div class="tt"><div class="tt-scroll"><div class="tt-inner" style="${tz2 ? '--gw:92px;' : ''}--n:${data.length};--cw:${view === 'week' ? (phone ? 92 : 104) : 0}px;--hh:${TT_HH}px"><div class="tt-top">${view === 'day' ? '' : head}${allday}</div><div class="tt-body" style="height:${(to - from) * ppm}px"><div class="tt-gut">${hours}</div>${cols}</div></div></div>${tray}</div>`
-    + `<button class="fab" data-act="ttadd" aria-label="Add to the timetable">${ic('plus', 26)}</button>`;
+    + `<button class="fab" data-act="ttadd" aria-label="添加到时间表">${ic('plus', 26)}</button>`;
   const sc = $('.tt-scroll');
   if (sc) sc.scrollTop = keep != null ? keep : Math.max(0, ((showsToday ? nowM - 60 : (firstA < 1440 ? firstA : 8 * 60) - 30) - from) * ppm);
   if (draft && $('.tradd')) $('.tradd').value = draft;
