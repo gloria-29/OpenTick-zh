@@ -24,8 +24,8 @@ class OpenTickTasksWidget : OtBaseWidget() {
             if (o.optString("due", "") > today) continue
             tasks.add(o)
         }
-        head(context, id, rv, th, H, "Today", if (tasks.isEmpty()) "" else "${tasks.size} to do", "add", "", "nav", "today")
-        emptyText(rv, th, H, data, tasks.isEmpty(), "Nothing due today")
+        head(context, id, rv, th, H, "今日", if (tasks.isEmpty()) "" else "${tasks.size} 项待办", "add", "", "nav", "today")
+        emptyText(rv, th, H, data, tasks.isEmpty(), "今日没有到期任务")
         clearRows(rv, H)
         val shown = minOf(rowsFit, tasks.size)
         for (n in 0 until shown) addRow(rv, H, taskRow(context, id, th, tasks[n], today))
@@ -40,7 +40,7 @@ class OpenTickTasksWidget : OtBaseWidget() {
         row.setTextViewText(R.id.ot_rt_title, t.optString("t"))
         row.setTextColor(R.id.ot_rt_title, th.text)
         val time = t.optString("time", "")
-        row.setTextViewText(R.id.ot_rt_when, if (overdue) "Overdue" else time)
+        row.setTextViewText(R.id.ot_rt_when, if (overdue) "已逾期" else time)
         row.setTextColor(R.id.ot_rt_when, if (overdue) th.red else th.acc)
         OtUi.show(row, R.id.ot_rt_when, overdue || time.isNotEmpty())
         val ln = t.optString("ln", "")
