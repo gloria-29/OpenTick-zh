@@ -10,15 +10,15 @@ function subIsOpen(t) {
 }
 // the badge on the task's line: the count, and (when sub-tasks can be shown) the button that opens them
 function subBadge(t, done) {
-  const n = t.subtasks.length, label = `${done} of ${n} sub-tasks done`;
+  const n = t.subtasks.length, label = `${n} 个子任务已完成 ${done} 个`;
   if (subDefault() === 'never') return `<span title="${esc(label)}">${ic('list', 12)} ${done}/${n}</span>`;
   const open = subIsOpen(t);
-  return `<button type="button" class="subb${open ? ' on' : ''}" data-act="subx" data-id="${esc(t.id)}" aria-expanded="${open}" aria-controls="sub-${esc(t.id)}" title="${open ? 'Hide' : 'Show'} the sub-tasks (${esc(label)})" aria-label="${open ? 'Hide' : 'Show'} sub-tasks, ${esc(label)}"><span class="subc">${ic('chevron-right', 12)}</span>${ic('list', 12)} ${done}/${n}</button>`;
+  return `<button type="button" class="subb${open ? ' on' : ''}" data-act="subx" data-id="${esc(t.id)}" aria-expanded="${open}" aria-controls="sub-${esc(t.id)}" title="${open ? '隐藏' : '显示'}子任务（${esc(label)}）" aria-label="${open ? '隐藏' : '显示'}子任务，${esc(label)}"><span class="subc">${ic('chevron-right', 12)}</span>${ic('list', 12)} ${done}/${n}</button>`;
 }
 // the tree itself: a block after the task's row
 function subTreeHtml(t) {
   if (!subIsOpen(t)) return '';
-  return `<div class="subtree" id="sub-${esc(t.id)}" role="group" aria-label="Sub-tasks of ${esc(t.title)}">${t.subtasks.map(s => `<div class="subnode${s.done ? ' fin' : ''}"><button type="button" class="chk sm${s.done ? ' on' : ''}" data-act="subtick" data-id="${esc(t.id)}" data-sid="${esc(s.id)}" role="checkbox" aria-checked="${!!s.done}" aria-label="${esc(s.title || 'Sub-task')}">${s.done ? ic('check', 11) : ''}</button><span class="subt" data-act="open" data-id="${esc(t.id)}">${esc(s.title || 'Untitled sub-task')}</span>${s.start || s.due ? `<small class="sd">${esc(s.start && s.due ? fmtDate(s.start) + ' – ' + fmtDate(s.due) : fmtDate(s.start || s.due))}</small>` : ''}</div>`).join('')}</div>`;
+  return `<div class="subtree" id="sub-${esc(t.id)}" role="group" aria-label="${esc(t.title)} 的子任务">${t.subtasks.map(s => `<div class="subnode${s.done ? ' fin' : ''}"><button type="button" class="chk sm${s.done ? ' on' : ''}" data-act="subtick" data-id="${esc(t.id)}" data-sid="${esc(s.id)}" role="checkbox" aria-checked="${!!s.done}" aria-label="${esc(s.title || '子任务')}">${s.done ? ic('check', 11) : ''}</button><span class="subt" data-act="open" data-id="${esc(t.id)}">${esc(s.title || '未命名子任务')}</span>${s.start || s.due ? `<small class="sd">${esc(s.start && s.due ? fmtDate(s.start) + ' – ' + fmtDate(s.due) : fmtDate(s.start || s.due))}</small>` : ''}</div>`).join('')}</div>`;
 }
 function subSetOpen(t, on) {
   const u = S.settings.ui, o = u.subOpen && typeof u.subOpen === 'object' ? u.subOpen : (u.subOpen = {}), d = subDefault() === 'open';
@@ -36,7 +36,7 @@ const SUB_ACT = {
 function subAll(on) { const u = S.settings.ui; u.subOpen = {}; u.subDefault = on ? 'open' : 'closed'; save(); renderMain(); }
 
 SET_REG.push(() => setPanel({
-  tab: 'input', id: 'sub', order: 30, title: 'Sub-tasks',
-  html: () => `<div class="form"><label>Under their task in lists<select data-subdef>${[['closed', 'Closed (open one with its arrow)'], ['open', 'Open'], ['never', 'Not shown (only the count)']].map(([v, n]) => `<option value="${v}"${subDefault() === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div><p class="hint">A task with sub-tasks has an arrow beside its count. Open it to see the sub-tasks joined to the task with lines, and tick them there. The choices you make per task are kept on this device.</p>`,
+  tab: 'input', id: 'sub', order: 30, title: '子任务',
+  html: () => `<div class="form"><label>在清单中显示于任务下方<select data-subdef>${[['closed', '收起（点箭头展开）'], ['open', '展开'], ['never', '不显示（仅显示数量）']].map(([v, n]) => `<option value="${v}"${subDefault() === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div><p class="hint">有子任务的任务在数量旁有一个箭头。展开后可看到与任务相连的子任务，并可直接勾选。每个任务的展开选择保存在此设备上。</p>`,
   onChange(e) { if (e.target.dataset && 'subdef' in e.target.dataset) { const u = S.settings.ui; u.subDefault = e.target.value; u.subOpen = {}; save(); renderMain(); return true; } return false; },
 }));
