@@ -14,77 +14,77 @@ function pkeClean(raw, say) {
   const T = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n), key = v => (/^[\w:.-]{1,60}$/.test(String(v == null ? '' : v)) ? String(v) : ''), type = String(raw.type || '');
   const num = (v, a, b, d) => { const n = Math.round(+v); return Number.isFinite(n) ? Math.max(a, Math.min(b, n)) : d; };
   if (type === 'focus.timer') return { type, controls: raw.controls !== false, today: raw.today !== false };
-  if (type === 'records') { const target = key(raw.target); if (!target) { say('a list of records needs the section it shows (target)'); return null; } const fields = [...new Set((Array.isArray(raw.fields) ? raw.fields : []).map(key).filter(Boolean))].slice(0, 4); return { type, target, fields, limit: num(raw.limit, 1, 20, 8), title: T(raw.title, 60) }; }
-  if (type === 'value') { const target = key(raw.target), id = key(raw.id), field = key(raw.field); if (!target || !id || !field) { say('a value needs target, id and field'); return null; } return { type, target, id, field, label: T(raw.label, 40), suffix: T(raw.suffix, 12) }; }
-  if (type === 'drawing') { const id = key(raw.id), stencil = key(raw.stencil); if (!id && !stencil) { say('a drawing needs the id of a drawing or the id of a stencil of the pack'); return null; } return { type, ...(stencil && !id ? { stencil } : { id }), height: num(raw.height, 80, 600, 220) }; }
-  if (type === 'text') { const text = T(raw.text, 600); if (!text) { say('a text embed needs some text'); return null; } return { type, title: T(raw.title, 60), text }; }
-  say(`“${T(type, 24) || 'no type'}” is not an embed OpenTick has (focus.timer, records, value, drawing, text)`); return null;
+  if (type === 'records') { const target = key(raw.target); if (!target) { say('记录列表需要它显示的分区（target）'); return null; } const fields = [...new Set((Array.isArray(raw.fields) ? raw.fields : []).map(key).filter(Boolean))].slice(0, 4); return { type, target, fields, limit: num(raw.limit, 1, 20, 8), title: T(raw.title, 60) }; }
+  if (type === 'value') { const target = key(raw.target), id = key(raw.id), field = key(raw.field); if (!target || !id || !field) { say('值需要 target、id 和 field'); return null; } return { type, target, id, field, label: T(raw.label, 40), suffix: T(raw.suffix, 12) }; }
+  if (type === 'drawing') { const id = key(raw.id), stencil = key(raw.stencil); if (!id && !stencil) { say('绘图需要绘图的 id 或扩展包模板的 id'); return null; } return { type, ...(stencil && !id ? { stencil } : { id }), height: num(raw.height, 80, 600, 220) }; }
+  if (type === 'text') { const text = T(raw.text, 600); if (!text) { say('文本嵌入需要一些文本'); return null; } return { type, title: T(raw.title, 60), text }; }
+  say(`“${T(type, 24) || '无类型'}”不是 OpenTick 提供的嵌入类型（focus.timer、records、value、drawing、text）`); return null;
 }
-const PKE_NAMES = { 'focus.timer': 'the Focus timer', records: 'a list of records', value: 'a value', drawing: 'a drawing', text: 'some text' };
+const PKE_NAMES = { 'focus.timer': '专注计时器', records: '记录列表', value: '值', drawing: '绘图', text: '一些文本' };
 // "shows the Focus timer, a list of records" for the pack's page
 const pkeSummary = list => [...new Set((list || []).filter(p => p.embed).map(p => PKE_NAMES[p.embed.type]).filter(Boolean))].join(', ');
 
 /* ---------- reading, the way the pack API reads (but without writing a line in the activity list for every refresh) ---------- */
 // the allowed fields of one record: { ok, record, why, missing } (the fields that are not allowed are named in `missing`, never read)
 function pkeRead(packId, target, id, want) {
-  const real = saConcrete(packId, target) || target, ad = saAdapter(real); if (!ad) return { ok: false, why: 'That part of OpenTick is not here.' };
+  const real = saConcrete(packId, target) || target, ad = saAdapter(real); if (!ad) return { ok: false, why: 'OpenTick 的那部分不在此处。' };
   const got = [], miss = []; let why = '';
   for (const f of want) { const g = pkCan(packId, target, 'view_record_summary', { fields: [f], recordId: id }); if (g.ok) got.push(f); else { miss.push(f); why = why || g.why; } }
-  if (!got.length) return { ok: false, why: why || 'You have not allowed this.', missing: miss };
+  if (!got.length) return { ok: false, why: why || '你未允许此操作。', missing: miss };
   const r = ad.find(id); return { ok: true, record: r ? saGet(ad, r, got) : null, missing: miss };
 }
 function pkeTable(packId, target, fields, limit) {
-  const real = saConcrete(packId, target) || target, ad = saAdapter(real); if (!ad) return { ok: false, why: 'That part of OpenTick is not here.' };
+  const real = saConcrete(packId, target) || target, ad = saAdapter(real); if (!ad) return { ok: false, why: 'OpenTick 的那部分不在此处。' };
   const l = pkCan(packId, target, 'list_records', {}); if (!l.ok) return { ok: false, why: l.why };
   const want = fields.length ? fields : ['title'], g = pkCan(packId, target, 'view_record_summary', { fields: want }); if (!g.ok) return { ok: false, why: g.why };
-  return { ok: true, rows: ad.list().slice(0, limit).map(r => ({ label: String(ad.label(r) || 'Untitled'), ref: saRefParse(saRefMake(real, r.id)) ? saRefMake(real, r.id) : '', rec: saGet(ad, r, want) })), fields: want, ad };
+  return { ok: true, rows: ad.list().slice(0, limit).map(r => ({ label: String(ad.label(r) || '无标题'), ref: saRefParse(saRefMake(real, r.id)) ? saRefMake(real, r.id) : '', rec: saGet(ad, r, want) })), fields: want, ad };
 }
-const pkeNice = v => { if (v == null || v === '') return ''; if (typeof v === 'boolean') return v ? 'Yes' : 'No'; if (Array.isArray(v)) return v.map(pkeNice).filter(Boolean).join(', '); if (typeof v === 'object') return ''; const s = String(v), r = saRefParse(s); return r ? saLabel(r.target, r.id) || '(gone)' : s; };
+const pkeNice = v => { if (v == null || v === '') return ''; if (typeof v === 'boolean') return v ? '是' : '否'; if (Array.isArray(v)) return v.map(pkeNice).filter(Boolean).join(', '); if (typeof v === 'object') return ''; const s = String(v), r = saRefParse(s); return r ? saLabel(r.target, r.id) || '（已不存在）' : s; };
 const pkeMmss = n => { const s = Math.max(0, Math.round(+n || 0)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
-const pkeDenied = (packId, why) => `<div class="pe-no"><span>${ic('shield', 15)} ${esc(why || 'You have not allowed this pack to show that.')}</span><button type="button" class="btn sm" data-act="pnperm" data-pk="${esc(packId)}">Review permissions</button></div>`;
+const pkeDenied = (packId, why) => `<div class="pe-no"><span>${ic('shield', 15)} ${esc(why || '你未允许此扩展包显示该内容。')}</span><button type="button" class="btn sm" data-act="pnperm" data-pk="${esc(packId)}">查看权限</button></div>`;
 
 /* ---------- drawing the embeds ---------- */
 function pkeTimerParts(packId, e) {
   const r = pkeRead(packId, 'focus', 'timer', ['state', 'mode', 'seconds-left', 'total-seconds', 'running', 'sessions-today', 'minutes-today']); if (!r.ok) return { err: r.why };
-  const t = r.record || {}; if (t['seconds-left'] == null || t['total-seconds'] == null) return { err: 'To show the timer, the pack needs to be allowed to see “seconds left” and “length of this period” of the Focus timer.' };
+  const t = r.record || {}; if (t['seconds-left'] == null || t['total-seconds'] == null) return { err: '要显示计时器，扩展包需要被允许查看专注计时器的“剩余秒数”和“此时段时长”。' };
   const running = t.running != null ? !!t.running : t.state != null ? t.state === 'running' : null;
   const can = (f, v) => pkCan(packId, 'focus', 'update_specific_fields', { fields: [f], recordId: 'timer' }).ok;
   return { t, running, left: t['seconds-left'], total: Math.max(1, t['total-seconds']), mode: t.mode, ctl: e.controls !== false && running != null && can('running'), cmd: e.controls !== false && can('command') };
 }
-const PKE_MODE = { focus: 'Focus', short: 'Short break', long: 'Long break' };
+const PKE_MODE = { focus: '专注', short: '短暂休息', long: '长时间休息' };
 function pkeTimerInner(p) {
   const C = 2 * Math.PI * 52, pr = Math.max(0, Math.min(1, 1 - p.left / p.total));
   return `<svg class="pe-ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="pe-rb"/><circle cx="60" cy="60" r="52" class="pe-rf" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pr)).toFixed(1)}" transform="rotate(-90 60 60)"/></svg>`
-    + `<div class="pe-mid"><b class="pe-time" role="timer" aria-label="Time left">${pkeMmss(p.left)}</b><small class="pe-mode">${esc(PKE_MODE[p.mode] || '')}${p.running === false && p.left < p.total ? ' · paused' : ''}</small></div>`;
+    + `<div class="pe-mid"><b class="pe-time" role="timer" aria-label="剩余时间">${pkeMmss(p.left)}</b><small class="pe-mode">${esc(PKE_MODE[p.mode] || '')}${p.running === false && p.left < p.total ? ' · 已暂停' : ''}</small></div>`;
 }
 function pkeTimerHtml(packId, e) {
   const p = pkeTimerParts(packId, e); if (p.err) return pkeDenied(packId, p.err);
-  const ctl = p.ctl || p.cmd ? `<div class="pe-ctl">${p.ctl ? `<button type="button" class="btn pri" data-act="pketimer" data-pk="${esc(packId)}" data-op="toggle">${p.running ? 'Pause' : 'Start'}</button>` : ''}${p.cmd ? `<button type="button" class="btn" data-act="pketimer" data-pk="${esc(packId)}" data-op="skip">Skip</button><button type="button" class="btn" data-act="pketimer" data-pk="${esc(packId)}" data-op="reset">Reset</button>` : ''}</div>` : '';
-  const day = e.today !== false && p.t['sessions-today'] != null ? `<small class="pe-day">${plural(p.t['sessions-today'], 'session')}${p.t['minutes-today'] != null ? ` · ${p.t['minutes-today']} min today` : ' today'}</small>` : '';
+  const ctl = p.ctl || p.cmd ? `<div class="pe-ctl">${p.ctl ? `<button type="button" class="btn pri" data-act="pketimer" data-pk="${esc(packId)}" data-op="toggle">${p.running ? '暂停' : '开始'}</button>` : ''}${p.cmd ? `<button type="button" class="btn" data-act="pketimer" data-pk="${esc(packId)}" data-op="skip">跳过</button><button type="button" class="btn" data-act="pketimer" data-pk="${esc(packId)}" data-op="reset">重置</button>` : ''}</div>` : '';
+  const day = e.today !== false && p.t['sessions-today'] != null ? `<small class="pe-day">今日 ${p.t['sessions-today']} 个时段${p.t['minutes-today'] != null ? ` · ${p.t['minutes-today']} 分钟` : ''}</small>` : '';
   return `<div class="pe-timer" data-pe="timer" data-pk="${esc(packId)}" data-ctl="${p.ctl ? 1 : 0}" data-cmd="${p.cmd ? 1 : 0}"><div class="pe-rw">${pkeTimerInner(p)}</div>${ctl}${day}</div>`;
 }
 function pkeRecordsHtml(packId, e) {
   const r = pkeTable(packId, e.target, e.fields, e.limit); if (!r.ok) return pkeDenied(packId, r.why);
-  const name = (r.ad && r.ad.name) || e.target, rows = r.rows.map(x => { const vals = r.fields.filter(f => f !== 'title').map(f => pkeNice(x.rec[f])).filter(Boolean).join(' · '); return `<li>${x.ref ? `<button type="button" class="pe-row" data-act="srefopen" data-ref="${esc(x.ref)}"><b>${esc(x.label)}</b>${vals ? `<small>${esc(vals)}</small>` : ''}</button>` : `<span class="pe-row"><b>${esc(x.label)}</b>${vals ? `<small>${esc(vals)}</small>` : ''}</span>`}</li>`; }).join('');
-  return `<div class="pe-rec" data-pe="records">${e.title ? `<h4>${esc(e.title)}</h4>` : ''}${rows ? `<ul>${rows}</ul>` : `<p class="hint">Nothing in ${esc(name)} yet.</p>`}</div>`;
+  const name = (r.ad && (typeof pkaZh === 'function' ? pkaZh(r.ad.name) : r.ad.name)) || e.target, rows = r.rows.map(x => { const vals = r.fields.filter(f => f !== 'title').map(f => pkeNice(x.rec[f])).filter(Boolean).join(' · '); return `<li>${x.ref ? `<button type="button" class="pe-row" data-act="srefopen" data-ref="${esc(x.ref)}"><b>${esc(x.label)}</b>${vals ? `<small>${esc(vals)}</small>` : ''}</button>` : `<span class="pe-row"><b>${esc(x.label)}</b>${vals ? `<small>${esc(vals)}</small>` : ''}</span>`}</li>`; }).join('');
+  return `<div class="pe-rec" data-pe="records">${e.title ? `<h4>${esc(e.title)}</h4>` : ''}${rows ? `<ul>${rows}</ul>` : `<p class="hint">${esc(name)} 中尚无内容。</p>`}</div>`;
 }
 function pkeValueHtml(packId, e) {
-  const r = pkeRead(packId, e.target, e.id, [e.field]); if (!r.ok || (r.missing || []).length) return pkeDenied(packId, r.why || 'You have not allowed this pack to see that.');
+  const r = pkeRead(packId, e.target, e.id, [e.field]); if (!r.ok || (r.missing || []).length) return pkeDenied(packId, r.why || '你未允许此扩展包查看该内容。');
   if (!r.record) return `<div class="pe-val"><b>–</b><small>${esc(e.label || '')}</small></div>`;
-  const v = pkeNice(r.record[e.field]); return `<div class="pe-val" data-pe="value"><b>${esc(v === '' ? '–' : v)}${v !== '' && e.suffix ? `<span class="pe-sfx"> ${esc(e.suffix)}</span>` : ''}</b><small>${esc(e.label || e.field)}</small></div>`;
+  const v = pkeNice(r.record[e.field]); return `<div class="pe-val" data-pe="value"><b>${esc(v === '' ? '–' : v)}${v !== '' && e.suffix ? `<span class="pe-sfx"> ${esc(e.suffix)}</span>` : ''}</b><small>${esc(e.label || (typeof PKA_FIELD_ZH !== 'undefined' && PKA_FIELD_ZH[e.field]) || e.field)}</small></div>`;
 }
 function pkeDrawingHtml(packId, e) {
   let d = null;
   if (e.stencil) d = typeof drFromStencil === 'function' ? drFromStencil(packId, e.stencil) : null;
   else { const g = pkCan(packId, 'drawings', 'view_record_details', { recordId: e.id }); if (!g.ok) return pkeDenied(packId, g.why); d = typeof drById === 'function' ? drById(e.id) : null; }
-  if (!d) return `<p class="hint">That drawing is not here.</p>`;
+  if (!d) return `<p class="hint">该绘图不在此处。</p>`;
   return `<div class="pe-draw" data-pe="drawing" style="--pe-h:${e.height || 220}px">${drSvgInline(d, { cls: 'pe-dw' })}</div>`;
 }
 function pkeHtml(packId, e) {
   try {
     return e.type === 'focus.timer' ? pkeTimerHtml(packId, e) : e.type === 'records' ? pkeRecordsHtml(packId, e) : e.type === 'value' ? pkeValueHtml(packId, e) : e.type === 'drawing' ? pkeDrawingHtml(packId, e)
       : e.type === 'text' ? `<div class="pe-txt">${e.title ? `<h4>${esc(e.title)}</h4>` : ''}<p>${esc(e.text)}</p></div>` : '';
-  } catch (x) { return `<p class="hint">${ic('alert', 14)} This could not be shown.</p>`; }
+  } catch (x) { return `<p class="hint">${ic('alert', 14)} 无法显示此内容。</p>`; }
 }
 // the running timers on the page: only what changes is touched (the text, the ring, the label of the button), so a click is never lost to a redraw
 function pkeTick() {
@@ -93,8 +93,8 @@ function pkeTick() {
     const packId = el.dataset.pk, p = pkeTimerParts(packId, { controls: true }); if (p.err) continue;
     if ((p.ctl ? 1 : 0) !== +el.dataset.ctl || (p.cmd ? 1 : 0) !== +el.dataset.cmd) { const h = pkeTimerHtml(packId, { controls: true, today: !!el.querySelector('.pe-day') }); const w = document.createElement('div'); w.innerHTML = h; if (w.firstChild) el.replaceWith(w.firstChild); continue; }
     const rw = el.querySelector('.pe-rw'); if (rw) { const key = pkeMmss(p.left) + '|' + p.mode + '|' + p.running + '|' + Math.round(p.total); if (rw.dataset.k !== key) { rw.dataset.k = key; rw.innerHTML = pkeTimerInner(p); } }
-    const tb = el.querySelector('[data-op=toggle]'); if (tb && tb.textContent !== (p.running ? 'Pause' : 'Start')) tb.textContent = p.running ? 'Pause' : 'Start';
-    const day = el.querySelector('.pe-day'); if (day && p.t['sessions-today'] != null) { const s = `${plural(p.t['sessions-today'], 'session')}${p.t['minutes-today'] != null ? ` · ${p.t['minutes-today']} min today` : ' today'}`; if (day.textContent !== s) day.textContent = s; }
+    const tb = el.querySelector('[data-op=toggle]'); if (tb && tb.textContent !== (p.running ? '暂停' : '开始')) tb.textContent = p.running ? '暂停' : '开始';
+    const day = el.querySelector('.pe-day'); if (day && p.t['sessions-today'] != null) { const s = `今日 ${p.t['sessions-today']} 个时段${p.t['minutes-today'] != null ? ` · ${p.t['minutes-today']} 分钟` : ''}`; if (day.textContent !== s) day.textContent = s; }
   }
 }
 
@@ -110,11 +110,11 @@ function pkpnFor(page) {
 }
 function pkpnHost(r, p) {
   const code = pkjIsCode(p), run = code && pkjAllowed(r.packId, p);
-  const head = `<header class="pn-h"><span class="pn-n">${ic(code ? 'code' : 'layers', 14)} <b>${esc(p.name)}</b></span><small>from ${esc(r.name)}</small><button type="button" class="ib sm" data-act="pnmenu" data-pk="${esc(r.packId)}" data-pn="${esc(p.id)}" title="About this panel" aria-label="About the panel ${esc(p.name)}">${ic('more', 14)}</button></header>`;
+  const head = `<header class="pn-h"><span class="pn-n">${ic(code ? 'code' : 'layers', 14)} <b>${esc(p.name)}</b></span><small>来自 ${esc(r.name)}</small><button type="button" class="ib sm" data-act="pnmenu" data-pk="${esc(r.packId)}" data-pn="${esc(p.id)}" title="关于此面板" aria-label="关于面板 ${esc(p.name)}">${ic('more', 14)}</button></header>`;
   const body = !code ? pkeHtml(r.packId, p.embed)
     : run ? `<div class="pn-fr" data-pn-frame></div>`
-      : `<div class="pn-ask"><p>${ic('code', 15)} <b>${esc(p.name)}</b> runs code from the pack “${esc(r.name)}”. The code cannot reach the internet or anything of OpenTick except what the pack has been allowed to do. It does nothing until you turn it on, on this device.</p><div class="ct-acts"><button type="button" class="btn pri" data-act="pnrun" data-pk="${esc(r.packId)}" data-pn="${esc(p.id)}">Turn it on</button><button type="button" class="btn" data-act="pnperm" data-pk="${esc(r.packId)}">Review permissions</button></div></div>`;
-  return `<section class="pn-host${code ? ' code' : ''}" data-pk="${esc(r.packId)}" data-pn="${esc(p.id)}" aria-label="${esc(p.name)}, from ${esc(r.name)}">${head}<div class="pn-b">${body}</div></section>`;
+      : `<div class="pn-ask"><p>${ic('code', 15)} <b>${esc(p.name)}</b> 运行来自扩展包“${esc(r.name)}”的代码。该代码无法访问互联网，也无法访问 OpenTick 中扩展包未被允许执行以外的任何内容。在你在此设备上开启之前，它不会执行任何操作。</p><div class="ct-acts"><button type="button" class="btn pri" data-act="pnrun" data-pk="${esc(r.packId)}" data-pn="${esc(p.id)}">开启</button><button type="button" class="btn" data-act="pnperm" data-pk="${esc(r.packId)}">查看权限</button></div></div>`;
+  return `<section class="pn-host${code ? ' code' : ''}" data-pk="${esc(r.packId)}" data-pn="${esc(p.id)}" aria-label="${esc(p.name)}，来自 ${esc(r.name)}">${head}<div class="pn-b">${body}</div></section>`;
 }
 // called after a page was drawn (renderMain): adds the panels of this page above or below what is there
 function pkpnMount() {
@@ -127,13 +127,13 @@ function pkpnMount() {
   for (const [fr, r, p] of starts) pkjStart(fr, r, p); // (a frame only gets a window once it is in the page, so the code starts last)
 }
 const PN_ACT = {
-  pketimer: el => { const pk = el.dataset.pk, op = el.dataset.op, p = pkeTimerParts(pk, { controls: true }); if (p.err) return; const api = pkApi(pk); const r = op === 'toggle' ? api.update('focus', 'timer', { running: !p.running }) : api.update('focus', 'timer', { command: op === 'skip' ? 'skip' : 'reset' }); if (!r.ok) toast(r.why || 'That is not allowed.'); pkeTick(); },
+  pketimer: el => { const pk = el.dataset.pk, op = el.dataset.op, p = pkeTimerParts(pk, { controls: true }); if (p.err) return; const api = pkApi(pk); const r = op === 'toggle' ? api.update('focus', 'timer', { running: !p.running }) : api.update('focus', 'timer', { command: op === 'skip' ? 'skip' : 'reset' }); if (!r.ok) toast(r.why || '未允许该操作。'); pkeTick(); },
   pnperm: el => { if (typeof pkpManager === 'function') pkpManager(el.dataset.pk, () => {}); },
   pnrun: el => { const r = pksRec(el.dataset.pk), p = r && (r.panels || []).find(x => x.id === el.dataset.pn); if (!p) return; pkjAllow(r.packId, p, true); sfx('tick'); renderMain(); },
   pnmenu: async el => {
     const r = pksRec(el.dataset.pk), p = r && (r.panels || []).find(x => x.id === el.dataset.pn); if (!p) return; const code = pkjIsCode(p), on = code && pkjAllowed(r.packId, p);
-    const items = [{ label: 'Review what ' + r.name + ' may do' }]; if (code) items.push(on ? { label: 'Stop its code on this device' } : { label: 'Turn its code on' });
-    const i = await askMenu(`${p.name}: a panel of ${r.name}${code ? ' (runs its own code)' : ''}`, items); if (i == null) return;
+    const items = [{ label: '查看 ' + r.name + ' 可执行的操作' }]; if (code) items.push(on ? { label: '在此设备上停止其代码' } : { label: '开启其代码' });
+    const i = await askMenu(`${p.name}：${r.name} 的面板${code ? '（运行自己的代码）' : ''}`, items); if (i == null) return;
     if (i === 0 && typeof pkpManager === 'function') pkpManager(r.packId, () => {}); else if (i === 1) { pkjAllow(r.packId, p, !on); renderMain(); }
   },
 };
@@ -141,10 +141,10 @@ if (typeof document !== 'undefined' && typeof setInterval === 'function') { cons
 
 /* ---------- Settings → Sections & packs: the panels of each pack, in one place ---------- */
 SET_REG.push(() => setPanel({
-  tab: 'sections', id: 'pnl', order: 62, title: 'Pack panels',
+  tab: 'sections', id: 'pnl', order: 62, title: '扩展包面板',
   html: () => {
-    const rows = []; for (const r of S.packs || []) for (const p of r.panels || []) { const code = pkjIsCode(p), on = code && pkjAllowed(r.packId, p), st = pksState(r.packId); rows.push(`<div class="pk-r"><span class="pk-n"><b>${esc(p.name)}</b><small>${esc(r.name)} · ${code ? (on ? 'its code is on' : 'its code is off') : 'drawn by OpenTick'} · ${p.place.page ? 'on the ' + esc(p.place.page) + ' page' : 'in its own section'}${st !== 'installed' ? ' · pack is off' : ''}</small></span>${code ? `<button type="button" class="btn sm" data-pnl="${on ? 'off' : 'on'}" data-pk="${esc(r.packId)}" data-pn="${esc(p.id)}">${on ? 'Turn off' : 'Turn on'}</button>` : ''}</div>`); }
-    return `<p class="hint">Panels are parts a pack draws inside OpenTick. Ones that run the pack’s own code are off until you turn them on here or on the panel itself, run in a locked box without internet, and can only use what the pack has been allowed to do (Permissions). Turning one on only applies to this device.</p>${rows.length ? `<div class="pk-rows">${rows.join('')}</div>` : '<p class="hint">No installed pack has a panel.</p>'}`;
+    const rows = []; for (const r of S.packs || []) for (const p of r.panels || []) { const code = pkjIsCode(p), on = code && pkjAllowed(r.packId, p), st = pksState(r.packId); rows.push(`<div class="pk-r"><span class="pk-n"><b>${esc(p.name)}</b><small>${esc(r.name)} · ${code ? (on ? '其代码已开启' : '其代码已关闭') : '由 OpenTick 绘制'} · ${p.place.page ? '在“' + esc((({ home: '首页', tasks: '任务', notes: '笔记', calendar: '日历', timetable: '时间表', gantt: '甘特图', matrix: '矩阵', habits: '习惯', focus: '专注', templates: '模板', countdowns: '倒计时', zones: '时区', kanban: '看板', contacts: '联系人', stats: '统计', history: '历史' })[p.place.page]) || p.place.page) + '”页面上' : '在其自己的分区中'}${st !== 'installed' ? ' · 扩展包已关闭' : ''}</small></span>${code ? `<button type="button" class="btn sm" data-pnl="${on ? 'off' : 'on'}" data-pk="${esc(r.packId)}" data-pn="${esc(p.id)}">${on ? '关闭' : '开启'}</button>` : ''}</div>`); }
+    return `<p class="hint">面板是扩展包在 OpenTick 内绘制的部分。运行扩展包自己代码的面板，在你在此处或面板本身开启之前保持关闭；它们在无互联网的锁定盒中运行，只能使用扩展包已被允许执行的操作（权限）。开启仅适用于此设备。</p>${rows.length ? `<div class="pk-rows">${rows.join('')}</div>` : '<p class="hint">已安装的扩展包均无面板。</p>'}`;
   },
   onClick: e => { const b = e.target.closest('[data-pnl]'); if (!b) return false; const r = pksRec(b.dataset.pk), p = r && (r.panels || []).find(x => x.id === b.dataset.pn); if (!p) return true; pkjAllow(r.packId, p, b.dataset.pnl === 'on'); setPanelRefresh('pnl'); return true; },
 }));
