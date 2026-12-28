@@ -1,4 +1,4 @@
-/* Notifications to other apps (0.12.0): tell ntfy, Gotify, Apprise or any web address when something needs your attention, under Settings → Widgets & integrations.
+/* 发送到其他应用的通知 (0.12.0): tell ntfy, Gotify, Apprise or any web address when something needs your attention, under Settings → Widgets & integrations.
    It is OFF until you turn it on AND add a service, and it only ever sends when one of the events you picked happens (or when you press "Send test notification"):
    no telemetry, no silent calls, nothing at start-up. What is sent is the notification text and nothing else: an event name, and details (a file name or an error reason) only if you
    allow it. Your tasks, notes and files are never in a notification.
@@ -20,19 +20,19 @@
 const NF_KEY = 'opentick.notify.v1', NF_QKEY = 'opentick.notify.q', NF_TRIES = 6;
 const NF = { sec: {}, draft: null, note: {}, timer: 0, busy: false };
 const NF_EVENTS = [
-  { id: 'backup-failed', label: 'A backup failed', problem: true, def: true, prio: 4, title: 'Backup failed', text: 'The automatic backup did not complete.' },
-  { id: 'backup-ok', label: 'A backup was made', problem: false, def: false, prio: 2, title: 'Backup made', text: 'The automatic backup finished and was checked.' },
-  { id: 'backup-started', label: 'A backup started', problem: false, def: false, prio: 1, title: 'Backup started', text: 'An automatic backup is running.' },
-  { id: 'restore-failed', label: 'A restore test failed', problem: true, def: true, prio: 4, title: 'Restore test failed', text: 'A backup could not be restored in a test.' },
-  { id: 'restore-ok', label: 'A restore test passed', problem: false, def: false, prio: 2, title: 'Restore verified', text: 'A backup was opened in a test and matches what was saved.' },
-  { id: 'sync-conflict', label: 'Sync keeps running into changes from another device', problem: true, def: true, prio: 4, title: 'Sync conflict', text: 'Sync could not settle: the server keeps changing. It will try again.' },
-  { id: 'sync-failed', label: 'Sync stopped with an error', problem: true, def: true, prio: 4, title: 'Sync stopped', text: 'Sync could not reach its server or was refused.' },
-  { id: 'pack-updated', label: 'A tick pack was updated', problem: false, def: false, prio: 2, title: 'Pack updated', text: 'A tick pack was updated.' },
-  { id: 'permission-denied', label: 'A pack was refused a permission', problem: true, def: false, prio: 3, title: 'Permission refused', text: 'A pack asked for something it is not allowed to do.' },
+  { id: 'backup-failed', label: '备份失败', problem: true, def: true, prio: 4, title: '备份失败', text: '自动备份未完成。' },
+  { id: 'backup-ok', label: '已创建备份', problem: false, def: false, prio: 2, title: '备份已创建', text: '自动备份已完成并已检查。' },
+  { id: 'backup-started', label: '备份已开始', problem: false, def: false, prio: 1, title: '备份已开始', text: '自动备份正在运行。' },
+  { id: 'restore-failed', label: '恢复测试失败', problem: true, def: true, prio: 4, title: '恢复测试失败', text: '某个备份在测试中无法恢复。' },
+  { id: 'restore-ok', label: '恢复测试已通过', problem: false, def: false, prio: 2, title: '恢复已验证', text: '某个备份已在测试中打开，并与保存的内容一致。' },
+  { id: 'sync-conflict', label: '同步不断遇到来自另一台设备的更改', problem: true, def: true, prio: 4, title: '同步冲突', text: '同步无法稳定完成：服务器上的内容不断变化。它将重试。' },
+  { id: 'sync-failed', label: '同步因错误停止', problem: true, def: true, prio: 4, title: '同步已停止', text: '同步无法连接其服务器，或被拒绝。' },
+  { id: 'pack-updated', label: '一个 tick 扩展包已更新', problem: false, def: false, prio: 2, title: '扩展包已更新', text: '一个 tick 扩展包已更新。' },
+  { id: 'permission-denied', label: '某个扩展包的权限被拒绝', problem: true, def: false, prio: 3, title: '权限被拒绝', text: '某个扩展包请求了它无权执行的操作。' },
 ];
 const NF_EV = Object.fromEntries(NF_EVENTS.map(e => [e.id, e]));
 const NF_HOUR = 3600e3;
-const NF_PRESETS = [['json', 'Plain JSON (title, message, event, priority, time)'], ['discord', 'Discord'], ['slack', 'Slack, Mattermost, Rocket.Chat'], ['text', 'Plain text'], ['custom', 'My own JSON template']];
+const NF_PRESETS = [['json', '纯 JSON（title、message、event、priority、time）'], ['discord', 'Discord'], ['slack', 'Slack、Mattermost、Rocket.Chat'], ['text', '纯文本'], ['custom', '我自己的 JSON 模板']];
 
 function nfBlank() { return { v: 1, on: false, only: true, details: false, channels: [], events: {}, quiet: { on: false, from: '22:00', to: '07:00' }, seen: {}, hist: [] }; }
 function nfNorm(o) {
@@ -66,7 +66,7 @@ const nfJson = o => JSON.stringify(o);
 const nfRoot = u => String(u || '').trim().replace(/\/+$/, '');
 const NF_KIND = {
   ntfy: {
-    label: 'ntfy (ntfy.sh or your own server)',
+    label: 'ntfy（ntfy.sh 或你自己的服务器）',
     ready: (c, s) => !!(c.server && s.topic),
     build(c, s, m) { // publish as JSON to the root address (UTF-8 safe; headers are not)
       const tags = (c.tags || '').split(',').map(x => x.trim()).filter(Boolean), pr = c.priority === 'auto' ? m.prio : +c.priority, body = { topic: s.topic, title: m.title, message: m.message, priority: pr };
@@ -75,18 +75,18 @@ const NF_KIND = {
     },
   },
   gotify: {
-    label: 'Gotify (your own server)',
+    label: 'Gotify（你自己的服务器）',
     ready: (c, s) => !!(c.server && s.token),
     build(c, s, m) { return { method: 'POST', url: nfRoot(c.server) + '/message', headers: { 'Content-Type': 'application/json', 'X-Gotify-Key': s.token }, body: nfJson({ title: m.title, message: m.message, priority: c.priority === 'auto' ? (m.prio >= 4 ? 7 : 3) : Math.round(+c.priority * 2) }) }; },
   },
   apprise: {
-    label: 'Apprise API server (Telegram, Matrix, email and many more)',
+    label: 'Apprise API 服务器（Telegram、Matrix、电子邮件等）',
     ready: (c, s) => !!(c.server && s.key),
     build(c, s, m) { const urls = /:\/\//.test(s.key), type = m.problem ? 'failure' : 'info', h = { 'Content-Type': 'application/json', ...nfAuth(c, s) };
       return urls ? { method: 'POST', url: nfRoot(c.server) + '/notify', headers: h, body: nfJson({ urls: s.key, title: m.title, body: m.message, type }) } : { method: 'POST', url: nfRoot(c.server) + '/notify/' + encodeURIComponent(s.key), headers: h, body: nfJson({ title: m.title, body: m.message, type }) }; },
   },
   webhook: {
-    label: 'Webhook (any service that takes an HTTP POST)',
+    label: 'Webhook（任何接受 HTTP POST 的服务）',
     ready: (c, s) => !!s.url,
     build(c, s, m) {
       const text = m.title + '\n' + m.message, v = { title: m.title, message: m.message, text, event: m.event, priority: m.prio, time: m.time, tags: m.problem ? ['warning'] : [] }, h = { ...nfAuth(c, s) };
@@ -131,13 +131,13 @@ function nfEmit(ev, data) {
   } catch (e) { /* a notification must never break what it reports on */ }
 }
 async function nfSendOne(c, s, m) { // → { ok, msg }
-  const K = NF_KIND[c.kind]; if (!K || !K.ready(c, s)) return { ok: false, msg: 'This service is not fully set up.' };
+  const K = NF_KIND[c.kind]; if (!K || !K.ready(c, s)) return { ok: false, msg: '此服务尚未完全设置。' };
   const bad = typeof bksUrlCheck === 'function' ? bksUrlCheck(c.kind === 'webhook' ? s.url : c.server) : ''; if (bad) return { ok: false, msg: bad };
   try {
     const rq = K.build(c, s, m), r = await httpx(rq.method, rq.url, rq.headers, rq.body);
-    if (r.ok) return { ok: true, msg: 'Sent (' + r.status + ')' };
-    return { ok: false, msg: r.status === 401 || r.status === 403 ? 'The service refused the login (' + r.status + ').' : r.status === 404 ? 'The service does not know this address or topic (404).' : r.status === 429 ? 'Too many messages: the service asked us to slow down (429).' : 'The service answered ' + r.status + '.' };
-  } catch (e) { return { ok: false, msg: 'Could not reach the service: ' + nfScrub((e && e.message) || e, c, s) }; }
+    if (r.ok) return { ok: true, msg: '已发送（' + r.status + ')' };
+    return { ok: false, msg: r.status === 401 || r.status === 403 ? '服务拒绝了登录（' + r.status + ').' : r.status === 404 ? '服务不知道此地址或主题（404）。' : r.status === 429 ? '消息过多：服务要求我们放慢速度（429）。' : '服务返回了 ' + r.status + '.' };
+  } catch (e) { return { ok: false, msg: '无法连接服务：' + nfScrub((e && e.message) || e, c, s) }; }
 }
 // send what is due: one message, or one digest when several are waiting; per service, so one that is down does not hold up the others
 async function nfPump() {
@@ -147,21 +147,21 @@ async function nfPump() {
     const now = Date.now(), quiet = nfQuietEnd(cfg.quiet); let due = q.filter(x => x.next <= now);
     if (quiet) { q = q.map(x => (x.next <= now ? { ...x, next: quiet } : x)); nfQSave(q); nfSchedule(); return; } // held until the quiet hours end
     if (!due.length) { nfSchedule(); return; }
-    const m = due.length === 1 ? due[0].m : { event: 'digest', title: `OpenTick: ${due.length} updates`, message: due.slice(0, 8).map(x => '• ' + x.m.title.replace(/^OpenTick: /, '') + ' (' + new Date(x.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ')').join('\n'), prio: Math.max(...due.map(x => x.m.prio)), problem: due.some(x => x.m.problem), time: new Date().toISOString() };
+    const m = due.length === 1 ? due[0].m : { event: 'digest', title: `OpenTick：${due.length} 条更新`, message: due.slice(0, 8).map(x => '• ' + x.m.title.replace(/^OpenTick: /, '') + ' (' + new Date(x.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ')').join('\n'), prio: Math.max(...due.map(x => x.m.prio)), problem: due.some(x => x.m.problem), time: new Date().toISOString() };
     const chans = cfg.channels.filter(c => c.enabled), failed = new Set(); let locked = false;
     for (const c of chans) {
       if (due.every(x => x.done.includes(c.id))) continue;
       const s = await nfSecret(c.id); if (!s) { locked = true; continue; }
       const r = await nfSendOne(c, s, m); nfHist(due[0].m.event, c.name, r);
       if (r.ok) for (const x of due) x.done.push(c.id); else failed.add(c.id);
-      (r.ok ? logD : logW)('notify', r.ok ? 'notification sent' : 'notification not sent', { kind: c.kind, event: m.event, ok: r.ok, status: r.msg.replace(/^.*\((\d{3})\).*$/, '$1').slice(0, 40) });
+      (r.ok ? logD : logW)('notify', r.ok ? '通知已发送' : '通知未发送', { kind: c.kind, event: m.event, ok: r.ok, status: r.msg.replace(/^.*\((\d{3})\).*$/, '$1').slice(0, 40) });
     }
     const rest = [];
     for (const x of q) {
       if (!due.includes(x)) { rest.push(x); continue; }
       const pending = chans.filter(c => !x.done.includes(c.id)); if (!pending.length) continue;
       if (failed.size) x.tries++;
-      if (x.tries >= NF_TRIES) { logW('notify', 'a notification was given up on after repeated failures', { event: x.ev }); nfHist(x.ev, '', { ok: false, msg: 'Given up after ' + NF_TRIES + ' tries' }); continue; }
+      if (x.tries >= NF_TRIES) { logW('notify', '多次失败后已放弃一条通知', { event: x.ev }); nfHist(x.ev, '', { ok: false, msg: '尝试 ' + NF_TRIES + ' 次后已放弃' }); continue; }
       x.next = now + (failed.size ? nfBackoff(x.tries) : 5 * 60e3); rest.push(x);
     }
     nfQSave(rest); nfSchedule();
@@ -176,19 +176,19 @@ function nfBoot() { try { if ((typeof WIDGET !== 'undefined' && WIDGET) || !nfCf
 
 /* ---------- a test message: ignores the switches, quiet hours and the repeat guard, nothing else ---------- */
 async function nfTest(id) {
-  const c = nfCfg().channels.find(x => x.id === id); if (!c) return { ok: false, msg: 'That service is not saved.' };
-  const s = await nfSecret(id); if (!s) return { ok: false, msg: typeof vaultLocalOn === 'function' && vaultLocalOn() && Vault.locked ? 'Unlock OpenTick first: the login is stored encrypted.' : 'The saved login is missing. Enter it again.' };
-  const r = await nfSendOne(c, s, { event: 'test', title: 'OpenTick: test notification', message: 'If you can read this, OpenTick can reach this service.', prio: 3, problem: false, time: new Date().toISOString() });
+  const c = nfCfg().channels.find(x => x.id === id); if (!c) return { ok: false, msg: '该服务未保存。' };
+  const s = await nfSecret(id); if (!s) return { ok: false, msg: typeof vaultLocalOn === 'function' && vaultLocalOn() && Vault.locked ? '请先解锁 OpenTick：登录信息已加密存储。' : '已保存的登录信息缺失。请重新输入。' };
+  const r = await nfSendOne(c, s, { event: 'test', title: 'OpenTick：测试通知', message: '如果你能看到这条消息，说明 OpenTick 可以连接此服务。', prio: 3, problem: false, time: new Date().toISOString() });
   nfPut(x => { const y = x.channels.find(z => z.id === id); if (y) { y.tested = Date.now(); y.testOk = r.ok; } }); nfHist('test', c.name, r); return r;
 }
 
 /* ---------- settings ---------- */
 const nfId = () => Math.random().toString(36).slice(2, 10).padEnd(8, 'x');
 const NF_FIELDS = { // what the form asks for, per kind: [key, label, type, where it is kept, placeholder]
-  ntfy: [['server', 'Server address', 'url', 'p', 'https://ntfy.sh'], ['topic', 'Topic (treat it like a password)', 'text', 's', 'a-long-hard-to-guess-name']],
-  gotify: [['server', 'Server address', 'url', 'p', 'https://gotify.example.com'], ['token', 'Application token', 'password', 's', '']],
-  apprise: [['server', 'Apprise API address', 'url', 'p', 'https://apprise.example.com'], ['key', 'Configuration key, or service addresses', 'password', 's', 'my-config  or  tgram://…']],
-  webhook: [['url', 'Address to post to (it often holds a key)', 'password', 's', 'https://…']],
+  ntfy: [['server', '服务器地址', 'url', 'p', 'https://ntfy.sh'], ['topic', '主题（请将其视为密码）', 'text', 's', '一个长且难以猜测的名称']],
+  gotify: [['server', '服务器地址', 'url', 'p', 'https://gotify.example.com'], ['token', '应用令牌', 'password', 's', '']],
+  apprise: [['server', 'Apprise API 地址', 'url', 'p', 'https://apprise.example.com'], ['key', '配置密钥，或服务地址', 'password', 's', 'my-config  或  tgram://…']],
+  webhook: [['url', '要发送到的地址（它通常包含密钥）', 'password', 's', 'https://…']],
 };
 function nfFormHtml(c, isNew) {
   const s = NF.sec[c.id] || {}, K = NF_KIND[c.kind], id = esc(c.id), note = NF.note[c.id], fld = ([k, label, type, where, ph]) => {
@@ -196,32 +196,32 @@ function nfFormHtml(c, isNew) {
     return `<label>${label}<input data-nff="${k}" type="${type === 'password' ? 'password' : type === 'url' ? 'url' : 'text'}" value="${esc(val)}" placeholder="${esc(ph)}" autocomplete="off" spellcheck="false" autocapitalize="off"></label>`;
   };
   const auth = c.kind === 'webhook' ? ['none', 'bearer'] : ['none', 'bearer', 'basic'];
-  return `<div class="nf-row" data-nfrow="${id}"><div class="mrow tight"><b>${esc(K.label)}</b>${isNew ? '' : `<label class="chkl"><input type="checkbox" data-nfc="enabled" data-id="${id}"${c.enabled ? ' checked' : ''}> Use this service</label>`}</div><div class="form one">`
-    + `<label>Name (for you)<input data-nff="name" type="text" value="${esc(c.name === c.kind ? '' : c.name)}" placeholder="${esc(c.kind)}" maxlength="60"></label>`
+  return `<div class="nf-row" data-nfrow="${id}"><div class="mrow tight"><b>${esc(K.label)}</b>${isNew ? '' : `<label class="chkl"><input type="checkbox" data-nfc="enabled" data-id="${id}"${c.enabled ? ' checked' : ''}> 使用此服务</label>`}</div><div class="form one">`
+    + `<label>名称（供你识别）<input data-nff="name" type="text" value="${esc(c.name === c.kind ? '' : c.name)}" placeholder="${esc(c.kind)}" maxlength="60"></label>`
     + NF_FIELDS[c.kind].map(fld).join('')
-    + (c.kind === 'webhook' ? `<label>Message format<select data-nff="preset">${opts(NF_PRESETS, c.preset)}</select></label><label>Your JSON template (for “My own JSON template”: {title} {message} {text} {event} {priority} {time})<textarea data-nff="tpl" rows="3" spellcheck="false" placeholder='{"msg": {text}}'>${esc(c.tpl)}</textarea></label>` : '')
-    + (c.kind === 'gotify' ? '' : `<label>Login to the service<select data-nff="auth">${auth.map(a => `<option value="${a}"${c.auth === a ? ' selected' : ''}>${{ none: 'None', bearer: 'Access token', basic: 'Username and password' }[a]}</option>`).join('')}</select></label>`
-      + (c.kind === 'webhook' ? '' : `<label>Username (for “Username and password”)<input data-nff="user" type="text" value="${esc(c.user)}" autocomplete="off" spellcheck="false"></label>`)
-      + `<label>Access token or password<input data-nff="credpass" type="password" value="" placeholder="${s.token || s.pass ? 'saved: leave empty to keep' : ''}" autocomplete="new-password"></label>`)
-    + (c.kind === 'ntfy' || c.kind === 'gotify' ? `<label>Priority<select data-nff="priority">${opts([['auto', 'Automatic: problems high, news normal'], ['1', '1 (lowest)'], ['2', '2'], ['3', '3 (normal)'], ['4', '4 (high)'], ['5', '5 (urgent)']], c.priority)}</select></label>` : '')
-    + (c.kind === 'ntfy' ? `<label>Tags (comma separated)<input data-nff="tags" type="text" value="${esc(c.tags)}" placeholder="warning,floppy_disk"></label><label>Click opens (an address)<input data-nff="click" type="url" value="${esc(c.click)}" placeholder="https://…"></label>` : '')
-    + `</div><div class="mrow tight"><button class="btn pri sm" data-nf="save" data-id="${id}">Save and send a test</button>`
-    + (isNew ? '' : `<button class="btn sm" data-nf="test" data-id="${id}">Send test notification</button>`) + `<button class="btn sm" data-nf="remove" data-id="${id}">${isNew ? 'Cancel' : 'Remove'}</button></div>`
-    + (note ? `<p class="${note.ok ? 'hint' : 'bk-err'}" role="${note.ok ? 'status' : 'alert'}">${esc(note.msg)}</p>` : (c.tested ? `<p class="hint">Last test ${c.testOk ? 'worked' : 'failed'}: ${esc(bkWhen(c.tested))}</p>` : '')) + '</div>';
+    + (c.kind === 'webhook' ? `<label>消息格式<select data-nff="preset">${opts(NF_PRESETS, c.preset)}</select></label><label>你的 JSON 模板（用于“我自己的 JSON 模板”：{title} {message} {text} {event} {priority} {time}）<textarea data-nff="tpl" rows="3" spellcheck="false" placeholder='{"msg": {text}}'>${esc(c.tpl)}</textarea></label>` : '')
+    + (c.kind === 'gotify' ? '' : `<label>服务登录方式<select data-nff="auth">${auth.map(a => `<option value="${a}"${c.auth === a ? ' selected' : ''}>${{ none: '无', bearer: '访问令牌', basic: '用户名和密码' }[a]}</option>`).join('')}</select></label>`
+      + (c.kind === 'webhook' ? '' : `<label>用户名（用于“用户名和密码”）<input data-nff="user" type="text" value="${esc(c.user)}" autocomplete="off" spellcheck="false"></label>`)
+      + `<label>访问令牌或密码<input data-nff="credpass" type="password" value="" placeholder="${s.token || s.pass ? '已保存：留空以保留' : ''}" autocomplete="new-password"></label>`)
+    + (c.kind === 'ntfy' || c.kind === 'gotify' ? `<label>优先级<select data-nff="priority">${opts([['auto', '自动：问题为高优先级，消息为普通优先级'], ['1', '1（最低）'], ['2', '2'], ['3', '3（普通）'], ['4', '4（高）'], ['5', '5（紧急）']], c.priority)}</select></label>` : '')
+    + (c.kind === 'ntfy' ? `<label>标签（以逗号分隔）<input data-nff="tags" type="text" value="${esc(c.tags)}" placeholder="warning,floppy_disk"></label><label>点击打开（一个地址）<input data-nff="click" type="url" value="${esc(c.click)}" placeholder="https://…"></label>` : '')
+    + `</div><div class="mrow tight"><button class="btn pri sm" data-nf="save" data-id="${id}">保存并发送测试</button>`
+    + (isNew ? '' : `<button class="btn sm" data-nf="test" data-id="${id}">发送测试通知</button>`) + `<button class="btn sm" data-nf="remove" data-id="${id}">${isNew ? '取消' : '移除'}</button></div>`
+    + (note ? `<p class="${note.ok ? 'hint' : 'bk-err'}" role="${note.ok ? 'status' : 'alert'}">${esc(note.msg)}</p>` : (c.tested ? `<p class="hint">上次测试 ${c.testOk ? '成功' : '失败'}: ${esc(bkWhen(c.tested))}</p>` : '')) + '</div>';
 }
 function nfHtml() {
-  const cfg = nfCfg(), draft = NF.draft, where = typeof secretWhere === 'function' ? secretWhere() : 'this device’s storage';
-  const evs = NF_EVENTS.map(e => `<label class="chkl"><input type="checkbox" data-nfc="ev" data-id="${e.id}"${cfg.events[e.id] ? ' checked' : ''}${cfg.only && !e.problem ? ' disabled' : ''}> ${esc(e.label)}${e.problem ? '' : ' <small class="hint">(good news)</small>'}</label>`).join('');
-  return `<p class="hint">Get a message on your phone or in a chat app when something needs you, even when OpenTick is closed on that device. <b>Nothing is sent until you turn this on and add a service.</b> A notification holds only a short fixed text; your tasks and notes are never in it. Works with ntfy (also UnifiedPush through it), Gotify, Apprise, and any service that takes a web request.</p>`
-    + `<label class="chkl nf-on"><input type="checkbox" data-nfc="on"${cfg.on ? ' checked' : ''}> Send notifications</label>`
+  const cfg = nfCfg(), draft = NF.draft, where = typeof secretWhere === 'function' ? secretWhere() : '此设备的存储空间';
+  const evs = NF_EVENTS.map(e => `<label class="chkl"><input type="checkbox" data-nfc="ev" data-id="${e.id}"${cfg.events[e.id] ? ' checked' : ''}${cfg.only && !e.problem ? ' disabled' : ''}> ${esc(e.label)}${e.problem ? '' : ' <small class="hint">（好消息）</small>'}</label>`).join('');
+  return `<p class="hint">当有事情需要你处理时，即使 OpenTick 在该设备上已关闭，也能在手机或聊天应用中收到消息。<b>在你开启此功能并添加服务之前，不会发送任何内容。</b>通知只包含简短的固定文本；你的任务和笔记绝不会出现在其中。适用于 ntfy（也可通过它使用 UnifiedPush）、Gotify、Apprise，以及任何接受网络请求的服务。</p>`
+    + `<label class="chkl nf-on"><input type="checkbox" data-nfc="on"${cfg.on ? ' checked' : ''}> 发送通知</label>`
     + cfg.channels.map(c => nfFormHtml(c, false)).join('') + (draft ? nfFormHtml(draft, true) : '')
-    + (!draft && cfg.channels.length < 6 ? `<div class="mrow tight"><label>Add a service<select data-nfc="add" aria-label="Add a notification service"><option value="">Choose…</option>${Object.entries(NF_KIND).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('')}</select></label></div>` : '')
-    + `<h4>What to tell me</h4><label class="chkl"><input type="checkbox" data-nfc="only"${cfg.only ? ' checked' : ''}> Only tell me about problems</label><div class="nf-ev">${evs}</div>`
-    + `<label class="chkl"><input type="checkbox" data-nfc="details"${cfg.details ? ' checked' : ''}> Include the reason in the message (for example the error text). Off: the message only says what happened.</label>`
-    + `<div class="mrow tight"><label class="chkl"><input type="checkbox" data-nfc="quiet"${cfg.quiet.on ? ' checked' : ''}> Quiet hours: hold messages and send them together afterwards</label><label>From <input type="time" data-nfc="qfrom" value="${esc(cfg.quiet.from)}"></label><label>to <input type="time" data-nfc="qto" value="${esc(cfg.quiet.to)}"></label></div>`
-    + (cfg.hist.length ? `<details class="plan-hist"><summary>Recent messages</summary><ul class="hint">${cfg.hist.slice(-6).reverse().map(h => `<li>${esc(bkWhen(h.t))} · ${esc(h.ev)}${h.ch ? ' → ' + esc(h.ch) : ''}: ${h.ok ? '✓' : '✗'} ${esc(h.msg)}</li>`).join('')}</ul></details>` : '')
-    + (nfQueue().length ? `<p class="hint">${nfQueue().length} message${nfQueue().length === 1 ? ' is' : 's are'} waiting to be sent (quiet hours, or a service that is not answering).</p>` : '')
-    + `<p class="hint">Logins, topics and addresses are kept in ${esc(where)}, never in your data, a backup, the log or a diagnostics report. If a service stops answering, OpenTick retries for a while and then gives up. Quiet hours and the “only problems” switch decide what is sent; nothing else is ever sent.</p>`;
+    + (!draft && cfg.channels.length < 6 ? `<div class="mrow tight"><label>添加服务<select data-nfc="add" aria-label="添加通知服务"><option value="">选择…</option>${Object.entries(NF_KIND).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('')}</select></label></div>` : '')
+    + `<h4>通知我哪些事项</h4><label class="chkl"><input type="checkbox" data-nfc="only"${cfg.only ? ' checked' : ''}> 只通知我问题</label><div class="nf-ev">${evs}</div>`
+    + `<label class="chkl"><input type="checkbox" data-nfc="details"${cfg.details ? ' checked' : ''}> 在消息中包含原因（例如错误文本）。关闭时：消息只说明发生了什么。</label>`
+    + `<div class="mrow tight"><label class="chkl"><input type="checkbox" data-nfc="quiet"${cfg.quiet.on ? ' checked' : ''}> 免打扰时段：暂存消息，之后一起发送</label><label>从 <input type="time" data-nfc="qfrom" value="${esc(cfg.quiet.from)}"></label><label>到 <input type="time" data-nfc="qto" value="${esc(cfg.quiet.to)}"></label></div>`
+    + (cfg.hist.length ? `<details class="plan-hist"><summary>最近的消息</summary><ul class="hint">${cfg.hist.slice(-6).reverse().map(h => `<li>${esc(bkWhen(h.t))} · ${esc(h.ev)}${h.ch ? ' → ' + esc(h.ch) : ''}: ${h.ok ? '✓' : '✗'} ${esc(h.msg)}</li>`).join('')}</ul></details>` : '')
+    + (nfQueue().length ? `<p class="hint">${nfQueue().length} 条消息等待发送（免打扰时段，或某个服务未响应）。</p>` : '')
+    + `<p class="hint">登录信息、主题和地址保存在${esc(where)}中，绝不保存在你的数据、备份、日志或诊断报告中。如果某个服务停止响应，OpenTick 会重试一段时间，然后放弃。免打扰时段和“只通知问题”开关决定发送什么；绝不会发送其他内容。</p>`;
 }
 function nfRead(m, id) { // the form values of one service
   const row = $(`.nf-row[data-nfrow="${CSS.escape(id)}"]`, m), g = k => { const e = row && row.querySelector(`[data-nff="${k}"]`); return e ? String(e.value).trim() : null; }; return { g };
@@ -234,17 +234,17 @@ async function nfSave(m, id) {
   if (c.auth === 'none') { delete sec.token; delete sec.pass; }
   const note = (ok, msg) => { NF.note[id] = { ok, msg }; setPanelRefresh('notify'); return ok; };
   const bad = typeof bksUrlCheck === 'function' ? bksUrlCheck(kind === 'webhook' ? sec.url : c.server) : ''; if (bad) return note(false, bad);
-  if (kind === 'ntfy' && !sec.topic) return note(false, 'Enter the topic.'); if (kind === 'gotify' && !sec.token) return note(false, 'Enter the application token.'); if (kind === 'apprise' && !sec.key) return note(false, 'Enter the configuration key or the service addresses.');
+  if (kind === 'ntfy' && !sec.topic) return note(false, '请输入主题。'); if (kind === 'gotify' && !sec.token) return note(false, '请输入应用令牌。'); if (kind === 'apprise' && !sec.key) return note(false, '请输入配置密钥或服务地址。');
   if (c.click && !/^https?:\/\//i.test(c.click)) return note(false, 'The click address must start with https://');
-  if (c.preset === 'custom') { try { JSON.parse(K.build({ ...c, auth: 'none' }, { url: 'https://x' }, { title: 'a', message: 'b', event: 'e', prio: 3, time: 't', problem: false }).body); } catch (e) { return note(false, 'Your template is not valid JSON once the placeholders are filled in. Write {title}, not "{title}".'); } }
+  if (c.preset === 'custom') { try { JSON.parse(K.build({ ...c, auth: 'none' }, { url: 'https://x' }, { title: 'a', message: 'b', event: 'e', prio: 3, time: 't', problem: false }).body); } catch (e) { return note(false, '填入占位符后，你的模板不是有效的 JSON。请写 {title}，不要写 "{title}"。'); } }
   const where = await credPut(nfCredId(id), sec); NF.sec[id] = sec; c.store = where;
   nfPut(x => { const i = x.channels.findIndex(y => y.id === id); if (i >= 0) x.channels[i] = { ...x.channels[i], ...c }; else x.channels.push({ ...c, enabled: true }); });
-  NF.draft = null; note(true, 'Saved. Sending a test…'); const r = await nfTest(id); logI('notify', 'a notification service was saved', { kind, store: where, test: r.ok });
-  return note(r.ok, r.ok ? 'Saved. The test message was sent: check the other app.' : 'Saved, but the test failed: ' + r.msg);
+  NF.draft = null; note(true, '已保存。正在发送测试…'); const r = await nfTest(id); logI('notify', '通知服务已保存', { kind, store: where, test: r.ok });
+  return note(r.ok, r.ok ? '已保存。测试消息已发送：请检查其他应用。' : '已保存，但测试失败：' + r.msg);
 }
 function nfOnChange(e) {
   const el = e.target, k = el.dataset && el.dataset.nfc; if (!k) return false; const id = el.dataset.id;
-  if (k === 'on') { nfPut(c => { c.on = el.checked; }); logI('notify', el.checked ? 'notifications turned on' : 'notifications turned off', {}); if (el.checked) nfBoot(); setPanelRefresh('notify'); return true; }
+  if (k === 'on') { nfPut(c => { c.on = el.checked; }); logI('notify', el.checked ? '通知已开启' : '通知已关闭', {}); if (el.checked) nfBoot(); setPanelRefresh('notify'); return true; }
   if (k === 'only') { nfPut(c => { c.only = el.checked; }); setPanelRefresh('notify'); return true; }
   if (k === 'details') { nfPut(c => { c.details = el.checked; }); return true; }
   if (k === 'ev') { nfPut(c => { if (NF_EV[id]) c.events[id] = el.checked; }); return true; }
@@ -257,16 +257,16 @@ function nfOnChange(e) {
 function nfOnClick(e, m) {
   const b = e.target.closest && e.target.closest('[data-nf]'); if (!b) return false; const a = b.dataset.nf, id = b.dataset.id;
   if (a === 'save') { nfSave(m, id); return true; }
-  if (a === 'test') { (async () => { NF.note[id] = { ok: true, msg: 'Sending…' }; setPanelRefresh('notify'); const r = await nfTest(id); NF.note[id] = { ok: r.ok, msg: r.ok ? 'The test message was sent: check the other app.' : r.msg }; setPanelRefresh('notify'); })(); return true; }
-  if (a === 'remove') { (async () => { if (NF.draft && NF.draft.id === id) { NF.draft = null; delete NF.sec[id]; setPanelRefresh('notify'); return; } if (await askConfirm('Remove this service? OpenTick forgets its address and login. Nothing is deleted on the service itself.', 'Remove')) { nfPut(c => { c.channels = c.channels.filter(x => x.id !== id); }); try { await credDrop(nfCredId(id)); } catch (x) { /* none */ } delete NF.sec[id]; delete NF.note[id]; setPanelRefresh('notify'); toast('Removed'); } })(); return true; }
+  if (a === 'test') { (async () => { NF.note[id] = { ok: true, msg: '正在发送…' }; setPanelRefresh('notify'); const r = await nfTest(id); NF.note[id] = { ok: r.ok, msg: r.ok ? '测试消息已发送：请检查其他应用。' : r.msg }; setPanelRefresh('notify'); })(); return true; }
+  if (a === 'remove') { (async () => { if (NF.draft && NF.draft.id === id) { NF.draft = null; delete NF.sec[id]; setPanelRefresh('notify'); return; } if (await askConfirm('移除此服务？OpenTick 将忘记其地址和登录信息。服务本身上的任何内容都不会被删除。', '移除')) { nfPut(c => { c.channels = c.channels.filter(x => x.id !== id); }); try { await credDrop(nfCredId(id)); } catch (x) { /* none */ } delete NF.sec[id]; delete NF.note[id]; setPanelRefresh('notify'); toast('已移除'); } })(); return true; }
   return false;
 }
 // rows for the diagnostics report: counts and kinds only; the address of a server only when identifiers were asked for; never a topic, token or key
 function nfDiag(ids) {
-  const cfg = nfCfg(), out = [['notify', 'Notifications to other apps', cfg.on ? 'on' : 'off']];
-  if (cfg.channels.length) { out.push(['notifyServices', 'Notification services', cfg.channels.map(c => c.kind + (c.enabled ? '' : ' (not used)') + (c.tested ? (c.testOk ? ' · test ok' : ' · test failed') : '')).join(', ')]); out.push(['notifyEvents', 'Notification events', NF_EVENTS.filter(e => cfg.events[e.id] && !(cfg.only && !e.problem)).map(e => e.id).join(', ') || 'none']); }
-  if (cfg.on) { out.push(['notifyQueue', 'Notifications waiting', String(nfQueue().length)]); const fails = cfg.hist.filter(h => !h.ok).length; out.push(['notifyFails', 'Failed sends (last 20)', String(fails)]); if (cfg.quiet.on) out.push(['notifyQuiet', 'Quiet hours', cfg.quiet.from + '–' + cfg.quiet.to]); }
-  if (ids) for (const c of cfg.channels) if (c.server) { try { out.push(['notifyHost_' + c.id, 'Notification server (' + c.kind + ')', new URL(c.server).host]); } catch (e) { /* not an address */ } }
+  const cfg = nfCfg(), out = [['notify', '发送到其他应用的通知', cfg.on ? 'on' : 'off']];
+  if (cfg.channels.length) { out.push(['notifyServices', '通知服务', cfg.channels.map(c => c.kind + (c.enabled ? '' : '（未使用）') + (c.tested ? (c.testOk ? ' · 测试成功' : ' · 测试失败') : '')).join(', ')]); out.push(['notifyEvents', '通知事件', NF_EVENTS.filter(e => cfg.events[e.id] && !(cfg.only && !e.problem)).map(e => e.id).join(', ') || 'none']); }
+  if (cfg.on) { out.push(['notifyQueue', '等待发送的通知', String(nfQueue().length)]); const fails = cfg.hist.filter(h => !h.ok).length; out.push(['notifyFails', '发送失败（最近 20 次）', String(fails)]); if (cfg.quiet.on) out.push(['notifyQuiet', '免打扰时段', cfg.quiet.from + '–' + cfg.quiet.to]); }
+  if (ids) for (const c of cfg.channels) if (c.server) { try { out.push(['notifyHost_' + c.id, '通知服务器（' + c.kind + ')', new URL(c.server).host]); } catch (e) { /* not an address */ } }
   return out;
 }
-SET_REG.push(() => setPanel({ tab: 'widgets', id: 'notify', order: 60, title: 'Notifications to other apps', html: nfHtml, onChange: nfOnChange, onClick: nfOnClick }));
+SET_REG.push(() => setPanel({ tab: 'widgets', id: 'notify', order: 60, title: '发送到其他应用的通知', html: nfHtml, onChange: nfOnChange, onClick: nfOnClick }));
