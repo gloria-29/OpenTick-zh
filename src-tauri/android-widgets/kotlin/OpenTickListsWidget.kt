@@ -15,9 +15,9 @@ class OpenTickListsWidget : OtBaseWidget() {
     override fun fill(context: Context, manager: AppWidgetManager, id: Int, rv: RemoteViews, data: JSONObject?, th: OtTheme) {
         val arr = items(data, "lists")
         val total = arr?.length() ?: 0
-        head(context, id, rv, th, H, "Lists", if (total > 0) "$total" else "", "add", "", "page", "tasks")
+        head(context, id, rv, th, H, "清单", if (total > 0) "$total" else "", "add", "", "page", "tasks")
         val rowsFit = fit(manager, id, 41, 60, ROWS)
-        emptyText(rv, th, H, data, total == 0, "No lists yet")
+        emptyText(rv, th, H, data, total == 0, "还没有清单")
         clearRows(rv, H)
         val shown = minOf(rowsFit, total)
         for (n in 0 until shown) {
@@ -29,7 +29,7 @@ class OpenTickListsWidget : OtBaseWidget() {
             row.setTextViewText(R.id.ot_rl_name, o.optString("n"))
             row.setTextColor(R.id.ot_rl_name, th.text)
             val late = o.optInt("l", 0)
-            row.setTextViewText(R.id.ot_rl_late, if (late > 0) "$late late" else "")
+            row.setTextViewText(R.id.ot_rl_late, if (late > 0) "$late 项逾期" else "")
             row.setTextColor(R.id.ot_rl_late, th.red)
             OtUi.show(row, R.id.ot_rl_late, late > 0)
             row.setTextViewText(R.id.ot_rl_count, "${o.optInt("o", 0)}")
