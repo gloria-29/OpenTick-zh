@@ -23,7 +23,7 @@ class OpenTickMatrixWidget : OtBaseWidget() {
     )
 
     override fun fill(context: Context, manager: AppWidgetManager, id: Int, rv: RemoteViews, data: JSONObject?, th: OtTheme) {
-        head(context, id, rv, th, H, "Matrix", if (data == null) "Open OpenTick once" else if (data.optBoolean("locked", false)) OtUi.LOCKED else "", "add", "", "page", "matrix")
+        head(context, id, rv, th, H, "矩阵", if (data == null) "打开一次 OpenTick" else if (data.optBoolean("locked", false)) OtUi.LOCKED else "", "add", "", "page", "matrix")
         val arr = items(data, "mx")
         for (i in 0 until 4) {
             val q = arr?.optJSONObject(i)
