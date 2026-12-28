@@ -6,17 +6,17 @@ MD_WIKI = name => { const n = noteByTitle(name); return n ? { id: n.id, title: n
 
 // formatting toolbar: [id, label, tooltip]
 const NOTE_FMT = [
-  ['bold', 'bold', 'Bold (Ctrl+B)'], ['italic', 'italic', 'Italic (Ctrl+I)'], ['strike', 'strike', 'Strikethrough'],
-  ['code', 'code', 'Code'], ['link', 'link', 'Link (Ctrl+K)'], ['h', 'heading', 'Heading'], ['ul', 'list', 'Bulleted list'], ['ol', 'list-ol', 'Numbered list'],
-  ['task', 'check-square', 'Checklist'], ['quote', 'quote', 'Quote'], ['table', 'table', 'Insert a table'], ['img', 'image', 'Insert an image'], ['embed', 'embed', 'Embed a video, audio, PDF or music player (paste its link)'], ['nembed', 'sticky', 'Embed another note'], ['mention', 'at', 'Mention a person from Contacts'], ['tref', 'check-circle', 'Show a task: a live card, or one of its properties'], ['tgref', 'hash', 'Show everything with a tag: a live list or a count'], ['hr', 'minus', 'Divider'],
+  ['bold', 'bold', '加粗 (Ctrl+B)'], ['italic', 'italic', '斜体 (Ctrl+I)'], ['strike', 'strike', '删除线'],
+  ['code', 'code', '代码'], ['link', 'link', '链接 (Ctrl+K)'], ['h', 'heading', '标题'], ['ul', 'list', '无序列表'], ['ol', 'list-ol', '有序列表'],
+  ['task', 'check-square', '清单'], ['quote', 'quote', '引用'], ['table', 'table', '插入表格'], ['img', 'image', '插入图片'], ['embed', 'embed', '嵌入视频、音频、PDF 或音乐播放器（粘贴其链接）'], ['nembed', 'sticky', '嵌入另一篇笔记'], ['mention', 'at', '提及联系人中的某个人'], ['tref', 'check-circle', '显示任务：实时卡片，或它的某个属性'], ['tgref', 'hash', '显示带某标签的全部内容：实时列表或计数'], ['hr', 'minus', '分隔线'],
 ];
 const mdToolbar = target => NOTE_FMT.map(([k, l, tt]) => `<button class="fmt" data-act="nfmt" data-k="${k}" data-for="${target}" title="${tt}" aria-label="${esc(tt)}">${ic(l, 17)}</button>`).join('');
-const edModeSeg = (mode, pre) => `<div class="seg" role="tablist">${[['blocks', 'Edit', 'pencil'], ['write', 'Source', 'code'], ['split', 'Split', 'columns'], ['preview', 'Preview', 'eye']].map(([m, n, i]) => `<button class="${mode === m ? 'on' : ''}${m === 'split' ? ' hide-m' : ''}" data-ed="${pre}" data-mode="${m}" role="tab" aria-label="${n}" title="${{ blocks: 'Edit with blocks: type / for a menu', write: 'Edit the Markdown text', split: 'Markdown beside a live preview', preview: 'Read it' }[m]}"><span class="sg-i">${ic(i, 17)}</span><span class="sg-t">${n}</span></button>`).join('')}</div>`;
+const edModeSeg = (mode, pre) => `<div class="seg" role="tablist">${[['blocks', '编辑', 'pencil'], ['write', '源码', 'code'], ['split', '分屏', 'columns'], ['preview', '预览', 'eye']].map(([m, n, i]) => `<button class="${mode === m ? 'on' : ''}${m === 'split' ? ' hide-m' : ''}" data-ed="${pre}" data-mode="${m}" role="tab" aria-label="${n}" title="${{ blocks: '块编辑：输入 / 打开菜单', write: '编辑 Markdown 文本', split: 'Markdown 与实时预览并排', preview: '阅读' }[m]}"><span class="sg-i">${ic(i, 17)}</span><span class="sg-t">${n}</span></button>`).join('')}</div>`;
 // the editing surface itself: a textarea and a rendered preview side by side (or one of them)
 const edBody = (pre, text, mode, field, ph) => `<div class="ed ed-${mode}" id="${pre}-ed"><div class="bed" id="${pre}-bed" data-ph="${esc(ph)}"></div><textarea id="${pre}-ta" data-md data-f="${field}" spellcheck="true" placeholder="${esc(ph)}">${esc(text)}</textarea><div class="md edprev" id="${pre}-pv">${previewHtml(text)}</div></div>`;
-const previewHtml = text => (String(text || '').trim() ? md(text) : '<p class="hint">Nothing to preview yet.</p>');
+const previewHtml = text => (String(text || '').trim() ? md(text) : '<p class="hint">暂无可预览的内容。</p>');
 // the word count first, then the rest (a phone shows only the first part)
-const edStatsParts = text => { const s = mdStats(text), w = wordCount(text); return [`${w} word${w === 1 ? '' : 's'}`, ` · ${String(text || '').length} characters${w > 150 ? ` · ${Math.max(1, Math.round(w / 220))} min read` : ''}${s.total ? ` · ${s.done}/${s.total} done` : ''}`]; };
+const edStatsParts = text => { const s = mdStats(text), w = wordCount(text); return [`${w} 词`, ` · ${String(text || '').length} 字符${w > 150 ? ` · 阅读约 ${Math.max(1, Math.round(w / 220))} 分钟` : ''}${s.total ? ` · ${s.done}/${s.total} 已完成` : ''}`]; };
 const edStats = text => edStatsParts(text).join('');
 const noteFoot = n => { const [a, b] = edStatsParts(n.body); return `<span class="ne-st"><span class="ne-w">${a}</span><span class="ne-x">${b}</span></span><span class="ne-sv"><span class="sv" data-sv></span> <span id="n-when">${editedText(n, true)}</span></span>`; };
 // "split" needs room: on a narrow screen it quietly becomes "write"
@@ -27,7 +27,7 @@ const noteWhen = ts => { const d = new Date(ts), k = ymd(d); return k === todayS
 const noteSnippet = n => {
   const lines = String(n.body || '').split('\n').map(l => mdPlain(l.trim().replace(NOTE_MARK, '').replace(/^(?:[-*_]\s*){3,}$/, '').replace(/^(?:```|~~~).*$/, '')).trim()).filter(Boolean);
   const t = (n.title && n.title.trim() ? lines : lines.slice(1)).join(' ').slice(0, 110), dr = typeof drRefs === 'function' ? drRefs(n.body).length : 0;
-  return t || (dr ? (dr === 1 ? 'A drawing' : dr + ' drawings') : '');
+  return t || (dr ? (dr === 1 ? '一幅绘图' : dr + ' 幅绘图') : '');
 };
 function noteList() {
   const q = U.nq.trim().toLowerCase(), sc = noteScope();
@@ -38,43 +38,43 @@ function noteList() {
 function noteHomeChip(n) {
   const h = noteHomeOf(n); if (!h.kind) return '';
   const o = h.kind === 'project' ? projectOf(h.id) : listOf(h.id);
-  return `<span class="nh" style="--c:${o.color}" title="${h.kind === 'project' ? 'Project' : 'List'}: ${esc(h.kind === 'project' ? o.name : listLabel(o.id))}">${h.kind === 'project' ? ic('layers', 11) : listIcon(o, 11)}<span>${esc(o.name)}</span></span>`;
+  return `<span class="nh" style="--c:${o.color}" title="${h.kind === 'project' ? '项目' : '清单'}：${esc(h.kind === 'project' ? o.name : listLabel(o.id))}">${h.kind === 'project' ? ic('layers', 11) : listIcon(o, 11)}<span>${esc(o.name)}</span></span>`;
 }
 function noteScopeLabel(sc = noteScope()) {
-  if (!sc) return 'All notes'; if (sc === 'none') return 'Not in a list or project';
+  if (!sc) return '全部笔记'; if (sc === 'none') return '不在任何清单或项目中';
   return sc.startsWith('project:') ? projectOf(sc.slice(8)).name : listOf(sc.slice(5)).name;
 }
 const noteScopeCount = sc => S.notes.filter(n => noteInScope(n, sc)).length;
 function noteRowHtml(n, showHome) {
-  return `<div class="nti${U.noteSel === n.id ? ' on' : ''}${editedCls(n.id)}" data-act="noteopen" data-id="${n.id}"><div class="nt-t">${n.pinned ? ic('star', 12) + ' ' : ''}${n.icon ? `<span class="nt-ic">${iconAny(n.icon, 14)}</span>` : ''}<span class="nt-tx">${noteTitleHtml(n)}</span></div><div class="nt-s">${esc(noteSnippet(n)) || '<i>No text</i>'}</div><div class="nt-m"><span>${esc(noteWhen(n.updated))}</span>${showHome ? noteHomeChip(n) : ''}${linkedTasks(n).length ? `<span title="Linked tasks">${ic('check-square', 12)} ${linkedTasks(n).length}</span>` : ''}${(n.files || []).length ? `<span title="Attachments">${ic('paperclip', 12)} ${n.files.length}</span>` : ''}${n.tags.map(tagChip).join('')}</div></div>`;
+  return `<div class="nti${U.noteSel === n.id ? ' on' : ''}${editedCls(n.id)}" data-act="noteopen" data-id="${n.id}"><div class="nt-t">${n.pinned ? ic('star', 12) + ' ' : ''}${n.icon ? `<span class="nt-ic">${iconAny(n.icon, 14)}</span>` : ''}<span class="nt-tx">${noteTitleHtml(n)}</span></div><div class="nt-s">${esc(noteSnippet(n)) || '<i>无正文</i>'}</div><div class="nt-m"><span>${esc(noteWhen(n.updated))}</span>${showHome ? noteHomeChip(n) : ''}${linkedTasks(n).length ? `<span title="关联的任务">${ic('check-square', 12)} ${linkedTasks(n).length}</span>` : ''}${(n.files || []).length ? `<span title="附件">${ic('paperclip', 12)} ${n.files.length}</span>` : ''}${n.tags.map(tagChip).join('')}</div></div>`;
 }
 function noteListHtml() {
-  const ns = noteList(), sc = noteScope(); if (!ns.length) return `<p class="hint pad">${U.nq ? 'No notes match.' : sc ? 'No notes here yet.' : 'No notes yet.'}${sc && U.nq ? ' <button class="btn sm" data-act="notescope" data-sc="">Search all notes</button>' : ''}</p>`;
+  const ns = noteList(), sc = noteScope(); if (!ns.length) return `<p class="hint pad">${U.nq ? '没有匹配的笔记。' : sc ? '这里还没有笔记。' : '还没有笔记。'}${sc && U.nq ? ' <button class="btn sm" data-act="notescope" data-sc="">搜索全部笔记</button>' : ''}</p>`;
   const showHome = !(sc && sc !== 'none' && !sc.startsWith('project:') && ns.every(n => noteHomeOf(n).id === sc.slice(5))) && sc !== 'none';
   // grouped by where the notes are filed (pinned notes stay on top inside each group)
   if (S.settings.notes.group && (!sc || sc.startsWith('project:') || (sc.startsWith('list:') && listDescendants(sc.slice(5)).length))) {
     const groups = new Map(), key = n => { const h = noteHomeOf(n); return h.kind ? h.kind + ':' + h.id : ''; };
     for (const n of ns) { const k = key(n); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(n); }
-    const rank = k => (k.startsWith('project:') ? 0 : k.startsWith('list:') ? 1 : 2), name = k => (k.startsWith('project:') ? projectOf(k.slice(8)).name : k.startsWith('list:') ? listLabel(k.slice(5)) : 'Not in a list or project');
+    const rank = k => (k.startsWith('project:') ? 0 : k.startsWith('list:') ? 1 : 2), name = k => (k.startsWith('project:') ? projectOf(k.slice(8)).name : k.startsWith('list:') ? listLabel(k.slice(5)) : '不在任何清单或项目中');
     return [...groups.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || name(a[0]).localeCompare(name(b[0])))
       .map(([k, list]) => `<div class="grp">${k ? (k.startsWith('project:') ? ic('layers', 12) : ic('list', 12)) + ' ' : ''}${esc(name(k))}<span>${list.length}</span></div>` + list.map(n => noteRowHtml(n, false)).join('')).join('');
   }
   let pinned = null, out = '';
   for (const n of ns) {
-    if (!!n.pinned !== pinned) { pinned = !!n.pinned; if (pinned && ns.some(x => !x.pinned)) out += '<div class="grp">Pinned</div>'; else if (!pinned && ns.some(x => x.pinned)) out += '<div class="grp">Notes</div>'; }
+    if (!!n.pinned !== pinned) { pinned = !!n.pinned; if (pinned && ns.some(x => !x.pinned)) out += '<div class="grp">已置顶</div>'; else if (!pinned && ns.some(x => x.pinned)) out += '<div class="grp">笔记</div>'; }
     out += noteRowHtml(n, showHome);
   }
   return out;
 }
 // the list / project picker for a note, and the filter dialog for the Notes page
-const noteHomeOptions = cur => `<option value="">No list or project</option>${S.projects.length ? `<optgroup label="Projects">${S.projects.map(p => `<option value="p:${esc(p.id)}"${cur === 'p:' + p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</optgroup>` : ''}<optgroup label="Lists">${listTree().map(({ l, depth }) => `<option value="l:${esc(l.id)}"${cur === 'l:' + l.id ? ' selected' : ''}>${'\u2003'.repeat(depth)}${depth ? '↳ ' : ''}${esc(l.name)}</option>`).join('')}</optgroup>`;
+const noteHomeOptions = cur => `<option value="">无清单或项目</option>${S.projects.length ? `<optgroup label="项目">${S.projects.map(p => `<option value="p:${esc(p.id)}"${cur === 'p:' + p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</optgroup>` : ''}<optgroup label="清单">${listTree().map(({ l, depth }) => `<option value="l:${esc(l.id)}"${cur === 'l:' + l.id ? ' selected' : ''}>${'\u2003'.repeat(depth)}${depth ? '↳ ' : ''}${esc(l.name)}</option>`).join('')}</optgroup>`;
 function openNoteScope() {
   const row = (sc, icon, label, color, depth = 0) => `<button type="button" class="scr${noteScope() === sc ? ' on' : ''}" data-sc="${esc(sc)}" style="--d:${depth}"><span class="ni"${color ? ` style="color:${color}"` : ''}>${icon}</span><span class="scl">${esc(label)}</span><em>${noteScopeCount(sc)}</em></button>`;
-  openModal(`<h3>Show notes from</h3><div class="scp">${row('', ic('notes', 16), 'All notes', '')}${row('none', ic('file-text', 16), 'Not in a list or project', '')}
-${S.projects.length ? '<div class="scg">Projects</div>' + S.projects.map(p => row('project:' + p.id, listIcon(p, 16), p.name, p.color)).join('') : ''}
-<div class="scg">Lists</div>${listTree().map(({ l, depth }) => row('list:' + l.id, listIcon(l, 16), l.name, l.color, depth)).join('') || '<p class="hint">Create a list to file notes in it.</p>'}</div>
-<label class="chkl"><input type="checkbox" data-g="1"${S.settings.notes.group ? ' checked' : ''}> Group notes by list / project</label>
-<div class="mact"><button class="pri" data-m="ok">Done</button></div>`, m => {
+  openModal(`<h3>显示以下来源的笔记</h3><div class="scp">${row('', ic('notes', 16), '全部笔记', '')}${row('none', ic('file-text', 16), '不在任何清单或项目中', '')}
+${S.projects.length ? '<div class="scg">项目</div>' + S.projects.map(p => row('project:' + p.id, listIcon(p, 16), p.name, p.color)).join('') : ''}
+<div class="scg">清单</div>${listTree().map(({ l, depth }) => row('list:' + l.id, listIcon(l, 16), l.name, l.color, depth)).join('') || '<p class="hint">创建一个清单来归档笔记。</p>'}</div>
+<label class="chkl"><input type="checkbox" data-g="1"${S.settings.notes.group ? ' checked' : ''}> 按清单 / 项目分组显示笔记</label>
+<div class="mact"><button class="pri" data-m="ok">完成</button></div>`, m => {
     m.onchange = e => { if (e.target.dataset.g) { S.settings.notes.group = e.target.checked; save(); renderNoteList(); } };
     m.onclick = e => {
       const r = e.target.closest('[data-sc]'); if (r) { S.settings.notes.scope = r.dataset.sc; save(); closeModal(); U.noteSel = null; renderMain(); return; }
@@ -86,16 +86,16 @@ ${S.projects.length ? '<div class="scg">Projects</div>' + S.projects.map(p => ro
 const noteDetailCount = n => ((n.tags || []).length ? 1 : 0) + (n.listId ? 1 : 0) + (n.projectId ? 1 : 0) + ((n.files || []).length ? 1 : 0) + ((typeof linkedTasks === 'function' && linkedTasks(n).length) ? 1 : 0) + ((n.contactIds || []).length ? 1 : 0);
 function noteEditorHtml(n) {
   const mode = edMode(S.settings.notes.view);
-  return `<div class="ne-head"><button class="ib mob2" data-act="noteback" aria-label="Back to the list">${ic('left', 20)}</button><button class="ib ne-ico" data-act="noteicon" title="Note icon" aria-label="Choose an icon for this note">${iconAny(n.icon, 20, 'file-text')}</button><input class="ne-title" data-f="ntitle" value="${esc(n.title)}" placeholder="Untitled note" autocomplete="off">`
-    + `<button class="ib ne-dt${U.nDet ? ' on' : ''}" data-act="notedet" title="Note details (tags, list, links, files)${noteDetailCount(n) ? ' · ' + noteDetailCount(n) + ' set' : ''}" aria-label="Note details: tags, list, links and attachments${noteDetailCount(n) ? ', ' + noteDetailCount(n) + ' set' : ''}" aria-expanded="${!!U.nDet}">${ic('sliders', 18)}${noteDetailCount(n) ? `<i class="ne-dot" aria-hidden="true">${noteDetailCount(n)}</i>` : ''}</button>`
-    + `<button class="ib${n.pinned ? ' on' : ''}" data-act="notepin" title="${n.pinned ? 'Unpin' : 'Pin to the top'}">${ic('star', 18)}</button>${edModeSeg(mode, 'n')}${undoBtns('#n-ta', 'h')}<button class="ib hide-m ne-lt" data-act="notelist" title="${noteListOn() ? 'Hide the note list' : 'Show the note list'}" aria-label="Toggle the note list" aria-pressed="${!noteListOn()}">${ic(noteListOn() ? 'sidebar-close' : 'sidebar-open', 18)}</button><button class="ib ne-fs" data-act="notefull" title="${U.nFull ? 'Leave full screen (Esc)' : 'Full screen'}" aria-label="Full screen" aria-pressed="${!!U.nFull}">${ic(U.nFull ? 'minimize-2' : 'maximize-2', 18)}</button><button class="ib" data-act="notemenu" title="More">${ic('more', 18)}</button></div>`
-    + `<div class="ne-det" id="n-det"><div class="ne-props"><div class="ne-tags"><span>${ic('tag', 14)}</span><input data-f="ntags" value="${esc(n.tags.map(g => '#' + g).join(' '))}" placeholder="#tags" autocomplete="off"></div><label class="ne-home" title="Where this note is filed"><span>${ic('folder', 14)}</span><select data-f="nhome" aria-label="List or project">${noteHomeOptions(noteHomeValue(n))}</select></label></div>`
+  return `<div class="ne-head"><button class="ib mob2" data-act="noteback" aria-label="返回列表">${ic('left', 20)}</button><button class="ib ne-ico" data-act="noteicon" title="笔记图标" aria-label="为这篇笔记选择图标">${iconAny(n.icon, 20, 'file-text')}</button><input class="ne-title" data-f="ntitle" value="${esc(n.title)}" placeholder="无标题笔记" autocomplete="off">`
+    + `<button class="ib ne-dt${U.nDet ? ' on' : ''}" data-act="notedet" title="笔记详情（标签、清单、链接、文件）${noteDetailCount(n) ? ' · 已设置 ' + noteDetailCount(n) + ' 项' : ''}" aria-label="笔记详情：标签、清单、链接和附件${noteDetailCount(n) ? '，已设置 ' + noteDetailCount(n) + ' 项' : ''}" aria-expanded="${!!U.nDet}">${ic('sliders', 18)}${noteDetailCount(n) ? `<i class="ne-dot" aria-hidden="true">${noteDetailCount(n)}</i>` : ''}</button>`
+    + `<button class="ib${n.pinned ? ' on' : ''}" data-act="notepin" title="${n.pinned ? '取消置顶' : '置顶'}">${ic('star', 18)}</button>${edModeSeg(mode, 'n')}${undoBtns('#n-ta', 'h')}<button class="ib hide-m ne-lt" data-act="notelist" title="${noteListOn() ? '隐藏笔记列表' : '显示笔记列表'}" aria-label="切换笔记列表" aria-pressed="${!noteListOn()}">${ic(noteListOn() ? 'sidebar-close' : 'sidebar-open', 18)}</button><button class="ib ne-fs" data-act="notefull" title="${U.nFull ? '退出全屏 (Esc)' : '全屏'}" aria-label="全屏" aria-pressed="${!!U.nFull}">${ic(U.nFull ? 'minimize-2' : 'maximize-2', 18)}</button><button class="ib" data-act="notemenu" title="更多">${ic('more', 18)}</button></div>`
+    + `<div class="ne-det" id="n-det"><div class="ne-props"><div class="ne-tags"><span>${ic('tag', 14)}</span><input data-f="ntags" value="${esc(n.tags.map(g => '#' + g).join(' '))}" placeholder="#标签" autocomplete="off"></div><label class="ne-home" title="这篇笔记的归档位置"><span>${ic('folder', 14)}</span><select data-f="nhome" aria-label="清单或项目">${noteHomeOptions(noteHomeValue(n))}</select></label></div>`
     + `<div class="ne-links" id="n-links">${noteLinksHtml(n)}</div>`
     + (typeof pkxDetail === 'function' ? pkxDetail('notes', n) : '')
     + `<div id="n-tl">${n.tags.length ? tlBlock('note', n) : ''}</div>`
-    + `<details class="ne-att"${(n.files || []).length ? ' open' : ''}><summary>${ic('paperclip', 14)} Attachments${(n.files || []).length ? ` <span class="fcnt">${n.files.length}</span>` : ''}</summary>${filesHtml('note', n.id)}</details></div>`
+    + `<details class="ne-att"${(n.files || []).length ? ' open' : ''}><summary>${ic('paperclip', 14)} 附件${(n.files || []).length ? ` <span class="fcnt">${n.files.length}</span>` : ''}</summary>${filesHtml('note', n.id)}</details></div>`
     + `<div class="ne-tool${mode === 'blocks' ? ' bm' : ''}" id="n-tool"${mode === 'preview' ? ' hidden' : ''}>${undoBtns('#n-ta', 't')}${mdToolbar('#n-ta')}</div>`
-    + edBody('n', n.body, mode, 'nbody', 'Start writing… Markdown is supported: # headings, **bold**, - lists, [[links to other notes]], tables and more.')
+    + edBody('n', n.body, mode, 'nbody', '开始写作… 支持 Markdown：# 标题、**加粗**、- 列表、[[链接到其他笔记]]、表格等。')
     + `<div class="ne-foot" id="n-stat">${noteFoot(n)}</div>`;
 }
 function renderNotes() {
@@ -103,10 +103,10 @@ function renderNotes() {
   let n = U.noteSel && noteById(U.noteSel); if (!n) U.noteSel = null;
   if (!n && !narrow(820) && !U.nq) { const list = noteList(), first = list.find(x => x.id === nsLoad().last) || list[0]; if (first) { n = first; U.noteSel = first.id; } } // (the note they were reading, else the first)
   if (U._nDetFor !== (n ? n.id : null)) { U._nDetFor = n ? n.id : null; U.nDet = false; } // the details fold away again when another note is opened
-  const tools = `<button class="btn pri" data-act="noteadd">${ic('plus', 16)}<span class="hide-m"> New note</span></button><button class="ib" data-act="notedraw" title="New drawing" aria-label="New drawing">${ic('dw-pen')}</button><button class="ib" data-act="notetpl" title="New note from a template" aria-label="New note from a template">${ic('copy')}</button><button class="ib" data-act="noteimport" title="Import a Markdown file">${ic('upload')}</button>`;
-  $('#main').innerHTML = topHtml('Notes', tools)
-    + `<div class="nt${n ? ' open' : ''}${noteListOn() ? '' : ' nolist'}"><aside class="nt-list"><button type="button" class="nt-scope${noteScope() ? ' on' : ''}" data-act="notescope" title="Show the notes of a list or project">${ic('folder', 14)}<span>${esc(noteScopeLabel())}</span><em>${noteScopeCount(noteScope())}</em>${ic('down', 12)}</button><div class="nt-search">${ic('search', 15)}<input id="nq" placeholder="Search notes" value="${esc(U.nq)}" autocomplete="off"></div><div class="nt-items" id="nt-items" data-sc="${esc(noteScope() || '')}">${noteListHtml()}</div></aside>`
-    + `<section class="nt-ed${U.nFull && n ? ' full' : ''}${U.nDet && n ? ' det' : ''}" id="nt-ed"${n ? ` data-nid="${esc(n.id)}"` : ''}>${n ? noteEditorHtml(n) : `<div class="empty">${ic('file-text', 44)}<p>${S.notes.length ? 'Pick a note to read or edit it' : 'Write your first note'}</p><div class="empty-a"><button class="btn pri" data-act="noteadd">${ic('plus', 16)} New note</button><button class="btn" data-act="notetpl">${ic('copy', 16)} From a template</button></div></div>`}</section></div>`;
+  const tools = `<button class="btn pri" data-act="noteadd">${ic('plus', 16)}<span class="hide-m"> 新建笔记</span></button><button class="ib" data-act="notedraw" title="新建绘图" aria-label="新建绘图">${ic('dw-pen')}</button><button class="ib" data-act="notetpl" title="从模板新建笔记" aria-label="从模板新建笔记">${ic('copy')}</button><button class="ib" data-act="noteimport" title="导入 Markdown 文件">${ic('upload')}</button>`;
+  $('#main').innerHTML = topHtml('笔记', tools)
+    + `<div class="nt${n ? ' open' : ''}${noteListOn() ? '' : ' nolist'}"><aside class="nt-list"><button type="button" class="nt-scope${noteScope() ? ' on' : ''}" data-act="notescope" title="显示某个清单或项目的笔记">${ic('folder', 14)}<span>${esc(noteScopeLabel())}</span><em>${noteScopeCount(noteScope())}</em>${ic('down', 12)}</button><div class="nt-search">${ic('search', 15)}<input id="nq" placeholder="搜索笔记" value="${esc(U.nq)}" autocomplete="off"></div><div class="nt-items" id="nt-items" data-sc="${esc(noteScope() || '')}">${noteListHtml()}</div></aside>`
+    + `<section class="nt-ed${U.nFull && n ? ' full' : ''}${U.nDet && n ? ' det' : ''}" id="nt-ed"${n ? ` data-nid="${esc(n.id)}"` : ''}>${n ? noteEditorHtml(n) : `<div class="empty">${ic('file-text', 44)}<p>${S.notes.length ? '选择一篇笔记阅读或编辑' : '写下你的第一篇笔记'}</p><div class="empty-a"><button class="btn pri" data-act="noteadd">${ic('plus', 16)} 新建笔记</button><button class="btn" data-act="notetpl">${ic('copy', 16)} 从模板创建</button></div></div>`}</section></div>`;
   noteBedStart(); noteVV(); nsAfterRender(n);
 }
 // start the block editor on the Notes page (when that is the chosen mode)
@@ -142,13 +142,13 @@ const noteListOn = () => (S.settings.notes || {}).list !== false;
 function noteFull(on) {
   U.nFull = !!on; document.body.classList.toggle('nfull', U.nFull);
   const ed = $('#nt-ed'); if (ed) ed.classList.toggle('full', U.nFull && !!U.noteSel);
-  const b = $('.ne-fs'); if (b) { b.innerHTML = ic(U.nFull ? 'minimize-2' : 'maximize-2', 18); b.title = U.nFull ? 'Leave full screen (Esc)' : 'Full screen'; b.setAttribute('aria-pressed', String(!!U.nFull)); }
+  const b = $('.ne-fs'); if (b) { b.innerHTML = ic(U.nFull ? 'minimize-2' : 'maximize-2', 18); b.title = U.nFull ? '退出全屏 (Esc)' : '全屏'; b.setAttribute('aria-pressed', String(!!U.nFull)); }
   if (BE.cur && BE.cur.o.pre === 'n') { const h = $('#n-bed'); if (h) h.scrollTop = h.scrollTop; }
 }
 const NOTE_ACT = {
   notefull: () => noteFull(!U.nFull),
-  notelist: () => { S.settings.notes.list = !noteListOn(); save(); const nt = $('.nt'); if (nt) nt.classList.toggle('nolist', !noteListOn()); const b = $('.ne-lt'); if (b) { b.innerHTML = ic(noteListOn() ? 'sidebar-close' : 'sidebar-open', 18); b.title = noteListOn() ? 'Hide the note list' : 'Show the note list'; b.setAttribute('aria-pressed', String(!noteListOn())); } },
-  async noteicon() { const n = noteById(U.noteSel); if (!n) return; const v = await pickIcon(n.icon || '', 'var(--acc)', 'Note icon'); if (v == null) return; if (v) n.icon = v; else delete n.icon; n.updated = Date.now(); save(); renderMain(); },
+  notelist: () => { S.settings.notes.list = !noteListOn(); save(); const nt = $('.nt'); if (nt) nt.classList.toggle('nolist', !noteListOn()); const b = $('.ne-lt'); if (b) { b.innerHTML = ic(noteListOn() ? 'sidebar-close' : 'sidebar-open', 18); b.title = noteListOn() ? '隐藏笔记列表' : '显示笔记列表'; b.setAttribute('aria-pressed', String(!noteListOn())); } },
+  async noteicon() { const n = noteById(U.noteSel); if (!n) return; const v = await pickIcon(n.icon || '', 'var(--acc)', '笔记图标'); if (v == null) return; if (v) n.icon = v; else delete n.icon; n.updated = Date.now(); save(); renderMain(); },
   notescope: el => { if (el && el.dataset && el.dataset.sc != null) { S.settings.notes.scope = el.dataset.sc; save(); U.noteSel = null; renderMain(); } else openNoteScope(); },
   scopenotes: el => { S.settings.notes.scope = el.dataset.scope; save(); U.page = 'notes'; U.noteSel = null; U.nq = ''; U.sel = null; document.body.classList.remove('drawer'); render(); },
   noteadd: () => { const n = newNote(noteHomePatch(noteScope())); S.notes.push(n); U.noteSel = n.id; U.nq = ''; save(); sfx('add'); renderMain(); const t = $('.ne-title'); if (t) t.focus(); },
@@ -160,17 +160,17 @@ const NOTE_ACT = {
   async notemenu(el) {
     const n = noteById(U.noteSel); if (!n) return;
     const phone = narrow(820); // the header of a phone has room for the title, not for these two buttons
-    const items = [...(phone ? [{ k: 'pin', label: n.pinned ? 'Unpin from the top' : 'Pin to the top' }, { k: 'icon', label: 'Change the icon…' }] : []), { k: 'export', label: 'Export as Markdown file…' }, { k: 'copy', label: 'Copy as Markdown' }, { k: 'dup', label: 'Duplicate' }, { k: 'del', label: 'Delete note', danger: true }];
+    const items = [...(phone ? [{ k: 'pin', label: n.pinned ? '取消置顶' : '置顶' }, { k: 'icon', label: '更换图标…' }] : []), { k: 'export', label: '导出为 Markdown 文件…' }, { k: 'copy', label: '以 Markdown 复制' }, { k: 'dup', label: '复制笔记' }, { k: 'del', label: '删除笔记', danger: true }];
     const i = el && el.dataset && el.dataset.pickk ? items.findIndex(x => x.k === el.dataset.pickk) : await askMenu(noteTitle(n), items); if (i == null || i < 0) return;
     const k = items[i].k;
     if (k === 'pin') NOTE_ACT.notepin();
     else if (k === 'icon') NOTE_ACT.noteicon();
     else if (k === 'export' && typeof drNoteExport === 'function' && await drNoteExport(n)) { /* the note has drawings: they went out as pictures */ }
-    else if (k === 'export') { try { if (await saveText(noteFile(n), noteMarkdown(n), 'text/markdown')) toast('Exported'); } catch (e) { toast('Export failed: ' + (e.message || e)); } }
+    else if (k === 'export') { try { if (await saveText(noteFile(n), noteMarkdown(n), 'text/markdown')) toast('已导出'); } catch (e) { toast('导出失败：' + (e.message || e)); } }
     else if (k === 'copy' && typeof drNoteCopy === 'function' && await drNoteCopy(n)) { /* the note has drawings: copied with them inside */ }
-    else if (k === 'copy') { try { await navigator.clipboard.writeText(noteMarkdown(n)); toast('Copied'); } catch (e) { toast('Could not copy: ' + (e.message || e)); } }
-    else if (k === 'dup') { const c = newNote({ title: (n.title || noteTitle(n)) + ' (copy)', body: n.body, tags: [...n.tags], ...(n.listId ? { listId: n.listId } : {}), ...(n.projectId ? { projectId: n.projectId } : {}) }); S.notes.push(c); U.noteSel = c.id; save(); renderMain(); }
-    else if (k === 'del' && await askConfirm(`Delete “${noteTitle(n)}”? This cannot be undone.`)) {
+    else if (k === 'copy') { try { await navigator.clipboard.writeText(noteMarkdown(n)); toast('已复制'); } catch (e) { toast('无法复制：' + (e.message || e)); } }
+    else if (k === 'dup') { const c = newNote({ title: (n.title || noteTitle(n)) + '（副本）', body: n.body, tags: [...n.tags], ...(n.listId ? { listId: n.listId } : {}), ...(n.projectId ? { projectId: n.projectId } : {}) }); S.notes.push(c); U.noteSel = c.id; save(); renderMain(); }
+    else if (k === 'del' && await askConfirm(`删除“${noteTitle(n)}”？此操作无法撤销。`)) {
       const next = noteList().find(x => x.id !== n.id); S.tasks.forEach(t => { if ((t.links || []).includes(n.id)) t.links = t.links.filter(x => x !== n.id); }); S.notes = S.notes.filter(x => x !== n); U.noteSel = narrow(820) ? null : next ? next.id : null; save(); sfx('trash'); renderMain();
     }
   },
@@ -190,8 +190,8 @@ const NOTE_ACT = {
           if (rec) { note.body = fileMd(rec) + '\n'; last = note; n++; } else S.notes = S.notes.filter(x => x !== note);
         }
       }
-      if (last) { U.noteSel = last.id; save(); renderMain(); toast(n === 1 ? 'Imported' : `Imported ${n} files`); }
-    } catch (e) { toast('Import failed: ' + (e.message || e)); }
+      if (last) { U.noteSel = last.id; save(); renderMain(); toast(n === 1 ? '已导入' : `已导入 ${n} 个文件`); }
+    } catch (e) { toast('导入失败：' + (e.message || e)); }
   },
   nlnkpick: () => openLinkPicker('note', U.noteSel),
   lnkpick: () => openLinkPicker('task', U.sel),
@@ -225,10 +225,10 @@ function openNoteExpand(tid) {
   const paint = () => { const pv = $('#x-pv'); if (pv) pv.innerHTML = previewHtml(T().notes); const st = $('#x-stat'); if (st) st.textContent = edStats(T().notes); };
   U._xStart = () => { const host = $('#x-bed'); if (host) bedMount({ pre: 'x', host, ph: host.dataset.ph, get: () => T().notes || '', set: v => { T().notes = v; const ta = $('#x-ta'); if (ta) ta.value = v; save(); clearTimeout(timer); timer = setTimeout(paint, 100); } }); };
   const finish = () => { clearTimeout(timer); if (BE.cur && BE.cur.o.pre === 'x') BE.cur = null; U._xStart = null; closeModal(); renderMain(); renderDetail(); renderSide(); };
-  openModal(`<div class="xhead"><button class="ib" data-x="close" title="Back to the task (Esc)" aria-label="Close">${ic('left', 20)}</button><div class="xt"><b>${titleHtml(t)}</b><small>Notes · ${esc(listOf(t.listId).name)}${t.due ? ' · ' + esc(dueLabel(t)) : ''}</small></div>${edModeSeg(mode, 'x')}${undoBtns('#x-ta', 'h')}<button class="ib" data-fa="add" data-k="task" data-o="${tid}" title="Attach a file (PDF, image, document…)" aria-label="Attach a file">${ic('paperclip', 18)}</button><button class="btn pri" data-x="close">Done</button></div>`
+  openModal(`<div class="xhead"><button class="ib" data-x="close" title="返回任务 (Esc)" aria-label="关闭">${ic('left', 20)}</button><div class="xt"><b>${titleHtml(t)}</b><small>笔记 · ${esc(listOf(t.listId).name)}${t.due ? ' · ' + esc(dueLabel(t)) : ''}</small></div>${edModeSeg(mode, 'x')}${undoBtns('#x-ta', 'h')}<button class="ib" data-fa="add" data-k="task" data-o="${tid}" title="附加文件（PDF、图片、文档…）" aria-label="附加文件">${ic('paperclip', 18)}</button><button class="btn pri" data-x="close">完成</button></div>`
     + `<div class="ne-tool${mode === 'blocks' ? ' bm' : ''}" id="x-tool">${undoBtns('#x-ta', 't')}${mdToolbar('#x-ta')}</div>`
-    + edBody('x', t.notes, mode, 'xnotes', 'Write your notes in Markdown…')
-    + `<div class="ne-foot"><span id="x-stat">${edStats(t.notes)}</span><span class="hide-m">Esc to close · changes save as you type</span></div>`, m => {
+    + edBody('x', t.notes, mode, 'xnotes', '用 Markdown 写下你的笔记…')
+    + `<div class="ne-foot"><span id="x-stat">${edStats(t.notes)}</span><span class="hide-m">按 Esc 关闭 · 输入时自动保存</span></div>`, m => {
     if (mode === 'blocks') U._xStart(); else { const ta = $('#x-ta', m); if (ta && narrow(900) === false) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
     m.oninput = e => { if (e.target.id !== 'x-ta') return; T().notes = e.target.value; save(); clearTimeout(timer); timer = setTimeout(paint, 100); };
     m.onchange = e => {
@@ -247,19 +247,19 @@ function openNoteExpand(tid) {
 
 /* ---------- linking notes and tasks ----------
    Both sides show the link as chips you can open or remove, and both open the same picker: search, tap to link / unlink. */
-const linkChipTask = (t, rm) => `<span class="lchip${t.status !== 'open' ? ' fin' : ''}"><button type="button" class="lc-b" data-act="nlnkopen" data-id="${t.id}" title="Open this task">${ic(t.status === 'done' ? 'check-circle' : 'check-square', 13)}<span>${titleHtml(t)}</span>${t.due ? `<small>${esc(dueLabel(t))}</small>` : ''}</button>${rm ? `<button type="button" class="lc-x" data-act="nlnkrm" data-id="${t.id}" title="Unlink" aria-label="Unlink">${ic('x', 12)}</button>` : ''}</span>`;
+const linkChipTask = (t, rm) => `<span class="lchip${t.status !== 'open' ? ' fin' : ''}"><button type="button" class="lc-b" data-act="nlnkopen" data-id="${t.id}" title="打开此任务">${ic(t.status === 'done' ? 'check-circle' : 'check-square', 13)}<span>${titleHtml(t)}</span>${t.due ? `<small>${esc(dueLabel(t))}</small>` : ''}</button>${rm ? `<button type="button" class="lc-x" data-act="nlnkrm" data-id="${t.id}" title="取消关联" aria-label="取消关联">${ic('x', 12)}</button>` : ''}</span>`;
 function noteLinksHtml(n) {
   const ts = linkedTasks(n);
-  return `<span class="ne-lh">${ic('link', 14)} Tasks</span>${ts.map(t => linkChipTask(t, true)).join('')}<button type="button" class="btn sm" data-act="nlnkpick">${ic('plus', 13)} ${ts.length ? 'Link' : 'Link a task'}</button>${typeof ctNoteRowHtml === 'function' ? ctNoteRowHtml(n) : ''}`;
+  return `<span class="ne-lh">${ic('link', 14)} 任务</span>${ts.map(t => linkChipTask(t, true)).join('')}<button type="button" class="btn sm" data-act="nlnkpick">${ic('plus', 13)} ${ts.length ? '关联' : '关联任务'}</button>${typeof ctNoteRowHtml === 'function' ? ctNoteRowHtml(n) : ''}`;
 }
 function linkedNotesHtml(t) {
   const ns = linkedNotes(t);
-  return `<div class="lnks"><div class="fh"><b>${ic('notes', 14)} Linked notes</b>${ns.length ? `<span class="fcnt">${ns.length}</span>` : ''}<button type="button" class="btn sm" data-act="lnkpick">${ic('plus', 13)} ${ns.length ? 'Link' : 'Link a note'}</button></div>`
-    + (ns.length ? `<div class="lchips">${ns.map(n => `<span class="lchip"><button type="button" class="lc-b" data-act="lnkopen" data-id="${n.id}" title="Open this note">${ic('notes', 13)}<span>${noteTitleHtml(n)}</span></button><button type="button" class="lc-x" data-act="lnkrm" data-id="${n.id}" title="Unlink" aria-label="Unlink">${ic('x', 12)}</button></span>`).join('')}</div>` : '<p class="hint">Link a note to keep longer writing next to this task. It stays with every repeat of the task.</p>')
+  return `<div class="lnks"><div class="fh"><b>${ic('notes', 14)} 关联的笔记</b>${ns.length ? `<span class="fcnt">${ns.length}</span>` : ''}<button type="button" class="btn sm" data-act="lnkpick">${ic('plus', 13)} ${ns.length ? '关联' : '关联笔记'}</button></div>`
+    + (ns.length ? `<div class="lchips">${ns.map(n => `<span class="lchip"><button type="button" class="lc-b" data-act="lnkopen" data-id="${n.id}" title="打开这篇笔记">${ic('notes', 13)}<span>${noteTitleHtml(n)}</span></button><button type="button" class="lc-x" data-act="lnkrm" data-id="${n.id}" title="取消关联" aria-label="取消关联">${ic('x', 12)}</button></span>`).join('')}</div>` : '<p class="hint">关联一篇笔记，把较长的文字放在这个任务旁边。它会随任务的每次重复保留。</p>')
     + '</div>';
 }
 function openTaskById(id) {
-  const t = getT(id); if (!t) { toast('That task was deleted'); return; }
+  const t = getT(id); if (!t) { toast('该任务已被删除'); return; }
   if ($('#modal.on')) closeModal();
   setNav(t.deleted ? 'trash' : t.status === 'done' ? 'done' : t.listId === 'inbox' ? 'inbox' : 'list:' + t.listId); U.sel = id; renderMain(); renderDetail();
 }
@@ -273,8 +273,8 @@ function openLinkPicker(kind, id) {
     return all.filter(x => !q || (kind === 'task' ? noteTitle(x) + ' ' + x.body : x.title + ' ' + x.notes).toLowerCase().includes(q)).sort((a, b) => (isOn(b) ? 1 : 0) - (isOn(a) ? 1 : 0)).slice(0, 60);
   };
   const row = x => `<button type="button" class="lprow${isOn(x) ? ' on' : ''}" data-lid="${x.id}"><span class="lpc">${isOn(x) ? ic('check', 14) : ''}</span><span class="lpt">${kind === 'task' ? noteTitleHtml(x) : titleHtml(x)}</span><small>${esc(kind === 'task' ? noteWhen(x.updated) : (x.due ? dueLabel(x) : listOf(x.listId).name))}</small></button>`;
-  const list = q => items(q).map(row).join('') || `<p class="hint">${kind === 'task' ? 'No notes yet — create one below.' : 'No matching tasks.'}</p>`;
-  openModal(`<h3>${kind === 'task' ? 'Link notes to this task' : 'Link tasks to this note'}</h3><input id="lp-q" placeholder="${kind === 'task' ? 'Search notes' : 'Search tasks'}" autocomplete="off"><div class="lplist" id="lp-l">${list('')}</div><div class="mact"><button data-m="new">${ic('plus', 14)} ${kind === 'task' ? 'New note for this task' : 'New task for this note'}</button><span class="sp"></span><button class="pri" data-m="ok">Done</button></div>`, m => {
+  const list = q => items(q).map(row).join('') || `<p class="hint">${kind === 'task' ? '还没有笔记——在下方创建一篇。' : '没有匹配的任务。'}</p>`;
+  openModal(`<h3>${kind === 'task' ? '为此任务关联笔记' : '为这篇笔记关联任务'}</h3><input id="lp-q" placeholder="${kind === 'task' ? '搜索笔记' : '搜索任务'}" autocomplete="off"><div class="lplist" id="lp-l">${list('')}</div><div class="mact"><button data-m="new">${ic('plus', 14)} ${kind === 'task' ? '为此任务新建笔记' : '为这篇笔记新建任务'}</button><span class="sp"></span><button class="pri" data-m="ok">完成</button></div>`, m => {
     const q = $('#lp-q', m), paint = () => { $('#lp-l', m).innerHTML = list(q.value); };
     if (!narrow(820)) q.focus();
     m.oninput = e => { if (e.target.id === 'lp-q') paint(); };
@@ -286,7 +286,7 @@ function openLinkPicker(kind, id) {
       if (b.dataset.m === 'ok') finish();
       else if (b.dataset.m === 'new') {
         if (kind === 'task') { const n = newNote({ title: own.title.trim(), ...(own.listId && own.listId !== 'inbox' ? { listId: own.listId } : {}) }); S.notes.push(n); setLink(own, n.id, true); sfx('add'); closeModal(); openNoteById(n.id); setTimeout(() => { const ta = $('#n-ta'); if (ta) ta.focus(); }, 30); }
-        else { const title = await askText('New task linked to this note', '', 'e.g. Book the venue tomorrow 5pm'); if (title) { const t = quickAdd(title, {}); setLink(t, own.id, true); renderSide(); } openLinkPicker(kind, id); }
+        else { const title = await askText('新建与这篇笔记关联的任务', '', '例如：明天下午 5 点预订场地'); if (title) { const t = quickAdd(title, {}); setLink(t, own.id, true); renderSide(); } openLinkPicker(kind, id); }
       }
     };
   }, 'wide');
