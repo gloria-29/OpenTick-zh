@@ -5,8 +5,8 @@
    Everything here is a function declaration or a `var`, because core.js (which calls kwNorm while it loads) is read before this file. */
 
 function kwKinds() {
-  return [['date', 'Date', 'The day it is due'], ['time', 'Time', 'The time of day'], ['dur', 'Length', 'How long it takes ("for 30m")'], ['prio', 'Priority', '!high, !med, !low'],
-    ['tag', 'Tag', '#tag'], ['list', 'List', '~List'], ['class', 'Class', '@maths'], ['repeat', 'Repeat', 'every week, daily'], ['contact', 'Person', '+anna'], ['kind', 'Type', '/exam, /homework'], ['custom', 'Your keyword', 'Keywords you made']];
+  return [['date', '日期', '截止的那天'], ['time', '时间', '一天中的时间'], ['dur', '时长', '需要多久（“持续30分钟”）'], ['prio', '优先级', '!high、!高、紧急'],
+    ['tag', '标签', '#标签'], ['list', '清单', '~清单'], ['class', '课程', '@数学'], ['repeat', '重复', '每周、每天'], ['contact', '联系人', '+anna'], ['kind', '类型', '/exam、/考试'], ['custom', '你的关键词', '你创建的关键词']];
 }
 /* ---------- the saved setting: S.settings.kw = { on, legend, colors: { kind: '#rrggbb' }, words: [ { id, name, on, trig: { k, t }, set: {...} } ] } ---------- */
 function kwNorm(v) {
@@ -62,6 +62,17 @@ function kwDue(s, base) {
   if (s === 'end of week') return ymd(addDays(base, (7 - base.getDay()) % 7));
   if (s === 'end of month') return ymd(new Date(base.getFullYear(), base.getMonth() + 1, 0));
   if ((m = /^(?:next\s+|on\s+)?(sun|mon|tue|wed|thu|fri|sat)[a-z]*$/.exec(s))) { let n = ({ sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 }[m[1]] - base.getDay() + 7) % 7; if (n === 0) n = 7; return ymd(addDays(base, n)); }
+  if (s === '今天' || s === '今日') return ymd(base);
+  if (s === '明天' || s === '明日') return ymd(addDays(base, 1));
+  if (s === '后天') return ymd(addDays(base, 2));
+  if (s === '大后天') return ymd(addDays(base, 3));
+  if (s === '下周') return ymd(addDays(base, ((8 - base.getDay()) % 7) || 7));
+  if (s === '月底') return ymd(new Date(base.getFullYear(), base.getMonth() + 1, 0));
+  if (s === '周末' || s === '本周末') return ymd(addDays(base, (6 - base.getDay() + 7) % 7));
+  if (s === '下个月' || s === '下月') { const b = new Date(base); b.setMonth(b.getMonth() + 1); return ymd(b); }
+  if ((m = /^(\d+)天后$/.exec(s))) return ymd(addDays(base, +m[1]));
+  if ((m = /^下周([一二三四五六日天])$/.exec(s))) return ymd(addDays(addDays(base, ((8 - base.getDay()) % 7) || 7), (kwZhWd(m[1]) + 6) % 7));
+  if ((m = /^(?:周|星期|礼拜)([一二三四五六日天])$/.exec(s))) { let n = (kwZhWd(m[1]) - base.getDay() + 7) % 7; if (n === 0) n = 7; return ymd(addDays(base, n)); }
   return null;
 }
 var KW_RE = {}; // compiled triggers (kept out of the saved setting)
@@ -85,13 +96,148 @@ function kwApply(o, set, base, ctx, lists) {
   for (const n of set.contacts || []) { const c = typeof ctByToken === 'function' && ctx ? ctByToken(ctx.contacts, n) : null; if (c && !o.contactIds.includes(c.id)) o.contactIds.push(c.id); }
   if (set.cf) o.cf = { ...(o.cf || {}), ...set.cf };
 }
+/* Chinese quick-add words, read alongside the English ones (which keep working exactly as before):
+   今天 / 明天 / 后天 / 大后天 / 下周 / 下周一…下周日 / 周一…周日 / 星期一… / 11月20日 / 2026年11月20日 / 3天后 / 月底 / 周末,
+   每天 / 每周 / 每周一 / 每月 / 每年 / 每2天 / 每工作日, 下午3点 / 晚上8点半 / 上午9:30, !高 / 高优先级 / 紧急 / 重要,
+   #中文标签 / 标签：工作、紧急 / 清单：工作 / 持续30分钟 / 直到12月31日 / /考试 / /作业.
+   A date word directly followed by 的 is left in the title ("明天的会议" stays a title), and 重要 / 紧急 only count
+   as priority when they stand alone, so ordinary titles are not mangled. */
+function kwZhNum(s) {
+  s = String(s); if (/^\d+$/.test(s)) return +s;
+  const d = { '零': 0, '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
+  const m = s.match(/^([一二两三四五六七八九])?十([一二三四五六七八九])?$/);
+  if (m) return (m[1] ? d[m[1]] : 1) * 10 + (m[2] ? d[m[2]] : 0);
+  return d[s] != null ? d[s] : NaN;
+}
+function kwZhWd(c) { return { '日': 0, '天': 0, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6 }[c]; }
+function kwZhTake(take, o, base, ctx, lists) {
+  const setD = d => { o.due = ymd(d); }, bd = ymd(base);
+  const monthDay = (mo, day, year) => { if (mo < 1 || mo > 12 || day < 1 || day > 31) return null; let d = new Date(year || base.getFullYear(), mo - 1, day); if (!year && ymd(d) < bd) d = new Date(base.getFullYear() + 1, mo - 1, day); return d; };
+  // until: 直到2026年12月31日 / 直到12月31日为止 (read before the dates, so it is not taken for the due date)
+  take(/(?:直到|截止到)\s*(?:(\d{4})年(\d{1,2})月(\d{1,2})日?|(\d{4}-\d{2}-\d{2})|(\d{1,2})月(\d{1,2})日)(?:为止)?/, m => {
+    if (m[4]) { o.until = m[4]; return; }
+    const d = monthDay(+(m[2] || m[5]), +(m[3] || m[6]), m[1] ? +m[1] : 0); if (!d) return false; o.until = ymd(d);
+  }, 'repeat');
+  take(/重复(?=每)/, () => {}, 'repeat');
+  // repeats (before the weekday dates, so 每周一 is a repeat and not a due date)
+  take(/每(?:个)?工作日(?![的])/, () => { o.repeat = { every: 1, unit: 'week', days: [1, 2, 3, 4, 5] }; }, 'repeat');
+  take(/每(?:个)?周末(?![的])/, () => { o.repeat = { every: 1, unit: 'week', days: [0, 6] }; }, 'repeat');
+  take(/每月(\d{1,2})日/, m => { const day = +m[1]; if (day < 1 || day > 31) return false; let d = new Date(base.getFullYear(), base.getMonth(), day); if (ymd(d) < bd) d = new Date(base.getFullYear(), base.getMonth() + 1, day); o.repeat = { every: 1, unit: 'month' }; setD(d); }, 'repeat');
+  take(/每年(\d{1,2})月(\d{1,2})日/, m => { const d = monthDay(+m[1], +m[2], 0); if (!d) return false; o.repeat = { every: 1, unit: 'year' }; setD(d); }, 'repeat');
+  take(/每周([一二三四五六日天](?:[、，,和及][一二三四五六日天])*)(?![的])/, m => {
+    o.repeat = { every: 1, unit: 'week', days: [...new Set([...m[1]].filter(c => kwZhWd(c) != null).map(kwZhWd))].sort() };
+  }, 'repeat');
+  take(/每隔(\d+|[一二两三四五六七八九十]+)(天|日|周|星期|月|年)(?![的])/, m => {
+    const n = kwZhNum(m[1]); if (!(n >= 1)) return false;
+    o.repeat = { every: n + 1, unit: { '天': 'day', '日': 'day', '周': 'week', '星期': 'week', '月': 'month', '年': 'year' }[m[2]] };
+  }, 'repeat');
+  take(/每(\d+|[一二两三四五六七八九十]+)(天|日|周|星期|月|年)(?![的])/, m => {
+    const n = kwZhNum(m[1]); if (!(n >= 1)) return false;
+    o.repeat = { every: n, unit: { '天': 'day', '日': 'day', '周': 'week', '星期': 'week', '月': 'month', '年': 'year' }[m[2]] };
+  }, 'repeat');
+  take(/(每天|每日|每周|每星期|每月|每年)(?![的])/, m => {
+    o.repeat = { every: 1, unit: { '每天': 'day', '每日': 'day', '每周': 'week', '每星期': 'week', '每月': 'month', '每年': 'year' }[m[1]] };
+  }, 'repeat');
+  // 截止12月31日: the due date, or (on a repeating task) the last day of the repeat
+  take(/(?:截止日期|截止|到期)[:：]?\s*(?:(\d{4})年)?(\d{1,2})月(\d{1,2})日/, m => {
+    const d = monthDay(+m[2], +m[3], m[1] ? +m[1] : 0); if (!d) return false;
+    if (o.repeat) o.until = ymd(d); else setD(d);
+  }, 'date');
+  // a 截止 / 到期 in front of a date is not part of the title
+  take(/(?:截止日期|截止|到期)[:：]?\s*(?=(?:今天|今日|明天|明日|后天|大后天|下周|本周|这周|周[一二三四五六日天]|星期[一二三四五六日天]|\d{1,4}[年月]))/, () => {}, 'date');
+  // dates
+  take(/(\d{4})年(\d{1,2})月(\d{1,2})日?/, m => { const d = monthDay(+m[2], +m[3], +m[1]); if (!d) return false; setD(d); }, 'date');
+  take(/(今年|明年)(\d{1,2})月(\d{1,2})日?/, m => { const d = monthDay(+m[2], +m[3], base.getFullYear() + (m[1] === '明年' ? 1 : 0)); if (!d) return false; setD(d); }, 'date');
+  take(/下个?月(?:(\d{1,2})日)?(?![的])/, m => {
+    const b = new Date(base); b.setMonth(b.getMonth() + 1); if (m[1]) { const day = +m[1]; if (day < 1 || day > 31) return false; b.setDate(day); } setD(b);
+  }, 'date');
+  take(/(\d{1,2})月(\d{1,2})日/, m => { const d = monthDay(+m[1], +m[2], 0); if (!d) return false; setD(d); }, 'date');
+  take(/(大后天|后天|明天|明日|今天|今日|前天|昨天)(?![的])/, m => {
+    setD(addDays(base, { '大后天': 3, '后天': 2, '明天': 1, '明日': 1, '今天': 0, '今日': 0, '前天': -2, '昨天': -1 }[m[1]]));
+  }, 'date');
+  take(/(下周末|本周末|周末)(?![的])/, m => {
+    let n = (6 - base.getDay() + 7) % 7; if (m[1] === '下周末') n += 7; setD(addDays(base, n));
+  }, 'date');
+  take(/下下周([一二三四五六日天])?(?![的])/, m => {
+    const mon = addDays(base, (((8 - base.getDay()) % 7) || 7) + 7); setD(m[1] ? addDays(mon, (kwZhWd(m[1]) + 6) % 7) : mon);
+  }, 'date');
+  take(/下周([一二三四五六日天])?(?![的])/, m => {
+    const mon = addDays(base, ((8 - base.getDay()) % 7) || 7); setD(m[1] ? addDays(mon, (kwZhWd(m[1]) + 6) % 7) : mon);
+  }, 'date');
+  take(/(?:本周|这周)([一二三四五六日天])(?![的])/, m => {
+    const mon = addDays(base, -((base.getDay() + 6) % 7)); setD(addDays(mon, (kwZhWd(m[1]) + 6) % 7));
+  }, 'date');
+  take(/(\d{1,2})月底/, m => { const mo = +m[1]; if (mo < 1 || mo > 12) return false; let d = new Date(base.getFullYear(), mo, 0); if (ymd(d) < bd) d = new Date(base.getFullYear() + 1, mo, 0); setD(d); }, 'date');
+  take(/月底(?![的])/, () => setD(new Date(base.getFullYear(), base.getMonth() + 1, 0)), 'date');
+  take(/(\d+|[一二两三四五六七八九十]+)(天|周|星期|个?月)后(?![的])/, m => {
+    const n = kwZhNum(m[1]); if (!(n >= 1)) return false;
+    if (m[2].includes('月')) { const b = new Date(base); b.setMonth(b.getMonth() + n); setD(b); }
+    else setD(addDays(base, m[2] === '天' ? n : 7 * n));
+  }, 'date');
+  take(/(?:周|星期|礼拜)([一二三四五六日天])(?![的])/, m => {
+    let n = (kwZhWd(m[1]) - base.getDay() + 7) % 7; if (n === 0) n = 7; setD(addDays(base, n));
+  }, 'date');
+  // time of day: 下午3点 / 晚上8点半 / 上午9:30 / 15点30分
+  const setTime = (period, h, mi) => {
+    if (o.time || mi > 59) return false; // a second "4点" (the end of a range) does not replace the start
+    if (period) {
+      if (h < 1 || h > 12) return false;
+      if ((period === '下午' || period === '傍晚' || period === '晚上' || period === '夜里') && h < 12) h += 12;
+      else if (period === '中午' && h < 12) h += 12;
+      else if ((period === '凌晨' || period === '清晨') && h === 12) h = 0;
+    }
+    if (h > 23) return false;
+    o.time = `${pad(h)}:${pad(mi)}`; return true;
+  };
+  take(/(凌晨|清晨|早上|上午|中午|下午|傍晚|晚上|夜里)\s*(\d{1,2}):(\d{2})/, m => setTime(m[1], +m[2], +m[3]) || false, 'time');
+  take(/(凌晨|清晨|早上|上午|中午|下午|傍晚|晚上|夜里)\s*(\d{1,2}|[一二两三四五六七八九十]{1,3})(?:点|时)(半|(\d{1,2})分?)?(?:钟)?/, m =>
+    setTime(m[1], kwZhNum(m[2]), m[3] === '半' ? 30 : +(m[4] || 0)) || false, 'time');
+  take(/(?<![\d.第])(\d{1,2})点(半|(\d{1,2})分?)?(?:钟)?(?!\d)/, m =>
+    setTime('', +m[1], m[2] === '半' ? 30 : +(m[3] || 0)) || false, 'time');
+  take(/(?<![\p{L}\d])([一二两三四五六七八九十]{1,3})点(半|(\d{1,2})分|钟)/u, m =>
+    setTime('', kwZhNum(m[1]), m[2] === '半' ? 30 : +(m[3] || 0)) || false, 'time');
+  // the end of a range (下午3点到4点) becomes the duration, not a second start time
+  take(/(?:到|至|-|–|—)\s*(凌晨|清晨|早上|上午|中午|下午|傍晚|晚上|夜里)?\s*(\d{1,2})点(半|(\d{1,2})分?)?(?:钟)?/, m => {
+    if (!o.time) return false;
+    let h = +m[2]; const mi = m[3] === '半' ? 30 : +(m[4] || 0);
+    if (m[1]) { if (h < 1 || h > 12) return false; if ((m[1] === '下午' || m[1] === '傍晚' || m[1] === '晚上' || m[1] === '夜里' || m[1] === '中午') && h < 12) h += 12; else if ((m[1] === '凌晨' || m[1] === '清晨') && h === 12) h = 0; }
+    let end = h * 60 + mi; const [sh, sm] = o.time.split(':').map(Number), start = sh * 60 + sm;
+    if (!m[1] && end <= start && h <= 12) end += 720;
+    if (end <= start || end - start > 1440) return false;
+    o.dur = end - start;
+  }, 'time');
+  // priority: !高 / 高优先级 / 优先级：高 / standalone 紧急 · 重要 (不重要 is low)
+  take(/[!！](高|中|低)(?=\s|[，,；;。.]|$)/, m => { o.priority = { '低': 1, '中': 2, '高': 3 }[m[1]]; }, 'prio');
+  take(/(?:优先级[:：]?\s*(高|中|低)|(高|中|低)优先级)/, m => { o.priority = { '低': 1, '中': 2, '高': 3 }[m[1] || m[2]]; }, 'prio');
+  take(/(?<=[\s，,；;、（(])(不重要|不紧急)(?=[\s，,；;、。.!！）)])/, () => { o.priority = 1; }, 'prio');
+  take(/(?<=[\s，,；;、（(])(非常重要|很重要|紧急|重要)(?=[\s，,；;、。.!！）)])/, () => { o.priority = 3; }, 'prio');
+  // tags: 标签：工作、紧急 and #中文标签 (the English #tag rule only knows ASCII)
+  take(/标签[:：]\s*([^\s，,；;。.]+(?:[、，,][^\s，,；;。.]+)*)/, m => {
+    for (const g of m[1].split(/[、，,]/)) { const t = g.replace(/^#/, '').toLowerCase(); if (t && !o.tags.includes(t)) o.tags.push(t); }
+  }, 'tag');
+  take(/#([\p{L}\p{N}_-]*[^\x00-\x7f][\p{L}\p{N}_-]*)(?=[\s，,；;。.!！?？])/gu, m => {
+    const t = m[1].toLowerCase(); if (!o.tags.includes(t)) o.tags.push(t);
+  }, 'tag');
+  // list: 清单：工作 (only when a list has that name, like ~List)
+  take(/(?:清单|列表)[:：]\s*(\S+)/, m => {
+    const name = m[1].replace(/[，,；;。.]+$/, ''), l = (lists || []).find(x => x.name === name || x.name.toLowerCase().replace(/\s+/g, '') === name.toLowerCase());
+    if (!l) return false; o.listId = l.id;
+  }, 'list');
+  // length: 持续30分钟 / 用时1小时 / 需要半小时
+  take(/(?:持续|用时|时长|需要|花)\s*(半小时|一刻钟|(\d+(?:\.\d+)?|[一二两三四五六七八九十]+)\s*(小时|分钟|分))/, m => {
+    const n = m[1] === '半小时' ? 30 : m[1] === '一刻钟' ? 15 : Math.round(kwZhNum(m[2]) * (m[3] === '小时' ? 60 : 1));
+    if (!(n >= 1 && n <= 1440)) return false; o.dur = n;
+  }, 'dur');
+  take(/\s\/(考试|作业)(?=\s)/, m => { o.kind = m[1] === '考试' ? 'exam' : 'homework'; }, 'kind');
+}
 // called by parseQuick before its own rules, so a custom word wins over a built-in one it overlaps ("#urgent" is a keyword, not just a tag)
 function kwTake(take, o, base, ctx, lists, words) {
-  const k = words ? { on: true, words } : (typeof S !== 'undefined' && S && S.settings && S.settings.kw); if (!k || k.on === false || !k.words || !k.words.length) return;
-  for (const w of k.words) {
+  const k = words ? { on: true, words } : (typeof S !== 'undefined' && S && S.settings && S.settings.kw);
+  if (k && k.on !== false && k.words && k.words.length) for (const w of k.words) {
     if (!w.on) continue; const re = kwTrigRe(w.trig); if (!re) continue;
     take(re, m => { if (/\s/.test(m[0].slice(1))) return false; kwApply(o, w.set, base, ctx, lists); }, 'custom');
   }
+  kwZhTake(take, o, base, ctx, lists); // the built-in Chinese words (a custom keyword above wins where they overlap)
 }
 // what a custom keyword can add beyond the parsed fields: a note line and custom-field values (a plain task has no other place for them)
 function kwExtras(t, p) {
@@ -103,13 +249,13 @@ function kwExtras(t, p) {
 // what a sentence will become, for the live tester and the tooltip: the parsed pieces as short labels
 function kwReading(text, words) {
   const ctx = { subjects: typeof scOf === 'function' ? scOf('subject') : [], contacts: S.contacts }, o = parseQuick(String(text), S.lists, new Date(), ctx, words), out = [];
-  if (o.due) out.push(['date', 'Due ' + fmtDate(o.due)]); if (o.time) out.push(['time', 'at ' + fmtTime(o.time)]); if (o.dur) out.push(['dur', fmtDur(o.dur)]);
-  if (o.priority) out.push(['prio', ['', 'Low', 'Medium', 'High'][o.priority] + ' priority']); for (const t of o.tags) out.push(['tag', '#' + t]);
-  if (o.listId) { const l = S.lists.find(x => x.id === o.listId); if (l) out.push(['list', 'List ' + l.name]); }
-  if (o.repeat) out.push(['repeat', repeatLabel(o.repeat)]); if (o.kind) out.push(['kind', o.kind === 'exam' ? 'Exam' : 'Homework']);
+  if (o.due) out.push(['date', '截止 ' + fmtDate(o.due)]); if (o.time) out.push(['time', fmtTime(o.time)]); if (o.dur) out.push(['dur', fmtDur(o.dur)]);
+  if (o.priority) out.push(['prio', ['', '低', '中', '高'][o.priority] + '优先级']); for (const t of o.tags) out.push(['tag', '#' + t]);
+  if (o.listId) { const l = S.lists.find(x => x.id === o.listId); if (l) out.push(['list', '清单 ' + l.name]); }
+  if (o.repeat) out.push(['repeat', repeatLabel(o.repeat)]); if (o.kind) out.push(['kind', o.kind === 'exam' ? '考试' : '作业']);
   if (o.subjectId) { const c = (ctx.subjects || []).find(x => x.id === o.subjectId); if (c) out.push(['class', c.name]); }
-  if (o.contactIds.length) out.push(['contact', o.contactIds.length + ' person']); if (o.notes) out.push(['custom', 'Note: ' + o.notes.slice(0, 40)]);
-  if (o.cf) out.push(['custom', Object.keys(o.cf).length + ' custom field(s)']);
+  if (o.contactIds.length) out.push(['contact', o.contactIds.length + ' 人']); if (o.notes) out.push(['custom', '笔记：' + o.notes.slice(0, 40)]);
+  if (o.cf) out.push(['custom', Object.keys(o.cf).length + ' 个自定义字段']);
   return { title: o.title, chips: out, o };
 }
 
@@ -252,21 +398,21 @@ function kwPresets() {
 function kwTrigText(t) { return { word: t.t, hash: '#' + t.t, bang: '!' + t.t, slash: '/' + t.t, colon: t.t + ':', regex: '/' + t.t + '/' }[t.k]; }
 function kwSetText(s) {
   const p = [];
-  if (s.prio != null) p.push(['No priority', 'Low priority', 'Medium priority', 'High priority'][s.prio]); if (s.due) p.push('due ' + s.due); if (s.time) p.push('at ' + s.time); if (s.dur) p.push(s.dur + ' min');
-  if (s.tags) p.push(s.tags.map(x => '#' + x).join(' ')); if (s.list) p.push('list ' + s.list); if (s.cls) p.push('class ' + s.cls); if (s.repeat) p.push('repeats ' + s.repeat); if (s.kind) p.push(s.kind);
-  if (s.notes) p.push('note'); if (s.contacts) p.push('with ' + s.contacts.join(', ')); if (s.cf) p.push(Object.keys(s.cf).length + ' field value(s)');
-  return p.join(' · ') || 'does nothing yet';
+  if (s.prio != null) p.push(['无优先级', '低优先级', '中优先级', '高优先级'][s.prio]); if (s.due) p.push('截止 ' + s.due); if (s.time) p.push(s.time); if (s.dur) p.push(s.dur + ' 分钟');
+  if (s.tags) p.push(s.tags.map(x => '#' + x).join(' ')); if (s.list) p.push('清单 ' + s.list); if (s.cls) p.push('课程 ' + s.cls); if (s.repeat) p.push('重复：' + ({ daily: '每天', weekdays: '工作日', weekly: '每周', monthly: '每月', yearly: '每年' }[s.repeat] || s.repeat)); if (s.kind) p.push(s.kind === 'exam' ? '考试' : '作业');
+  if (s.notes) p.push('笔记'); if (s.contacts) p.push('和 ' + s.contacts.join('、')); if (s.cf) p.push(Object.keys(s.cf).length + ' 个字段值');
+  return p.join(' · ') || '暂无作用';
 }
 function kwSettingsHtml() {
-  const k = S.settings.kw || kwNorm(), eg = 'Call mum tomorrow 5pm !high #family for 20m';
-  return `<p class="hint">Words you type when you add a task (a date, a time, <b>!high</b>, <b>#tag</b>, <b>~List</b>…) are coloured as you type, so you can see how they were read. The colours follow your theme; change them here, or let a theme set them.</p>
-<div class="mrow tight"><label class="chkl"><input type="checkbox" data-kwf="on"${k.on !== false ? ' checked' : ''}> Colour the keywords while typing</label><label class="chkl"><input type="checkbox" data-kwf="legend"${k.legend !== false ? ' checked' : ''}> Show how a task was read under the box</label></div>
-<div class="kw-cols">${kwKinds().map(([id, name, hint]) => `<div class="kw-col"><span class="kw kw-${id}" title="${esc(hint)}">${esc(name)}</span><input type="color" data-kwc="${id}" value="${esc(k.colors[id] || kwCurrent(id))}" aria-label="Colour for ${esc(name)}"><button type="button" class="btn sm ghost" data-kwreset="${id}"${k.colors[id] ? '' : ' disabled'}>Reset</button></div>`).join('')}</div>
-<h4 class="mh">Your own keywords</h4><p class="hint">A keyword is a word you type that fills in fields for you. Type <b>urgent</b> and it sets high priority and today. Works in every place you add a task, including Quick add.</p>
-<div class="kw-words" id="kw-list">${k.words.length ? k.words.map(w => `<div class="kw-row${w.on ? '' : ' off'}" data-kwid="${esc(w.id)}"><label class="chkl"><input type="checkbox" data-kwon="${esc(w.id)}"${w.on ? ' checked' : ''} aria-label="Use ${esc(w.name)}"></label><span class="kw kw-custom">${esc(kwTrigText(w.trig))}</span><span class="kw-set">${esc(kwSetText(w.set))}</span><span class="kw-act"><button type="button" class="btn sm ghost" data-kwedit="${esc(w.id)}">Edit</button><button type="button" class="btn sm ghost" data-kwdel="${esc(w.id)}" aria-label="Delete ${esc(w.name)}">${ic('trash', 14)}</button></span></div>`).join('') : '<p class="hint">No keywords yet. Add one, or start from an example.</p>'}</div>
-<div class="mrow"><button type="button" class="btn sm" data-kwadd>${ic('plus', 14)} New keyword</button><button type="button" class="btn sm ghost" data-kwex>Add the examples</button><button type="button" class="btn sm ghost" data-kwexp>Export</button><button type="button" class="btn sm ghost" data-kwimp>Import</button></div>
+  const k = S.settings.kw || kwNorm(), eg = '给妈妈打电话 明天下午5点 !高 #家人 持续20分钟';
+  return `<p class="hint">添加任务时输入的词（日期、时间、<b>!高</b>、<b>#标签</b>、<b>~清单</b>、明天、每周、紧急…）会在输入时着色，让你看清它们如何被理解。颜色跟随你的主题；可在此更改，或由主题决定。英文关键词（tomorrow、!high、every week…）同样可用。</p>
+<div class="mrow tight"><label class="chkl"><input type="checkbox" data-kwf="on"${k.on !== false ? ' checked' : ''}> 输入时为关键词着色</label><label class="chkl"><input type="checkbox" data-kwf="legend"${k.legend !== false ? ' checked' : ''}> 在输入框下方显示任务的理解结果</label></div>
+<div class="kw-cols">${kwKinds().map(([id, name, hint]) => `<div class="kw-col"><span class="kw kw-${id}" title="${esc(hint)}">${esc(name)}</span><input type="color" data-kwc="${id}" value="${esc(k.colors[id] || kwCurrent(id))}" aria-label="${esc(name)}的颜色"><button type="button" class="btn sm ghost" data-kwreset="${id}"${k.colors[id] ? '' : ' disabled'}>重置</button></div>`).join('')}</div>
+<h4 class="mh">你自己的关键词</h4><p class="hint">关键词是你输入后能自动填写字段的词。例如输入 <b>urgent</b> 会设置高优先级和今天的截止日期。在所有添加任务的地方都可用，包括快速添加。</p>
+<div class="kw-words" id="kw-list">${k.words.length ? k.words.map(w => `<div class="kw-row${w.on ? '' : ' off'}" data-kwid="${esc(w.id)}"><label class="chkl"><input type="checkbox" data-kwon="${esc(w.id)}"${w.on ? ' checked' : ''} aria-label="使用 ${esc(w.name)}"></label><span class="kw kw-custom">${esc(kwTrigText(w.trig))}</span><span class="kw-set">${esc(kwSetText(w.set))}</span><span class="kw-act"><button type="button" class="btn sm ghost" data-kwedit="${esc(w.id)}">编辑</button><button type="button" class="btn sm ghost" data-kwdel="${esc(w.id)}" aria-label="删除 ${esc(w.name)}">${ic('trash', 14)}</button></span></div>`).join('') : '<p class="hint">还没有关键词。添加一个，或从示例开始。</p>'}</div>
+<div class="mrow"><button type="button" class="btn sm" data-kwadd>${ic('plus', 14)} 新建关键词</button><button type="button" class="btn sm ghost" data-kwex>添加示例</button><button type="button" class="btn sm ghost" data-kwexp>导出</button><button type="button" class="btn sm ghost" data-kwimp>导入</button></div>
 <div id="kw-edit"></div>
-<h4 class="mh">Try it</h4><label class="kw-try"><input type="text" id="kw-test" class="kw-in" value="${esc(eg)}" autocomplete="off" aria-label="Type a sentence to see how it is read"></label><div id="kw-read" class="kw-read" aria-live="polite"></div>`;
+<h4 class="mh">试一试</h4><label class="kw-try"><input type="text" id="kw-test" class="kw-in" value="${esc(eg)}" autocomplete="off" aria-label="输入一句话，查看它如何被理解"></label><div id="kw-read" class="kw-read" aria-live="polite"></div>`;
 }
 function kwCurrent(kind) { // the colour in use right now (a theme's, or the default) as #rrggbb for the colour box
   const c = kwRgbOf(`var(--kw-${kind}-u, var(--kw-${kind}))`); return c ? kwHex(c) : '#888888';
@@ -275,25 +421,25 @@ function kwSave(mut) { const k = kwNorm(S.settings.kw); mut(k); S.settings.kw = 
 function kwEditHtml(w) {
   const t = w.trig, s = w.set, lists = S.lists.map(l => l.name);
   return `<div class="kw-ed" data-kwe="${esc(w.id)}"><div class="form">
-<label>Name<input data-kwe-name value="${esc(w.name)}" maxlength="60" placeholder="e.g. urgent"></label>
-<label>You type<span class="kw-trig"><select data-kwe-k aria-label="Kind of trigger">${[['word', 'a word'], ['hash', '#word'], ['bang', '!word'], ['slash', '/word'], ['colon', 'word:'], ['regex', 'a pattern (advanced)']].map(([v, n]) => `<option value="${v}"${t.k === v ? ' selected' : ''}>${n}</option>`).join('')}</select><input data-kwe-t value="${esc(t.t)}" maxlength="${t.k === 'regex' ? 120 : 40}" placeholder="urgent" aria-label="The word"></span></label>
-<label>Priority<select data-kwe-prio><option value="">Leave as is</option>${['None', 'Low', 'Medium', 'High'].map((n, i) => `<option value="${i}"${s.prio === i ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-<label>Due date<input data-kwe-due value="${esc(s.due || '')}" placeholder="today, tomorrow, +3d, next monday, end of month" list="kw-dues"></label>
-<label>Time<input data-kwe-time type="time" value="${esc(s.time || '')}"></label>
-<label>Length (minutes)<input data-kwe-dur type="number" min="1" max="1440" value="${s.dur || ''}"></label>
-<label>Tags<input data-kwe-tags value="${esc((s.tags || []).join(' '))}" placeholder="waiting work"></label>
-<label>List<input data-kwe-list value="${esc(s.list || '')}" placeholder="a list's name" list="kw-lists"></label>
-<label>Repeats<select data-kwe-repeat><option value="">No</option>${['daily', 'weekdays', 'weekly', 'monthly', 'yearly'].map(v => `<option value="${v}"${s.repeat === v ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
-<label>Type<select data-kwe-kind><option value="">Ordinary task</option><option value="homework"${s.kind === 'homework' ? ' selected' : ''}>Homework</option><option value="exam"${s.kind === 'exam' ? ' selected' : ''}>Exam</option></select></label>
-<label>Class<input data-kwe-cls value="${esc(s.cls || '')}" placeholder="a class's name"></label>
-<label>Add to the notes<input data-kwe-notes value="${esc(s.notes || '')}" maxlength="500"></label>
+<label>名称<input data-kwe-name value="${esc(w.name)}" maxlength="60" placeholder="例如 urgent"></label>
+<label>你输入<span class="kw-trig"><select data-kwe-k aria-label="触发类型">${[['word', '一个词'], ['hash', '#词'], ['bang', '!词'], ['slash', '/词'], ['colon', '词：'], ['regex', '模式（高级）']].map(([v, n]) => `<option value="${v}"${t.k === v ? ' selected' : ''}>${n}</option>`).join('')}</select><input data-kwe-t value="${esc(t.t)}" maxlength="${t.k === 'regex' ? 120 : 40}" placeholder="urgent" aria-label="该词"></span></label>
+<label>优先级<select data-kwe-prio><option value="">保持不变</option>${['无', '低', '中', '高'].map((n, i) => `<option value="${i}"${s.prio === i ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+<label>截止日期<input data-kwe-due value="${esc(s.due || '')}" placeholder="今天、明天、+3d、下周一、月底（英文 today、tomorrow 亦可）" list="kw-dues"></label>
+<label>时间<input data-kwe-time type="time" value="${esc(s.time || '')}"></label>
+<label>时长（分钟）<input data-kwe-dur type="number" min="1" max="1440" value="${s.dur || ''}"></label>
+<label>标签<input data-kwe-tags value="${esc((s.tags || []).join(' '))}" placeholder="等待 工作"></label>
+<label>清单<input data-kwe-list value="${esc(s.list || '')}" placeholder="清单名称" list="kw-lists"></label>
+<label>重复<select data-kwe-repeat><option value="">不重复</option>${[['daily', '每天'], ['weekdays', '工作日'], ['weekly', '每周'], ['monthly', '每月'], ['yearly', '每年']].map(([v, n]) => `<option value="${v}"${s.repeat === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+<label>类型<select data-kwe-kind><option value="">普通任务</option><option value="homework"${s.kind === 'homework' ? ' selected' : ''}>作业</option><option value="exam"${s.kind === 'exam' ? ' selected' : ''}>考试</option></select></label>
+<label>课程<input data-kwe-cls value="${esc(s.cls || '')}" placeholder="课程名称"></label>
+<label>添加到笔记<input data-kwe-notes value="${esc(s.notes || '')}" maxlength="500"></label>
 ${typeof cfDefs === 'function' ? kwFieldsHtml(s) : ''}
-</div><datalist id="kw-dues"><option value="today"><option value="tomorrow"><option value="+3d"><option value="+1w"><option value="next monday"><option value="end of week"><option value="end of month"></datalist><datalist id="kw-lists">${lists.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-<div class="mrow"><button type="button" class="btn sm primary" data-kwe-save>Save keyword</button><button type="button" class="btn sm ghost" data-kwe-cancel>Cancel</button><span class="hint" id="kw-msg" role="status"></span></div></div>`;
+</div><datalist id="kw-dues"><option value="今天"><option value="明天"><option value="后天"><option value="下周一"><option value="月底"><option value="today"><option value="tomorrow"><option value="+3d"><option value="+1w"><option value="next monday"><option value="end of week"><option value="end of month"></datalist><datalist id="kw-lists">${lists.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+<div class="mrow"><button type="button" class="btn sm primary" data-kwe-save>保存关键词</button><button type="button" class="btn sm ghost" data-kwe-cancel>取消</button><span class="hint" id="kw-msg" role="status"></span></div></div>`;
 }
 function kwFieldsHtml(s) { // sets a custom field (cfields.js) to a fixed value
   const defs = cfDefs('task') || []; if (!defs.length) return '';
-  return `<div class="lbl">Set a custom field${defs.map(d => `<label class="kw-cf">${esc(d.name)}<input data-kwe-cf="${esc(d.id)}" value="${esc(s.cf && s.cf[d.id] != null ? s.cf[d.id] : '')}" maxlength="200"></label>`).join('')}</div>`;
+  return `<div class="lbl">设置自定义字段${defs.map(d => `<label class="kw-cf">${esc(d.name)}<input data-kwe-cf="${esc(d.id)}" value="${esc(s.cf && s.cf[d.id] != null ? s.cf[d.id] : '')}" maxlength="200"></label>`).join('')}</div>`;
 }
 function kwEditRead(box) {
   const g = a => box.querySelector(a), id = box.dataset.kwe, sel = a => (g(a) || {}).value || '';
@@ -305,27 +451,27 @@ function kwEditRead(box) {
   const cf = {}; box.querySelectorAll('[data-kwe-cf]').forEach(i => { if (i.value !== '') cf[i.dataset.kweCf] = i.value; }); if (Object.keys(cf).length) set.cf = cf;
   return { id, name: sel('[data-kwe-name]').trim() || sel('[data-kwe-t]').trim(), on: true, trig: { k: sel('[data-kwe-k]'), t: sel('[data-kwe-t]').trim().replace(/^[#!\/]/, '') }, set };
 }
-function kwReadout(m) { const i = $('#kw-test', m), box = $('#kw-read', m); if (!i || !box) return; const r = kwReading(i.value); box.innerHTML = (r.chips.length ? r.chips.map(([k, t]) => `<span class="kw kw-${k}">${esc(t)}</span>`).join('') : '<span class="hint">Nothing special found.</span>') + `<div class="kw-title">Title: <b>${esc(r.title)}</b></div>`; }
+function kwReadout(m) { const i = $('#kw-test', m), box = $('#kw-read', m); if (!i || !box) return; const r = kwReading(i.value); box.innerHTML = (r.chips.length ? r.chips.map(([k, t]) => `<span class="kw kw-${k}">${esc(t)}</span>`).join('') : '<span class="hint">未发现特殊关键词。</span>') + `<div class="kw-title">标题：<b>${esc(r.title)}</b></div>`; }
 function kwPanel() {
   setPanel({
-    tab: 'input', id: 'kw', order: 40, title: 'Keywords & colours', html: kwSettingsHtml,
+    tab: 'input', id: 'kw', order: 40, title: '关键词与颜色', html: kwSettingsHtml,
     ready(m) { kwReadout(m); const t = $('#kw-test', m); if (t) kwAttach(t); },
     onClick(e, m) {
       const t = e.target, b = sel => t.closest(sel), refresh = () => { setPanelRefresh('kw'); const mm = $('#modal') || m; kwReadout(mm); };
       if (b('[data-kwreset]')) { const id = b('[data-kwreset]').dataset.kwreset; kwSave(k => { delete k.colors[id]; }); refresh(); return true; }
-      if (b('[data-kwdel]')) { const id = b('[data-kwdel]').dataset.kwdel, was = kwNorm(S.settings.kw).words.find(w => w.id === id); kwSave(k => { k.words = k.words.filter(w => w.id !== id); }); refresh(); if (was) toast('Deleted the keyword “' + was.name + '”', { label: 'Undo', fn: () => { kwSave(k => { k.words.push(was); }); setPanelRefresh('kw'); } }); return true; }
+      if (b('[data-kwdel]')) { const id = b('[data-kwdel]').dataset.kwdel, was = kwNorm(S.settings.kw).words.find(w => w.id === id); kwSave(k => { k.words = k.words.filter(w => w.id !== id); }); refresh(); if (was) toast('已删除关键词“' + was.name + '”', { label: '撤销', fn: () => { kwSave(k => { k.words.push(was); }); setPanelRefresh('kw'); } }); return true; }
       if (b('[data-kwedit]')) { const w = S.settings.kw.words.find(x => x.id === b('[data-kwedit]').dataset.kwedit); if (w) { $('#kw-edit', m).innerHTML = kwEditHtml(w); $('[data-kwe-name]', m).focus(); } return true; }
       if (b('[data-kwadd]')) { $('#kw-edit', m).innerHTML = kwEditHtml({ id: 'kw-' + Math.random().toString(36).slice(2, 8), name: '', trig: { k: 'word', t: '' }, set: {} }); $('[data-kwe-name]', m).focus(); return true; }
       if (b('[data-kwe-cancel]')) { $('#kw-edit', m).innerHTML = ''; return true; }
       if (b('[data-kwe-save]')) {
         const w = kwEditRead($('[data-kwe]', m)), n = kwWordNorm(w), msg = $('#kw-msg', m);
-        if (!n) { msg.textContent = w.trig.k === 'regex' ? 'That pattern is not allowed (too long, or it could take far too long to run). Try a simpler one.' : 'The word can only have letters, numbers, - and _ (up to 40).'; return true; }
-        if (!Object.keys(n.set).length) { msg.textContent = 'Choose at least one thing for it to set.'; return true; }
+        if (!n) { msg.textContent = w.trig.k === 'regex' ? '不允许该模式（太长，或运行时间可能过长）。请尝试更简单的模式。' : '该词只能包含字母、数字、- 和 _（最多 40 个字符）。'; return true; }
+        if (!Object.keys(n.set).length) { msg.textContent = '至少选择一项要设置的内容。'; return true; }
         kwSave(k => { const i = k.words.findIndex(x => x.id === n.id); if (i >= 0) k.words[i] = n; else if (k.words.length < 60) k.words.push(n); }); refresh(); return true;
       }
       if (b('[data-kwex]')) { kwSave(k => { for (const p of kwPresets()) if (!k.words.some(w => w.id === p.id) && k.words.length < 60) k.words.push(p); }); refresh(); return true; }
       if (b('[data-kwexp]')) { const j = JSON.stringify({ opentickKeywords: 1, words: kwNorm(S.settings.kw).words }, null, 1); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([j], { type: 'application/json' })); a.download = 'opentick-keywords.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); return true; }
-      if (b('[data-kwimp]')) { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { try { const f = i.files[0]; if (!f || f.size > 200000) throw new Error('size'); const j = JSON.parse(await f.text()), ws = (Array.isArray(j) ? j : j.words || []).map(kwWordNorm).filter(Boolean); if (!ws.length) throw new Error('none'); kwSave(k => { for (const w of ws) { const x = k.words.findIndex(y => y.id === w.id); if (x >= 0) k.words[x] = w; else if (k.words.length < 60) k.words.push(w); } }); refresh(); toast('Imported ' + ws.length + ' keyword' + (ws.length > 1 ? 's' : '')); } catch (x) { toast('That file does not hold keywords.'); } }; i.click(); return true; }
+      if (b('[data-kwimp]')) { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { try { const f = i.files[0]; if (!f || f.size > 200000) throw new Error('size'); const j = JSON.parse(await f.text()), ws = (Array.isArray(j) ? j : j.words || []).map(kwWordNorm).filter(Boolean); if (!ws.length) throw new Error('none'); kwSave(k => { for (const w of ws) { const x = k.words.findIndex(y => y.id === w.id); if (x >= 0) k.words[x] = w; else if (k.words.length < 60) k.words.push(w); } }); refresh(); toast('已导入 ' + ws.length + ' 个关键词'); } catch (x) { toast('该文件不包含关键词。'); } }; i.click(); return true; }
       return false;
     },
     onChange(e, m) {
