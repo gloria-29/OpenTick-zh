@@ -10,6 +10,6 @@
 <TextView android:id="@+id/ot_rh_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="14sp" android:textStyle="bold" android:singleLine="true" android:ellipsize="end" />
 <TextView android:id="@+id/ot_rh_streak" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="11sp" android:singleLine="true" android:ellipsize="end" />
 </LinearLayout>
-<ImageView android:id="@+id/ot_rh_check" android:layout_width="36dp" android:layout_height="36dp" android:padding="4dp" android:importantForAccessibility="yes" android:contentDescription="Check in" android:src="@drawable/ot_widget_check_off" />
+<ImageView android:id="@+id/ot_rh_check" android:layout_width="36dp" android:layout_height="36dp" android:padding="4dp" android:importantForAccessibility="yes" android:contentDescription="打卡" android:src="@drawable/ot_widget_check_off" />
 </LinearLayout>
 </FrameLayout>
