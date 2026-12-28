@@ -41,10 +41,10 @@ function secLookSet(id, patch) {
 function secLookHtml(s) {
   const id = s[0], l = (S.settings.secLook || {})[id] || {}, orig = s.orig || s[1], cur = l.color || '';
   const ico = (x, z) => (typeof iconAny === 'function' ? iconAny(x, z) : ic(x, z));
-  return `<div class="vrow vsub sl-ed" data-sl="${esc(id)}"><div class="sl-f"><label>Name<input type="text" data-sl-name value="${esc(l.name || '')}" placeholder="${esc(orig)}" maxlength="40" autocomplete="off" aria-label="Name of ${esc(orig)}"></label>`
-    + `<div class="sl-r"><span>Icon</span><button type="button" class="btn sm" data-sl-icon>${ico(s[2], 16)} Choose…</button></div>`
-    + `<div class="sl-r"><span>Colour</span><span class="sl-sw"><button type="button" class="sl-c${cur ? '' : ' on'}" data-sl-color="" title="Same as the theme" aria-label="Same as the theme"><i></i></button>${COLORS.map(([c, n]) => `<button type="button" class="sl-c${cur === c ? ' on' : ''}" data-sl-color="${c}" style="--c:${c}" title="${n}" aria-label="${n}"></button>`).join('')}<input type="color" data-sl-own value="${cur || '#4772fa'}" aria-label="Pick your own colour"></span></div>`
-    + `<div class="sl-r"><button type="button" class="btn sm" data-sl-reset${(S.settings.secLook || {})[id] ? '' : ' disabled'}>Back to the original</button></div></div></div>`;
+  return `<div class="vrow vsub sl-ed" data-sl="${esc(id)}"><div class="sl-f"><label>名称<input type="text" data-sl-name value="${esc(l.name || '')}" placeholder="${esc(orig)}" maxlength="40" autocomplete="off" aria-label="${esc(orig)}的名称"></label>`
+    + `<div class="sl-r"><span>图标</span><button type="button" class="btn sm" data-sl-icon>${ico(s[2], 16)} 选择…</button></div>`
+    + `<div class="sl-r"><span>颜色</span><span class="sl-sw"><button type="button" class="sl-c${cur ? '' : ' on'}" data-sl-color="" title="与主题相同" aria-label="与主题相同"><i></i></button>${COLORS.map(([c, n]) => `<button type="button" class="sl-c${cur === c ? ' on' : ''}" data-sl-color="${c}" style="--c:${c}" title="${n}" aria-label="${n}"></button>`).join('')}<input type="color" data-sl-own value="${cur || '#4772fa'}" aria-label="选择自定义颜色"></span></div>`
+    + `<div class="sl-r"><button type="button" class="btn sm" data-sl-reset${(S.settings.secLook || {})[id] ? '' : ' disabled'}>恢复原样</button></div></div></div>`;
 }
 function secLookPanel() { // (registered by main.js once the list of Settings panels exists: this file is read before it)
   setPanel({
@@ -53,7 +53,7 @@ function secLookPanel() { // (registered by main.js once the list of Settings pa
     const sb = e.target.closest('[data-seclook]'), refresh = () => { const b = $('#sbv', m); if (b) b.innerHTML = uiSidebarSettings(); };
     if (sb) { U.secEdit = U.secEdit === sb.dataset.seclook ? null : sb.dataset.seclook; refresh(); return true; }
     const ed = e.target.closest('[data-sl]'); if (!ed) return false; const id = ed.dataset.sl;
-    if (e.target.closest('[data-sl-icon]')) { const s = secsAll().find(x => x[0] === id); pickIcon(s ? s[2] : '', 'var(--acc)', 'Icon for ' + (s ? (s.orig || s[1]) : 'the section')).then(v => { if (v !== null) secLookSet(id, { icon: v }); }); return true; }
+    if (e.target.closest('[data-sl-icon]')) { const s = secsAll().find(x => x[0] === id); pickIcon(s ? s[2] : '', 'var(--acc)', (s ? (s.orig || s[1]) : '分区') + '的图标').then(v => { if (v !== null) secLookSet(id, { icon: v }); }); return true; }
     const c = e.target.closest('[data-sl-color]'); if (c) { secLookSet(id, { color: c.dataset.slColor }); refresh(); return true; }
     if (e.target.closest('[data-sl-reset]')) { const all = { ...(S.settings.secLook || {}) }; delete all[id]; S.settings.secLook = all; save(); renderSide(); renderTabbar(); render(); refresh(); return true; }
     return false;
