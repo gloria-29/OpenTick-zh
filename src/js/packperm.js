@@ -31,7 +31,7 @@ function pkpTarget(id) { // 'pack:<id>' (the sections of another pack) all share
   if (PKP_TARGETS[id]) return PKP_TARGETS[id];
   if (typeof saAdapter === 'function') {
     if (/^sec:[a-z0-9-]{1,44}$/.test(id || '')) { const ad = saAdapter(id); return ad && typeof pkaSecCaps === 'function' ? { id, name: ad.name, caps: pkaSecCaps(ad) } : null; }
-    if (/^slot:[a-z0-9-]{1,24}$/.test(id || '') && PKP_TARGETS['slot:*']) return { ...PKP_TARGETS['slot:*'], id, name: 'a section you choose' };
+    if (/^slot:[a-z0-9-]{1,24}$/.test(id || '') && PKP_TARGETS['slot:*']) return { ...PKP_TARGETS['slot:*'], id, name: '你选择的分区' };
   }
   const m = /^pack:([a-z0-9-]{1,40})$/.exec(id || ''); if (!m || !PKP_TARGETS['pack:*']) return null;
   const o = PKP_TARGETS['pack:*'], other = typeof pksRec === 'function' ? pksRec(m[1]) : null;
@@ -45,21 +45,21 @@ function pkpSort(a) { return [...new Set(a)].sort(); } // (function declarations
 /* ---------- manifests: the top-level "permissions" of a pack (docs/PACKS.md) ---------- */
 function packPermsClean(raw, pack, warn) {
   if (raw == null) return null;
-  if (typeof raw !== 'object' || Array.isArray(raw)) { warn.push('The permissions of this pack were not in a form OpenTick understands, so it asks for none.'); return null; }
+  if (typeof raw !== 'object' || Array.isArray(raw)) { warn.push('此扩展包的权限格式不是 OpenTick 能理解的形式，因此它不请求任何权限。'); return null; }
   const out = [], seen = new Set(), rs = pkpArr(raw.sections), slots = pkpSlotsClean(raw.slots, warn), declared = new Set(slots.map(x => 'slot:' + x.id));
-  if (rs.length > 12) warn.push('Only the first 12 permission groups were read.');
+  if (rs.length > 12) warn.push('仅读取了前 12 个权限组。');
   for (const sec of rs.slice(0, 12)) {
     if (!sec || typeof sec !== 'object') continue;
     const id = pkS(sec.id, 50);
-    if (/^sec:/.test(id)) { warn.push('A pack cannot name one of your sections directly (“' + id.slice(0, 30) + '”). It declares a slot and you choose the section, so that request was left out.'); continue; }
-    if (/^slot:/.test(id) && !declared.has(id)) { warn.push(`This pack asks for access through “${id.slice(0, 30)}”, but it does not declare that slot, so the request was left out.`); continue; }
+    if (/^sec:/.test(id)) { warn.push('扩展包不能直接指定你的某个分区（“' + id.slice(0, 30) + '”）。它应声明一个槽位，由你选择分区，因此该请求已略过。'); continue; }
+    if (/^slot:/.test(id) && !declared.has(id)) { warn.push(`此扩展包请求通过“${id.slice(0, 30)}”访问，但它未声明该槽位，因此该请求已略过。`); continue; }
     const t = pkpTarget(id);
-    if (!t) { warn.push(`This pack asks for access to “${id || '?'}”, which OpenTick does not offer, so that request was left out.`); continue; }
+    if (!t) { warn.push(`此扩展包请求访问“${id || '?'}”，但 OpenTick 不提供该访问，因此该请求已略过。`); continue; }
     const caps = [];
     for (const c of pkpArr(sec.capabilities).slice(0, 24)) {
       if (!c || typeof c !== 'object') continue;
       const cid = pkS(c.id, 40), def = t.caps[cid];
-      if (!def) { warn.push(`The permission “${cid || '?'}” for ${t.name} does not exist in this version of OpenTick, so it was left out.`); continue; }
+      if (!def) { warn.push(`针对${t.name}的权限“${cid || '?'}”在此版本 OpenTick 中不存在，因此已略过。`); continue; }
       if (seen.has(pkpKey(id, cid))) continue;
       const scope = pkpScopeClean(c.scope, def, t, cid, warn); if (!scope) continue;
       seen.add(pkpKey(id, cid)); caps.push({ id: cid, scope, required: c.required === true, reason: pkS(c.reason, 160) });
@@ -70,11 +70,11 @@ function packPermsClean(raw, pack, warn) {
 }
 // "slots": the places a pack says it works with, which the PERSON fills with one of their sections ("the section where you keep your books"). Never chosen by the pack.
 function pkpSlotsClean(raw, warn) {
-  if (raw == null) return []; if (!Array.isArray(raw)) { warn.push('The slots of this pack were not in a form OpenTick understands, so it declares none.'); return []; }
-  if (raw.length > 4) warn.push('Only the first 4 slots were read.'); const out = [], seen = new Set();
+  if (raw == null) return []; if (!Array.isArray(raw)) { warn.push('此扩展包的槽位格式不是 OpenTick 能理解的形式，因此它不声明任何槽位。'); return []; }
+  if (raw.length > 4) warn.push('仅读取了前 4 个槽位。'); const out = [], seen = new Set();
   for (const r of raw.slice(0, 4)) {
     if (!r || typeof r !== 'object') continue; const id = String(r.id == null ? '' : r.id).toLowerCase();
-    if (!/^[a-z0-9-]{1,24}$/.test(id) || seen.has(id)) { warn.push(`A slot named “${pkS(r.id, 30)}” is not valid (lowercase letters, digits and dashes, up to 24) or is repeated, so it was left out.`); continue; } seen.add(id);
+    if (!/^[a-z0-9-]{1,24}$/.test(id) || seen.has(id)) { warn.push(`名为“${pkS(r.id, 30)}”的槽位无效（只能含小写字母、数字和连字符，最多 24 个字符）或重复，因此已略过。`); continue; } seen.add(id);
     out.push({ id, name: pkS(r.name, 40) || id, reason: pkS(r.reason, 160), accepts: r.accepts === 'custom' ? 'custom' : 'any', required: r.required === true });
   }
   return out;
@@ -82,18 +82,18 @@ function pkpSlotsClean(raw, warn) {
 // the scope as it will be shown AND enforced: every limit is explicit (a field list, a record rule), never left to "whatever the app decides later"
 function pkpScopeClean(raw, def, t, cid, warn) {
   const sc = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}, out = {}, label = `“${cid}” for ${t.name}`;
-  for (const k of Object.keys(sc)) if (!['fields', 'records', 'relationships'].includes(k)) warn.push(`The limit “${k}” of ${label} is not known, so it was ignored.`);
+  for (const k of Object.keys(sc)) if (!['fields', 'records', 'relationships'].includes(k)) warn.push(`${label}的限制“${k}”未知，已忽略。`);
   if (def.fields) {
     const asked = pkpArr(sc.fields).map(f => pkS(f, 30)), ok = asked.filter(f => def.fields.includes(f)), bad = asked.filter(f => !def.fields.includes(f));
-    if (bad.length) warn.push(`${label} named fields that cannot be shared (${bad.join(', ')}); they were left out.`);
-    if (asked.length && !ok.length) { warn.push(`${label} had no usable field, so it was left out.`); return null; }
+    if (bad.length) warn.push(`${label}指定了不能共享的字段（${bad.join(', ')}）；已略过。`);
+    if (asked.length && !ok.length) { warn.push(`${label}没有可用字段，因此已略过。`); return null; }
     out.fields = pkpSort(ok.length ? ok : (def.defFields || def.fields));
-  } else if (sc.fields !== undefined) warn.push(`${label} cannot be limited by field, so the limit was ignored.`);
+  } else if (sc.fields !== undefined) warn.push(`${label}不能按字段限制，因此该限制已忽略。`);
   if (def.records) {
     const r = sc.records === undefined ? def.records[0] : String(sc.records);
-    if (!def.records.includes(r)) { warn.push(`${label} asked for records “${pkS(r, 20)}”, which OpenTick does not support for it, so it was left out. (Supported: ${def.records.join(', ')}.)`); return null; }
+    if (!def.records.includes(r)) { warn.push(`${label}请求了记录范围“${pkS(r, 20)}”，但 OpenTick 不支持该范围，因此已略过。（支持：${def.records.join(', ')}。）`); return null; }
     out.records = r;
-  } else if (sc.records !== undefined) warn.push(`${label} cannot be limited by record, so the limit was ignored.`);
+  } else if (sc.records !== undefined) warn.push(`${label}不能按记录限制，因此该限制已忽略。`);
   if (def.relationships) out.relationships = pkpSort(pkpArr(sc.relationships).map(x => pkS(x, 20)).filter(x => def.relationships.includes(x)).concat(pkpArr(sc.relationships).length ? [] : def.relationships));
   return out;
 }
@@ -211,30 +211,30 @@ function pkpConfirmDevice() { const d = pkpDevice(); d.confirmed = true; d.seen 
 // → { ok: true, scope } | { ok: false, missing: '<target>.<cap>', why }.  ctx: { fields: [..] | field: '..', recordId, relationship }
 function pkCan(packId, target, capId, ctx = {}) {
   const key = pkpKey(target, capId), no = why => ({ ok: false, missing: key, why });
-  const t = pkpTarget(target); let def = t && t.caps[capId]; if (!def) return no(`OpenTick has no permission “${capId}” for ${target}.`);
-  if (typeof Vault !== 'undefined' && Vault.locked) return no('OpenTick is locked. Enter your passphrase first; nothing is read or changed while it is locked.'); // (0.10.2: belt and braces: while locked the data on screen is an empty set, but a pack never gets to try)
+  const t = pkpTarget(target); let def = t && t.caps[capId]; if (!def) return no(`OpenTick 没有针对 ${target} 的权限“${capId}”。`);
+  if (typeof Vault !== 'undefined' && Vault.locked) return no('OpenTick 已锁定。请先输入你的口令；锁定期间不会读取或更改任何内容。'); // (0.10.2: belt and braces: while locked the data on screen is an empty set, but a pack never gets to try)
   const st = typeof pksState === 'function' ? pksState(packId) : '';
-  if (st !== 'installed') return no(st === 'disabled' ? 'This pack is switched off.' : st === 'removed' ? 'This pack has been removed.' : 'This pack is not installed.');
+  if (st !== 'installed') return no(st === 'disabled' ? '此扩展包已关闭。' : st === 'removed' ? '此扩展包已被移除。' : '此扩展包未安装。');
   if (target === 'pack:' + packId && def.kind !== 'create' && def.kind !== 'modify' && def.kind !== 'delete') return { ok: true, scope: {} }; // a pack reading its own sections needs no permission
   const c = pkpCap(packId, key), s = pkpState(c);
-  if (s !== 'granted') return no(s === 'denied' ? 'You said no to this when the pack was added.' : s === 'revoked' ? 'You turned this off.' : 'You have not allowed this.');
-  if (pkpUnconfirmed()) return no('This device is new to your account. Review the permissions your packs have on it first (Settings → Sections and packs).');
-  if (!pkpHere(packId, key, c)) return no('This is allowed on another device' + (c.dev ? ' (' + c.dev + ')' : '') + ', not on this one yet. Allow it here: Settings → Sections and packs → Permissions.');
+  if (s !== 'granted') return no(s === 'denied' ? '添加扩展包时你拒绝了此权限。' : s === 'revoked' ? '你已关闭此权限。' : '你尚未允许此权限。');
+  if (pkpUnconfirmed()) return no('此设备是你的账号的新设备。请先查看你的扩展包在此设备上的权限（设置 → 分区与扩展包）。');
+  if (!pkpHere(packId, key, c)) return no('此权限已在另一台设备上允许' + (c.dev ? '（' + c.dev + '）' : '') + '，但尚未在此设备上允许。在此处允许：设置 → 分区与扩展包 → 权限。');
   let real = target; // a slot is the section the person chose for it: its capabilities, fields and records are THAT section's (nothing is allowed for a slot nobody has bound, or whose section is gone)
   if (typeof saSlotName === 'function' && saSlotName(target)) {
-    real = saSlotTarget(packId, target); if (!real) return no(saSlotsOf(packId).some(x => x.id === saSlotName(target)) && (pksRec(packId).slots || {})[saSlotName(target)] ? 'The section you chose for this is gone. Choose another one (Settings → Sections and packs).' : 'You have not chosen which section this means yet (Settings → Sections and packs).');
-    const rt = pkpTarget(real), rd = rt && rt.caps[capId]; if (!rd) return no('That kind of section cannot do this.'); def = rd;
+    real = saSlotTarget(packId, target); if (!real) return no(saSlotsOf(packId).some(x => x.id === saSlotName(target)) && (pksRec(packId).slots || {})[saSlotName(target)] ? '你为此选择的分区已不存在。请选择另一个（设置 → 分区与扩展包）。' : '你尚未选择这指的是哪个分区（设置 → 分区与扩展包）。');
+    const rt = pkpTarget(real), rd = rt && rt.caps[capId]; if (!rd) return no('该类型的分区无法执行此操作。'); def = rd;
   }
   const sc = c.scope || {}, want = ctx.fields || (ctx.field ? [ctx.field] : []);
-  if (def.fields && want.length) { const miss = want.filter(f => !(sc.fields || []).includes(f)); if (miss.length) return no(`This permission does not include the field${miss.length > 1 ? 's' : ''} ${miss.join(', ')}.`); }
+  if (def.fields && want.length) { const miss = want.filter(f => !(sc.fields || []).includes(f)); if (miss.length) return no(`此权限不包括字段 ${miss.join(', ')}。`); }
   if (def.records && ctx.recordId !== undefined) {
     const rule = def.records.includes(sc.records) ? sc.records : def.records[0];
     if (rule !== 'all') { // ('all' = any of your records: the person allowed that, and it is shown as wide wherever it is asked or granted)
       const own = typeof pkpOwns === 'function' && pkpOwns(packId, real, ctx.recordId), linked = typeof pkpLinked === 'function' && pkpLinked(packId, real, ctx.recordId);
-      if (!(rule === 'pack-linked' ? own || linked : own)) return no(rule === 'pack-linked' ? 'This permission only covers records this pack made or is linked to.' : 'This permission only covers records this pack made. (You can allow more in Settings → Sections and packs → Permissions.)');
+      if (!(rule === 'pack-linked' ? own || linked : own)) return no(rule === 'pack-linked' ? '此权限仅涵盖此扩展包创建或关联的记录。' : '此权限仅涵盖此扩展包创建的记录。（你可以在设置 → 分区与扩展包 → 权限中允许更多。）');
     }
   }
-  if (ctx.relationship && def.relationships && !(sc.relationships || def.relationships).includes(ctx.relationship)) return no('This permission does not include that kind of link.');
+  if (ctx.relationship && def.relationships && !(sc.relationships || def.relationships).includes(ctx.relationship)) return no('此权限不包括该类型的链接。');
   return { ok: true, scope: sc };
 }
 
