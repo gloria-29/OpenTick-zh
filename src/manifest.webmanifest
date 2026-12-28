@@ -1,7 +1,8 @@
 {
   "name": "OpenTick",
   "short_name": "OpenTick",
-  "description": "Open-source to-do, calendar, habit and focus app",
+  "description": "开源的待办、日历、习惯与专注应用",
+  "lang": "zh-CN",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#ffffff",
