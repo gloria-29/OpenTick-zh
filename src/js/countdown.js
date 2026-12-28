@@ -22,7 +22,7 @@ function cdNormalise(c) {
   return c;
 }
 
-const CD_REMIND = [['', 'No reminder'], ['0', 'When it arrives'], ['60', '1 hour before'], ['1440', '1 day before'], ['10080', '1 week before'], ['0,1440', 'A day before and when it arrives']];
+const CD_REMIND = [['', '不提醒'], ['0', '到时提醒'], ['60', '提前 1 小时'], ['1440', '提前 1 天'], ['10080', '提前 1 周'], ['0,1440', '提前 1 天和到时各提醒一次']];
 const cdById = id => S.countdowns.find(c => c.id === id);
 const cdZone = c => (c.tz && tzValid(c.tz) ? c.tz : '');
 // the moment (ms) of a countdown. Floating times use this device's zone; a date with no time is the start of that day.
@@ -48,26 +48,26 @@ function cdLeft(c, now = Date.now()) {
 }
 // the short text for chips: "12 days", "3d 4h", "Today", "5 days ago"
 function cdShort(c, now = Date.now()) {
-  const L = cdLeft(c, now), ago = L.past ? ' ago' : '';
-  if (L.whole) return L.today ? 'Today' : `${L.days} day${L.days === 1 ? '' : 's'}${ago}`;
-  if (L.days) return `${L.days}d ${L.h}h${ago}`;
-  if (L.h) return `${L.h}h ${L.m}m${ago}`;
-  if (L.m) return `${L.m}m ${pad(L.s)}s${ago}`;
-  return `${L.s}s${ago}`;
+  const L = cdLeft(c, now), ago = L.past ? '前' : '';
+  if (L.whole) return L.today ? '今天' : `${L.days} 天${ago}`;
+  if (L.days) return `${L.days}天 ${L.h}小时${ago}`;
+  if (L.h) return `${L.h}小时 ${L.m}分${ago}`;
+  if (L.m) return `${L.m}分 ${pad(L.s)}秒${ago}`;
+  return `${L.s}秒${ago}`;
 }
 // the big number and its unit for a card
 function cdBig(c, now = Date.now()) {
   const L = cdLeft(c, now);
-  if (L.whole) return L.today ? { n: '0', u: 'Today', past: false } : { n: String(L.days), u: L.days === 1 ? 'day' : 'days', past: L.past };
-  if (L.days >= 1) return { n: String(L.days), u: L.days === 1 ? 'day' : 'days', past: L.past, sub: `${L.h}h ${pad(L.m)}m ${pad(L.s)}s` };
-  return { n: `${pad(L.h)}:${pad(L.m)}:${pad(L.s)}`, u: L.past ? 'ago' : 'left', past: L.past, small: true };
+  if (L.whole) return L.today ? { n: '0', u: '今天', past: false } : { n: String(L.days), u: '天', past: L.past };
+  if (L.days >= 1) return { n: String(L.days), u: '天', past: L.past, sub: `${L.h}小时 ${pad(L.m)}分 ${pad(L.s)}秒` };
+  return { n: `${pad(L.h)}:${pad(L.m)}:${pad(L.s)}`, u: L.past ? '已过' : '剩余', past: L.past, small: true };
 }
 // "Sat 12 Dec 2026, 9:00 AM" plus where it falls in your own time when the countdown has a zone
 function cdWhen(c, now = Date.now()) {
-  const L = cdLeft(c, now), z = cdZone(c), d = pYmd(L.date), base = `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`;
+  const L = cdLeft(c, now), z = cdZone(c), d = pYmd(L.date), base = `${d.getFullYear()}年${MONTHS[d.getMonth()].slice(0, 3)}${d.getDate()}日 ${DAYS[d.getDay()]}`;
   if (!c.time) return base + (z ? ` · ${tzCity(z)}` : '');
   if (!z || z === tzLocal()) return `${base}, ${fmtTime(c.time)}`;
-  return `${base}, ${fmtTime(c.time)} ${tzCity(z)} · ${tzFull(L.at, tzLocal())} your time`;
+  return `${base}，${fmtTime(c.time)} ${tzCity(z)} · 你的时间 ${tzFull(L.at, tzLocal())}`;
 }
 const cdScopeKey = () => { const f = S.settings.cd || {}; return f.list ? 'list:' + f.list : f.project ? 'project:' + f.project : f.tag ? 'tag:' + f.tag : ''; };
 function cdList(now = Date.now()) {
@@ -86,18 +86,18 @@ function cdHome(c) {
 function cdCard(c, now) {
   const b = cdBig(c, now), L = cdLeft(c, now), t = c.taskId && S.tasks.find(x => x.id === c.taskId && !x.deleted);
   return `<article class="cdc${b.past ? ' past' : ''}${L.today ? ' today' : ''}" style="--c:${esc(c.color)}" data-cdid="${esc(c.id)}">`
-    + `<button class="cdmain" data-act="cdedit" data-id="${esc(c.id)}" aria-label="Edit ${esc(c.name || 'countdown')}"><span class="cdi">${c.icon ? iconAny(c.icon, 20) : ic('hourglass', 20)}</span><span class="cdn">${esc(c.name || 'Untitled')}</span>`
+    + `<button class="cdmain" data-act="cdedit" data-id="${esc(c.id)}" aria-label="编辑 ${esc(c.name || '倒计时')}"><span class="cdi">${c.icon ? iconAny(c.icon, 20) : ic('hourglass', 20)}</span><span class="cdn">${esc(c.name || '无标题')}</span>`
     + `<span class="cdbig${b.small ? ' sm' : ''}" data-cdt="${esc(c.id)}"><b>${esc(b.n)}</b><i>${esc(b.u)}</i>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</span>`
-    + `<span class="cdw">${esc(cdWhen(c, now))}${c.repeat ? ` · ${ic('repeat', 11)} yearly` : ''}</span></button>`
-    + `<div class="cdm">${cdHome(c)}${t ? `<button class="tfc" data-act="cdtask" data-id="${esc(t.id)}" title="Open the task">${ic('check-circle', 12)} ${esc(t.title)}</button>` : ''}${c.remind.length ? `<span class="cdrem" title="Reminder set">${ic('bell', 12)}</span>` : ''}</div>`
+    + `<span class="cdw">${esc(cdWhen(c, now))}${c.repeat ? ` · ${ic('repeat', 11)} 每年重复` : ''}</span></button>`
+    + `<div class="cdm">${cdHome(c)}${t ? `<button class="tfc" data-act="cdtask" data-id="${esc(t.id)}" title="打开任务">${ic('check-circle', 12)} ${esc(t.title)}</button>` : ''}${c.remind.length ? `<span class="cdrem" title="已设置提醒">${ic('bell', 12)}</span>` : ''}</div>`
     + (c.note ? `<p class="cdnote">${esc(c.note)}</p>` : '') + `</article>`;
 }
 function renderCountdowns() {
   const f = S.settings.cd, now = Date.now(), l = cdList(now), sc = cdScopeKey();
-  const tools = `<select data-cdf="show" title="Show" aria-label="Show">${opts([['upcoming', 'Upcoming'], ['past', 'Past'], ['all', 'All']], f.show)}</select><select data-cdf="sort" title="Sort" aria-label="Sort">${opts([['soon', 'Soonest first'], ['name', 'Name'], ['added', 'Newest added']], f.sort)}</select>`
-    + `<select data-cdf="scope" title="Filter by list, project or tag" aria-label="Filter">${opts(scopeOptions('Everything'), sc)}</select><button class="btn pri" data-act="cdadd">${ic('plus', 16)}<span class="hide-m"> Countdown</span></button>`;
-  const empty = `<div class="empty">${ic('hourglass', 40)}<p>${S.countdowns.length ? 'Nothing matches this filter.' : 'Count down to a trip, an exam, a launch or a birthday.'}</p><button class="btn pri" data-act="cdadd">${ic('plus', 15)} New countdown</button></div>`;
-  $('#main').innerHTML = topHtml('Countdowns', tools) + `<div class="body">${l.length ? `<div class="cdgrid">${l.map(c => cdCard(c, now)).join('')}</div>` : empty}</div>`;
+  const tools = `<select data-cdf="show" title="显示" aria-label="显示">${opts([['upcoming', '即将到来'], ['past', '已过去'], ['all', '全部']], f.show)}</select><select data-cdf="sort" title="排序" aria-label="排序">${opts([['soon', '最近的在前'], ['name', '名称'], ['added', '最新添加']], f.sort)}</select>`
+    + `<select data-cdf="scope" title="按清单、项目或标签筛选" aria-label="筛选">${opts(scopeOptions('全部'), sc)}</select><button class="btn pri" data-act="cdadd">${ic('plus', 16)}<span class="hide-m"> 倒计时</span></button>`;
+  const empty = `<div class="empty">${ic('hourglass', 40)}<p>${S.countdowns.length ? '没有符合此筛选条件的内容。' : '为旅行、考试、发布或生日倒计时。'}</p><button class="btn pri" data-act="cdadd">${ic('plus', 15)} 新建倒计时</button></div>`;
+  $('#main').innerHTML = topHtml('倒计时', tools) + `<div class="body">${l.length ? `<div class="cdgrid">${l.map(c => cdCard(c, now)).join('')}</div>` : empty}</div>`;
 }
 // the strip on a list / project / tag page, and a short one on Today
 function cdStripHtml(eff, now = Date.now()) {
@@ -107,28 +107,28 @@ function cdStripHtml(eff, now = Date.now()) {
   else return '';
   if (!l.length) return '';
   l.sort((a, b) => cdLeft(a, now).at - cdLeft(b, now).at);
-  return `<div class="tplstrip cdstrip"><span class="tb-l">${ic('hourglass', 14)} Countdowns</span><div class="tb-c">${l.slice(0, 6).map(c => `<button class="tfc cdchip" style="--c:${esc(c.color)}" data-act="cdedit" data-id="${esc(c.id)}" title="${esc(cdWhen(c, now))}">${c.icon ? iconAny(c.icon, 13) : ''}<span>${esc(c.name || 'Untitled')}</span><b data-cdchip="${esc(c.id)}">${esc(cdShort(c, now))}</b></button>`).join('')}${l.length > 6 ? `<button class="tfc" data-act="page" data-page="countdowns">+${l.length - 6} more</button>` : ''}</div></div>`;
+  return `<div class="tplstrip cdstrip"><span class="tb-l">${ic('hourglass', 14)} 倒计时</span><div class="tb-c">${l.slice(0, 6).map(c => `<button class="tfc cdchip" style="--c:${esc(c.color)}" data-act="cdedit" data-id="${esc(c.id)}" title="${esc(cdWhen(c, now))}">${c.icon ? iconAny(c.icon, 13) : ''}<span>${esc(c.name || '无标题')}</span><b data-cdchip="${esc(c.id)}">${esc(cdShort(c, now))}</b></button>`).join('')}${l.length > 6 ? `<button class="tfc" data-act="page" data-page="countdowns">+${l.length - 6} 个更多</button>` : ''}</div></div>`;
 }
 
 /* ---------- the dialog ---------- */
 const cdTags = s => [...new Set(String(s || '').split(/[\s,]+/).map(g => g.replace(/^#/, '').toLowerCase()).filter(Boolean))];
 async function cdForm(c, preset = {}) {
   const isNew = !c, d = c || cdNormalise({ id: uid(), name: '', date: ymd(addDays(new Date(), 7)), ...preset });
-  const v = await formDialog({ title: isNew ? 'New countdown' : 'Edit countdown', ok: isNew ? 'Add' : 'Save', del: !isNew, fields: [
-    { k: 'name', label: 'Name', type: 'text', v: d.name, ph: 'e.g. Holiday in Lisbon' },
-    { k: 'date', label: 'Date', type: 'date', v: d.date },
-    { k: 'time', label: 'Time (optional: leave empty to count whole days)', type: 'time', v: d.time },
-    { k: 'tz', label: 'Time zone', type: 'select', v: d.tz, opts: [['', 'My own time (follows me when I travel)'], ...tzOptions(d.tz)] },
-    { k: 'repeat', label: 'Repeats', type: 'select', v: d.repeat, opts: [['', 'Once'], ['year', 'Every year']] },
-    { k: 'remind', label: 'Reminder', type: 'select', v: d.remind.join(','), opts: CD_REMIND.concat(CD_REMIND.some(o => o[0] === d.remind.join(',')) ? [] : [[d.remind.join(','), 'Custom']]) },
-    { k: 'icon', label: 'Icon', type: 'icon', v: d.icon },
-    { k: 'color', label: 'Colour', type: 'color', v: d.color },
-    { k: 'listId', label: 'List (optional)', type: 'select', v: d.listId, opts: [['', 'None'], ...listTree().map(({ l, depth }) => [l.id, ' '.repeat(depth) + l.name])] },
-    { k: 'projectId', label: 'Project (optional)', type: 'select', v: d.projectId, opts: [['', 'None'], ...S.projects.map(p => [p.id, p.name])] },
-    { k: 'tags', label: 'Tags (optional)', type: 'text', v: d.tags.join(' '), ph: 'travel family' },
-    { k: 'note', label: 'Note', type: 'textarea', v: d.note, rows: 2 },
-    ...(d.taskId && S.tasks.some(t => t.id === d.taskId && !t.deleted) ? [{ k: 'hint', type: 'hint', label: 'Linked to a task. Changing the task’s date does not change this countdown.' }] : []),
-  ], check: x => (!x.name.trim() ? 'Give the countdown a name' : !/^\d{4}-\d\d-\d\d$/.test(x.date) ? 'Choose a date' : '') });
+  const v = await formDialog({ title: isNew ? '新建倒计时' : '编辑倒计时', ok: isNew ? '添加' : '保存', del: !isNew, fields: [
+    { k: 'name', label: '名称', type: 'text', v: d.name, ph: '例如：去里斯本度假' },
+    { k: 'date', label: '日期', type: 'date', v: d.date },
+    { k: 'time', label: '时间（可选：留空则按整天计算）', type: 'time', v: d.time },
+    { k: 'tz', label: '时区', type: 'select', v: d.tz, opts: [['', '我的本地时间（旅行时随我变化）'], ...tzOptions(d.tz)] },
+    { k: 'repeat', label: '重复', type: 'select', v: d.repeat, opts: [['', '仅一次'], ['year', '每年']] },
+    { k: 'remind', label: '提醒', type: 'select', v: d.remind.join(','), opts: CD_REMIND.concat(CD_REMIND.some(o => o[0] === d.remind.join(',')) ? [] : [[d.remind.join(','), '自定义']]) },
+    { k: 'icon', label: '图标', type: 'icon', v: d.icon },
+    { k: 'color', label: '颜色', type: 'color', v: d.color },
+    { k: 'listId', label: '清单（可选）', type: 'select', v: d.listId, opts: [['', '无'], ...listTree().map(({ l, depth }) => [l.id, ' '.repeat(depth) + l.name])] },
+    { k: 'projectId', label: '项目（可选）', type: 'select', v: d.projectId, opts: [['', '无'], ...S.projects.map(p => [p.id, p.name])] },
+    { k: 'tags', label: '标签（可选）', type: 'text', v: d.tags.join(' '), ph: '旅行 家人' },
+    { k: 'note', label: '备注', type: 'textarea', v: d.note, rows: 2 },
+    ...(d.taskId && S.tasks.some(t => t.id === d.taskId && !t.deleted) ? [{ k: 'hint', type: 'hint', label: '已关联到一个任务。修改任务的日期不会改变这个倒计时。' }] : []),
+  ], check: x => (!x.name.trim() ? '请为倒计时起个名字' : !/^\d{4}-\d\d-\d\d$/.test(x.date) ? '请选择日期' : '') });
   if (!v) return null;
   if (v._del) { S.countdowns = S.countdowns.filter(x => x !== c); save(); renderMain(); return { deleted: true }; }
   const next = { ...d, name: v.name.trim(), date: v.date, time: v.time || '', tz: v.tz, repeat: v.repeat, remind: v.remind === '' ? [] : String(v.remind).split(',').map(Number), icon: v.icon || '', color: v.color, listId: v.listId, projectId: v.projectId, tags: cdTags(v.tags), note: v.note.trim() };
@@ -142,7 +142,7 @@ function cdFromTask(t) {
 }
 
 const CD_ACT = {
-  async cdadd() { const c = await cdForm(null); if (c && !c.deleted) { sfx('add'); toast('Countdown added'); } },
+  async cdadd() { const c = await cdForm(null); if (c && !c.deleted) { sfx('add'); toast('倒计时已添加'); } },
   async cdedit(el) { const c = cdById(el.dataset.id); if (c) await cdForm(c); },
   cdtask(el) { const t = S.tasks.find(x => x.id === el.dataset.id); if (!t) return; if (typeof setNav === 'function') setNav('list:' + t.listId); U.sel = t.id; refresh(); },
 };
