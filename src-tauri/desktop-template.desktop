@@ -3,7 +3,11 @@
 Version=1.0
 Type=Application
 Name={{name}}
+Name[zh_CN]=OpenTick
+GenericName[zh_CN]=任务管理器
 Comment={{comment}}
+Comment[zh_CN]=开源的滴答清单风格任务管理器
+Keywords[zh_CN]=任务;待办;习惯;笔记;课程表;
 Exec={{exec}} %u
 Icon={{icon}}
 Terminal=false
