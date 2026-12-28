@@ -7,20 +7,20 @@
    md.js asks MD_TASK for the html, so every place that renders Markdown gets this. Nothing here stores anything: the text holds only the reference. */
 
 const TP_REF = /^(?:"([^"]{1,200})"|([\w-]{3,40}))(?:@(\d{4}-\d{2}-\d{2}))?(?:\.([a-z]{2,12}))?$/i;
-const tpStatus = t => (t.status === 'wontdo' && t.expired ? 'Expired' : { open: 'Open', done: 'Completed', wontdo: "Won't do" }[t.status] || 'Open');
+const tpStatus = t => (t.status === 'wontdo' && t.expired ? '已过期' : { open: '未完成', done: '已完成', wontdo: '不做' }[t.status] || '未完成');
 const tpDay = ms => (ms ? fmtDate(ymd(new Date(ms))) : '');
 // every property you can show: [key, label, fn(view) -> text]. `view` is the task, or the occurrence of it that was asked for (see tpOcc)
 const TP_PROPS = [
-  ['title', 'Title', v => v.title], ['status', 'Status', v => v.occ === 'upcoming' ? 'Upcoming' : v.occ === 'skipped' ? 'Skipped' : tpStatus(v)],
-  ['due', 'Due date', v => (v.due ? fmtDate(v.due) : 'No date')], ['time', 'Time', v => (validHM(tmEff(v, v.due)) ? fmtTime(tmEff(v, v.due)) : '')], ['when', 'Due date and time', v => dueLabel({ ...v, time: tmEff(v, v.due) }) || 'No date'],
-  ['start', 'Start date', v => (v.start ? fmtDate(v.start) : '')], ['priority', 'Priority', v => PRIO[v.priority] || 'None'],
-  ['list', 'List', v => listOf(v.listId).name], ['tags', 'Tags', v => (v.tags || []).map(g => '#' + g).join(' ')],
-  ['subtasks', 'Subtasks done', v => { const s = v.subtasks || []; return s.length ? `${s.filter(x => x.done).length}/${s.length}` : ''; }],
-  ['progress', 'Progress', v => { const s = v.subtasks || []; return s.length ? Math.round(100 * s.filter(x => x.done).length / s.length) + '%' : v.status === 'done' ? '100%' : '0%'; }],
-  ['repeat', 'Repeat', v => repeatFull(v) || 'Does not repeat'], ['next', 'Next occurrence', v => { const n = v.repeat && v.status === 'open' && !v.virtual ? nextOcc(v) : ''; return n ? fmtDate(n) : ''; }],
-  ['reminder', 'Reminder', v => (v.reminder != null ? remLabel(v.reminder) : 'None')], ['duration', 'Duration', v => (durEff(v, v.due) ? fmtDur(durEff(v, v.due)) : '')],
-  ['created', 'Created', v => tpDay(v.created)], ['completed', 'Completed on', v => tpDay(v.doneAt)], ['overdue', 'Overdue?', v => (v.status === 'open' && v.due && v.due < todayStr() && v.occ !== 'upcoming' ? 'Overdue' : '')],
-  ['notes', 'Notes', v => String(v.notes || '').replace(/\s+/g, ' ').trim().slice(0, 300)], ['id', 'Id', v => v.id],
+  ['title', '标题', v => v.title], ['status', '状态', v => v.occ === 'upcoming' ? '即将到来' : v.occ === 'skipped' ? '已跳过' : tpStatus(v)],
+  ['due', '截止日期', v => (v.due ? fmtDate(v.due) : '无日期')], ['time', '时间', v => (validHM(tmEff(v, v.due)) ? fmtTime(tmEff(v, v.due)) : '')], ['when', '截止日期和时间', v => dueLabel({ ...v, time: tmEff(v, v.due) }) || '无日期'],
+  ['start', '开始日期', v => (v.start ? fmtDate(v.start) : '')], ['priority', '优先级', v => PRIO[v.priority] || '无'],
+  ['list', '清单', v => listOf(v.listId).name], ['tags', '标签', v => (v.tags || []).map(g => '#' + g).join(' ')],
+  ['subtasks', '已完成子任务', v => { const s = v.subtasks || []; return s.length ? `${s.filter(x => x.done).length}/${s.length}` : ''; }],
+  ['progress', '进度', v => { const s = v.subtasks || []; return s.length ? Math.round(100 * s.filter(x => x.done).length / s.length) + '%' : v.status === 'done' ? '100%' : '0%'; }],
+  ['repeat', '重复', v => repeatFull(v) || '不重复'], ['next', '下一次', v => { const n = v.repeat && v.status === 'open' && !v.virtual ? nextOcc(v) : ''; return n ? fmtDate(n) : ''; }],
+  ['reminder', '提醒', v => (v.reminder != null ? remLabel(v.reminder) : '无')], ['duration', '时长', v => (durEff(v, v.due) ? fmtDur(durEff(v, v.due)) : '')],
+  ['created', '创建于', v => tpDay(v.created)], ['completed', '完成于', v => tpDay(v.doneAt)], ['overdue', '是否已过期？', v => (v.status === 'open' && v.due && v.due < todayStr() && v.occ !== 'upcoming' ? '已过期' : '')],
+  ['notes', '笔记', v => String(v.notes || '').replace(/\s+/g, ' ').trim().slice(0, 300)], ['id', 'Id', v => v.id],
 ];
 const TP_KEYS = Object.fromEntries(TP_PROPS.map(p => [p[0], p]));
 const TP_ALIAS = { date: 'due', deadline: 'due', prio: 'priority', tag: 'tags', checklist: 'subtasks', done: 'status', name: 'title', text: 'title', location: 'list', recurrence: 'repeat', repeats: 'repeat', length: 'duration', finished: 'completed' };
@@ -49,19 +49,19 @@ function tpParse(ref) {
 const tpMiss = (what, why) => `<span class="tprop miss" title="${esc(why)}">${esc(what)}</span>`;
 // {{task:…}} in a sentence
 function tpProp(ref, noLinks) {
-  const r = tpParse(ref); if (!r) return tpMiss('{{task:…}}', 'This reference is not written the way {{task:ID.property}} is');
-  const t = tpFind(r.id, r.title); if (!t) return tpMiss('task?', 'No task with this ' + (r.title ? 'title' : 'id') + '. It may have been deleted.');
-  const key = r.prop || 'title', p = TP_KEYS[key]; if (!p) return tpMiss(key + '?', 'Unknown property “' + key + '”. Try: ' + TP_PROPS.map(x => x[0]).join(', '));
-  const o = tpOcc(t, r.date); if (o.kind === 'none') return tpMiss('no such date', 'This task has no occurrence on ' + r.date);
+  const r = tpParse(ref); if (!r) return tpMiss('{{task:…}}', '此引用不是 {{task:ID.property}} 的写法');
+  const t = tpFind(r.id, r.title); if (!t) return tpMiss('任务？', '没有此' + (r.title ? '标题' : ' id') + '的任务。它可能已被删除。');
+  const key = r.prop || 'title', p = TP_KEYS[key]; if (!p) return tpMiss(key + '？', '未知属性“' + key + '”。可尝试：' + TP_PROPS.map(x => x[0]).join('、'));
+  const o = tpOcc(t, r.date); if (o.kind === 'none') return tpMiss('无此日期', '此任务在 ' + r.date + ' 没有一次发生');
   const text = esc(p[2](o.v));
-  return noLinks ? `<span class="tprop">${text}</span>` : `<span class="tprop${key === 'overdue' && text ? ' late' : ''}" data-tk="${esc(t.id)}" role="button" tabindex="0" title="Task: ${esc(t.title)}. Click to open">${text || '<i>–</i>'}</span>`;
+  return noLinks ? `<span class="tprop">${text}</span>` : `<span class="tprop${key === 'overdue' && text ? ' late' : ''}" data-tk="${esc(t.id)}" role="button" tabindex="0" title="任务：${esc(t.title)}。点击打开">${text || '<i>–</i>'}</span>`;
 }
 // ![[task:…]] on a line of its own
 function tpEmbed(ref) {
-  const r = tpParse(ref); if (!r) return `<div class="embed emb-task miss"><small>Not a task reference: ${esc(ref)}</small></div>`;
-  const t = tpFind(r.id, r.title); if (!t) return `<div class="embed emb-task miss"><span class="tprop miss">task?</span><small>No task with this ${r.title ? 'title' : 'id'}. It may have been deleted.</small></div>`;
+  const r = tpParse(ref); if (!r) return `<div class="embed emb-task miss"><small>不是任务引用：${esc(ref)}</small></div>`;
+  const t = tpFind(r.id, r.title); if (!t) return `<div class="embed emb-task miss"><span class="tprop miss">任务？</span><small>没有此${r.title ? '标题' : ' id'}的任务。它可能已被删除。</small></div>`;
   const o = tpOcc(t, r.date), v = o.v;
-  if (o.kind === 'none') return `<div class="embed emb-task miss"><b class="et-t">${esc(t.title)}</b><small>No occurrence on ${esc(fmtDate(r.date))}</small></div>`;
+  if (o.kind === 'none') return `<div class="embed emb-task miss"><b class="et-t">${esc(t.title)}</b><small>在 ${esc(fmtDate(r.date))} 没有一次发生</small></div>`;
   const live = (o.kind === 'live' || o.kind === 'single') && !t.deleted, done = v.status === 'done', wd = v.status === 'wontdo';
   const bits = [];
   if (v.due) bits.push(`<span class="et-due${v.status === 'open' && v.due < todayStr() && o.kind !== 'upcoming' ? ' late' : ''}">${ic('calendar', 12)} ${esc(dueLabel({ ...v, time: tmEff(v, v.due) }))}</span>`);
@@ -70,9 +70,9 @@ function tpEmbed(ref) {
   for (const g of (v.tags || []).slice(0, 4)) bits.push(`<span class="et-g">#${esc(g)}</span>`);
   const sub = TP_KEYS.subtasks[2](v); if (sub) bits.push(`<span class="et-s">${ic('check-square', 12)} ${esc(sub)}</span>`);
   if (t.repeat) bits.push(`<span class="et-r">${ic('repeat', 12)} ${esc(repeatLabel(t.repeat))}</span>`);
-  const badge = { done: 'Completed occurrence', upcoming: 'Upcoming occurrence', skipped: 'Skipped occurrence' }[o.kind] || (r.date && o.kind === 'live' ? 'This occurrence' : '');
-  return `<div class="embed emb-task${done ? ' fin' : ''}${wd ? ' wd' : ''} p${v.priority || 0}" data-tk="${esc(t.id)}"><button type="button" class="chk${done ? ' on' : ''}" data-tkact="toggle" aria-label="${done ? 'Mark not done' : 'Mark done'}"${live ? '' : ' disabled'}></button>`
-    + `<div class="et-b"><a class="et-t" data-tk="${esc(t.id)}" role="button" tabindex="0" title="Open this task">${esc(v.title)}</a>${bits.length ? `<div class="et-m">${bits.join('')}</div>` : ''}${badge ? `<small class="et-o">${badge}${r.date ? ' · ' + esc(fmtDate(r.date)) : ''}</small>` : ''}</div></div>`;
+  const badge = { done: '已完成的一次', upcoming: '即将到来的一次', skipped: '已跳过的一次' }[o.kind] || (r.date && o.kind === 'live' ? '这一次' : '');
+  return `<div class="embed emb-task${done ? ' fin' : ''}${wd ? ' wd' : ''} p${v.priority || 0}" data-tk="${esc(t.id)}"><button type="button" class="chk${done ? ' on' : ''}" data-tkact="toggle" aria-label="${done ? '标为未完成' : '标为已完成'}"${live ? '' : ' disabled'}></button>`
+    + `<div class="et-b"><a class="et-t" data-tk="${esc(t.id)}" role="button" tabindex="0" title="打开此任务">${esc(v.title)}</a>${bits.length ? `<div class="et-m">${bits.join('')}</div>` : ''}${badge ? `<small class="et-o">${badge}${r.date ? ' · ' + esc(fmtDate(r.date)) : ''}</small>` : ''}</div></div>`;
 }
 MD_TASK = { prop: tpProp, embed: tpEmbed };
 // what a block's cached html depends on: the tasks it refers to (so a card in the block editor follows the task)
@@ -99,11 +99,11 @@ function tpSyntax(t, { date = '', prop = '', embed = false, byTitle = false } = 
 }
 // the occurrences you can pick for a repeating task: the one coming up, the next ones, and the ones already finished
 function tpChoices(t) {
-  const out = [['', 'Always the next one (follows the task)']];
+  const out = [['', '始终是下一次（跟随任务）']];
   if (!tpRepeats(t)) return out;
-  if (t.due && t.status === 'open') out.push([t.due, 'Now: ' + dueLabel({ ...t, time: tmEff(t, t.due) })]);
-  if (t.repeat && t.due && t.status === 'open') { const to = ymd(addDays(pYmd(t.due), 400)); for (const d of repeatDates(t, t.due, to).slice(0, 8)) out.push([d, 'Upcoming: ' + fmtDate(d)]); }
-  for (const x of tpDone(t).slice(0, 12)) if (x.due) out.push([x.due, 'Completed: ' + fmtDate(x.due)]);
+  if (t.due && t.status === 'open') out.push([t.due, '当前：' + dueLabel({ ...t, time: tmEff(t, t.due) })]);
+  if (t.repeat && t.due && t.status === 'open') { const to = ymd(addDays(pYmd(t.due), 400)); for (const d of repeatDates(t, t.due, to).slice(0, 8)) out.push([d, '即将到来：' + fmtDate(d)]); }
+  for (const x of tpDone(t).slice(0, 12)) if (x.due) out.push([x.due, '已完成：' + fmtDate(x.due)]);
   return out;
 }
 // opens the picker and calls back with the text to insert (or nothing if it was cancelled)
@@ -111,17 +111,17 @@ function taskRefPick(done) {
   const open = S.tasks.filter(t => !t.deleted && !t.log && t.status !== 'wontdo').sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1) || dueKey(a).localeCompare(dueKey(b)));
   const st = { t: null, date: '', as: 'embed', prop: 'due', title: false };
   const row = t => `<button type="button" class="lprow" data-tp="${t.id}"><span class="lpc">${t.status === 'done' ? ic('check', 14) : ''}</span><span class="lpt">${esc(t.title)}</span><small>${esc(t.repeat ? '↻ ' + repeatLabel(t.repeat) : t.due ? dueLabel(t) : listOf(t.listId).name)}</small></button>`;
-  const list = q => { q = q.trim().toLowerCase(); return open.filter(t => !q || (t.title + ' ' + (t.tags || []).join(' ')).toLowerCase().includes(q)).slice(0, 60).map(row).join('') || '<p class="hint">No matching tasks.</p>'; };
+  const list = q => { q = q.trim().toLowerCase(); return open.filter(t => !q || (t.title + ' ' + (t.tags || []).join(' ')).toLowerCase().includes(q)).slice(0, 60).map(row).join('') || '<p class="hint">没有匹配的任务。</p>'; };
   const stage2 = () => {
     const t = st.t, ch = tpChoices(t), view = tpOcc(t, st.date).v;
     return `<p class="hint"><b>${esc(t.title)}</b></p>`
-      + (ch.length > 1 ? `<label class="fld">Which occurrence?<select data-tpk="date">${opts(ch, st.date)}</select></label>` : '')
-      + `<div class="seg" role="tablist"><button class="${st.as === 'embed' ? 'on' : ''}" data-tpas="embed">Task card</button><button class="${st.as === 'prop' ? 'on' : ''}" data-tpas="prop">One property</button></div>`
-      + (st.as === 'prop' ? `<label class="fld">Show<select data-tpk="prop">${opts(TP_PROPS.map(p => [p[0], `${p[1]} — ${esc(String(p[2](view))).slice(0, 40) || '–'}`]), st.prop)}</select></label>` : '')
-      + `<label class="chkl"><input type="checkbox" data-tpk="title"${st.title ? ' checked' : ''}> Refer to it by its title instead of its id <small class="hint">(breaks if the task is renamed)</small></label>`
-      + `<p class="hint">Preview</p><div class="md tp-pv">${md(tpSyntax(t, { date: st.date, prop: st.prop, embed: st.as === 'embed', byTitle: st.title }))}</div><code class="tp-src">${esc(tpSyntax(t, { date: st.date, prop: st.prop, embed: st.as === 'embed', byTitle: st.title }))}</code>`;
+      + (ch.length > 1 ? `<label class="fld">哪一次？<select data-tpk="date">${opts(ch, st.date)}</select></label>` : '')
+      + `<div class="seg" role="tablist"><button class="${st.as === 'embed' ? 'on' : ''}" data-tpas="embed">任务卡片</button><button class="${st.as === 'prop' ? 'on' : ''}" data-tpas="prop">单个属性</button></div>`
+      + (st.as === 'prop' ? `<label class="fld">显示<select data-tpk="prop">${opts(TP_PROPS.map(p => [p[0], `${p[1]} — ${esc(String(p[2](view))).slice(0, 40) || '–'}`]), st.prop)}</select></label>` : '')
+      + `<label class="chkl"><input type="checkbox" data-tpk="title"${st.title ? ' checked' : ''}> 用标题而非 id 引用它 <small class="hint">（任务改名后会失效）</small></label>`
+      + `<p class="hint">预览</p><div class="md tp-pv">${md(tpSyntax(t, { date: st.date, prop: st.prop, embed: st.as === 'embed', byTitle: st.title }))}</div><code class="tp-src">${esc(tpSyntax(t, { date: st.date, prop: st.prop, embed: st.as === 'embed', byTitle: st.title }))}</code>`;
   };
-  openModal(`<h3>Insert a task</h3><div id="tp-1"><input id="tp-q" placeholder="Search tasks" autocomplete="off"><div class="lplist" id="tp-l">${list('')}</div></div><div id="tp-2" hidden></div><div class="mact"><button data-m="back" id="tp-back" hidden>Back</button><span class="sp"></span><button data-m="no">Cancel</button><button class="pri" data-m="ok" id="tp-ok" disabled>Insert</button></div>`, m => {
+  openModal(`<h3>插入任务</h3><div id="tp-1"><input id="tp-q" placeholder="搜索任务" autocomplete="off"><div class="lplist" id="tp-l">${list('')}</div></div><div id="tp-2" hidden></div><div class="mact"><button data-m="back" id="tp-back" hidden>返回</button><span class="sp"></span><button data-m="no">取消</button><button class="pri" data-m="ok" id="tp-ok" disabled>插入</button></div>`, m => {
     const q = $('#tp-q', m), p1 = $('#tp-1', m), p2 = $('#tp-2', m), ok = $('#tp-ok', m), back = $('#tp-back', m);
     if (!narrow(820)) q.focus();
     const paint2 = () => { p2.innerHTML = stage2(); };
@@ -140,7 +140,7 @@ function taskRefPick(done) {
 // toolbar / menu: put the reference into a textarea at the caret (an embed goes on a line of its own)
 function taskRefInsert(ta) {
   taskRefPick((text, embed) => {
-    if (!ta || !document.body.contains(ta)) { toast('Nowhere to insert it'); return; }
+    if (!ta || !document.body.contains(ta)) { toast('没有可插入的位置'); return; }
     const v = ta.value, a = ta.selectionStart == null ? v.length : ta.selectionStart, b = ta.selectionEnd == null ? a : ta.selectionEnd;
     const pre = embed && a > 0 && v[a - 1] !== '\n' ? '\n' : '', post = embed ? '\n' : '', ins = pre + text + post;
     ta.value = v.slice(0, a) + ins + v.slice(b); const at = a + ins.length; ta.focus(); ta.setSelectionRange(at, at);
