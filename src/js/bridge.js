@@ -12,7 +12,7 @@
    • The other direction: "openUrl" is a URL template (Settings → Integrations) that opens a task in another app (for example a focus app),
      and task.completed / task.reopened events are posted on BroadcastChannel 'opentick.bridge' and to paired embedding windows. */
 const BR_V = 1;
-const BR_PERMS = [['tasks:read', 'See your tasks, lists, projects and tags'], ['tasks:write', 'Add tasks and tick them off'], ['focus:write', 'Record focus time on a task'], ['countdowns:read', 'See your countdowns']];
+const BR_PERMS = [['tasks:read', '查看你的任务、清单、项目和标签'], ['tasks:write', '添加任务并将其勾选完成'], ['focus:write', '记录任务的专注时间'], ['countdowns:read', '查看你的倒计时']];
 const BR_LIMIT = { perMin: 120, tasks: 500 };
 const brCfg = () => { const c = S.settings.bridge || (S.settings.bridge = { on: false, apps: {}, openUrl: '' }); if (!c.apps || typeof c.apps !== 'object') c.apps = {}; return c; };
 const brOn = () => !!brCfg().on;
@@ -52,36 +52,36 @@ const BR_CMDS = {
     const l = S.tasks.filter(t => !t.deleted && !t.log && (st === 'all' || t.status === st) && scopeHas(sc, t) && brDue(t, a.due) && (!q || t.title.toLowerCase().includes(q)) && (!since || (t.u || 0) > since)).sort((x, y) => (x.due || '9') < (y.due || '9') ? -1 : (x.due || '9') > (y.due || '9') ? 1 : (x.order || 0) - (y.order || 0));
     return { count: l.length, tasks: l.slice(0, lim).map(t => brTask(t, inc)) };
   } },
-  'tasks.get': { perm: 'tasks:read', run: a => { const t = getT(brStr(a.id, 40)); if (!t || t.deleted) throw brErr('not_found', 'No such task'); return { task: brTask(t, brList(a.include)) }; } },
+  'tasks.get': { perm: 'tasks:read', run: a => { const t = getT(brStr(a.id, 40)); if (!t || t.deleted) throw brErr('not_found', '没有此任务'); return { task: brTask(t, brList(a.include)) }; } },
   // everything that changed since a time, and the ids that were deleted: the way to keep a companion app in step without a server
   'tasks.changes': { perm: 'tasks:read', run: a => {
     const since = +a.since || 0, now = Date.now(), inc = brList(a.include);
     return { now, tasks: S.tasks.filter(t => !t.log && (t.u || 0) > since).slice(0, BR_LIMIT.tasks).map(t => brTask(t, inc)), deleted: Object.entries(S.tomb).filter(([, ts]) => ts > since).map(([id]) => id).slice(0, 2000) };
   } },
   'tasks.add': { perm: 'tasks:write', run: a => {
-    const title = brStr(a.title, 500).trim(); if (!title) throw brErr('bad_args', 'title is required');
+    const title = brStr(a.title, 500).trim(); if (!title) throw brErr('bad_args', '必须提供标题');
     const o = { title, notes: brStr(a.notes, 20000), tags: brList(a.tags), priority: Math.max(0, Math.min(3, +a.priority || 0)) };
-    if (a.listId) { if (!S.lists.some(l => l.id === a.listId)) throw brErr('bad_args', 'Unknown listId'); o.listId = a.listId; }
-    if (a.due) { if (!/^\d{4}-\d\d-\d\d$/.test(a.due)) throw brErr('bad_args', 'due must be YYYY-MM-DD'); o.due = a.due; }
-    if (a.time) { if (!validHM(a.time)) throw brErr('bad_args', 'time must be HH:MM'); o.time = a.time.length === 4 ? '0' + a.time : a.time; if (!o.due) o.due = todayStr(); }
-    if (a.tz) { if (!tzValid(a.tz)) throw brErr('bad_args', 'Unknown tz'); o.tz = a.tz; }
+    if (a.listId) { if (!S.lists.some(l => l.id === a.listId)) throw brErr('bad_args', '未知的 listId'); o.listId = a.listId; }
+    if (a.due) { if (!/^\d{4}-\d\d-\d\d$/.test(a.due)) throw brErr('bad_args', 'due 必须是 YYYY-MM-DD 格式'); o.due = a.due; }
+    if (a.time) { if (!validHM(a.time)) throw brErr('bad_args', 'time 必须是 HH:MM 格式'); o.time = a.time.length === 4 ? '0' + a.time : a.time; if (!o.due) o.due = todayStr(); }
+    if (a.tz) { if (!tzValid(a.tz)) throw brErr('bad_args', '未知的 tz'); o.tz = a.tz; }
     if (+a.durationMin > 0) o.dur = Math.min(1440, Math.floor(+a.durationMin));
     const t = newTask(o); prefNewTask(t, {}); S.tasks.push(t); save(); if (typeof refresh === 'function') refresh();
     return { task: brTask(t) };
   } },
-  'tasks.complete': { perm: 'tasks:write', run: a => { const t = getT(brStr(a.id, 40)); if (!t || t.deleted) throw brErr('not_found', 'No such task'); if (t.status === 'open') { toggleDone(t); save(); if (typeof refresh === 'function') refresh(); } return { task: brTask(t) }; } },
-  'tasks.reopen': { perm: 'tasks:write', run: a => { const t = getT(brStr(a.id, 40)); if (!t || t.deleted) throw brErr('not_found', 'No such task'); if (t.status === 'done') { toggleDone(t); save(); if (typeof refresh === 'function') refresh(); } return { task: brTask(t) }; } },
+  'tasks.complete': { perm: 'tasks:write', run: a => { const t = getT(brStr(a.id, 40)); if (!t || t.deleted) throw brErr('not_found', '没有此任务'); if (t.status === 'open') { toggleDone(t); save(); if (typeof refresh === 'function') refresh(); } return { task: brTask(t) }; } },
+  'tasks.reopen': { perm: 'tasks:write', run: a => { const t = getT(brStr(a.id, 40)); if (!t || t.deleted) throw brErr('not_found', '没有此任务'); if (t.status === 'done') { toggleDone(t); save(); if (typeof refresh === 'function') refresh(); } return { task: brTask(t) }; } },
   // a focus session done in another app, logged with OpenTick's own focus history
   'focus.record': { perm: 'focus:write', run: (a, app) => {
-    const min = Math.round(+a.minutes), ts = +a.endedAt || Date.now(); if (!(min >= 1 && min <= 600)) throw brErr('bad_args', 'minutes must be 1 to 600');
-    const task = a.taskId ? getT(brStr(a.taskId, 40)) : null; if (a.taskId && (!task || task.deleted)) throw brErr('not_found', 'No such task');
-    if (ts > Date.now() + 6e4 || ts < Date.now() - 30 * 864e5) throw brErr('bad_args', 'endedAt must be within the last 30 days');
+    const min = Math.round(+a.minutes), ts = +a.endedAt || Date.now(); if (!(min >= 1 && min <= 600)) throw brErr('bad_args', 'minutes 必须为 1 到 600');
+    const task = a.taskId ? getT(brStr(a.taskId, 40)) : null; if (a.taskId && (!task || task.deleted)) throw brErr('not_found', '没有此任务');
+    if (ts > Date.now() + 6e4 || ts < Date.now() - 30 * 864e5) throw brErr('bad_args', 'endedAt 必须在最近 30 天内');
     S.pomo.push({ ts, min, task: task ? task.id : null, src: app }); actFocus(min, task ? task.id : null, ts); save(); return { recorded: true };
   } },
   'countdowns.list': { perm: 'countdowns:read', run: a => ({ countdowns: S.countdowns.filter(c => !c.archived && scopeHas(brStr(a.scope, 120), c)).map(brCountdown) }) },
   // bring OpenTick forward on a task, page or list
   'app.open': { perm: 'tasks:read', run: a => {
-    const op = ['open', 'page', 'nav'].includes(a.op) ? a.op : 'open'; if (op === 'open' && !getT(brStr(a.id, 40))) throw brErr('not_found', 'No such task');
+    const op = ['open', 'page', 'nav'].includes(a.op) ? a.op : 'open'; if (op === 'open' && !getT(brStr(a.id, 40))) throw brErr('not_found', '没有此任务');
     if (typeof wgRunCommand === 'function') wgRunCommand(JSON.stringify({ op, id: a.id, nav: a.id, page: a.id })); return { opened: true };
   } },
 };
@@ -90,10 +90,10 @@ const BR_CMDS = {
 async function brPairDialog(req, origin) {
   const want = (Array.isArray(req.args && req.args.permissions) ? req.args.permissions : []).filter(p => BR_PERMS.some(x => x[0] === p));
   const name = brStr((req.args && req.args.name) || req.app, 60), where = origin ? ` (${origin})` : '';
-  const v = await formDialog({ title: 'Connect an app', ok: 'Allow', fields: [
-    { k: 'h', type: 'hint', label: `“${name}”${where} wants to connect to OpenTick. Choose what it may do. You can disconnect it in Settings → Integrations at any time.` },
+  const v = await formDialog({ title: '连接应用', ok: '允许', fields: [
+    { k: 'h', type: 'hint', label: `“${name}”${where} 想要连接到 OpenTick。请选择它可以执行的操作。你可以随时在“设置 → 集成”中断开连接。` },
     ...BR_PERMS.map(([k, n]) => ({ k: 'p_' + k, type: 'check', label: n, v: want.includes(k) })),
-  ], check: x => (BR_PERMS.some(([k]) => x['p_' + k]) ? '' : 'Choose at least one permission, or press Cancel') });
+  ], check: x => (BR_PERMS.some(([k]) => x['p_' + k]) ? '' : '请至少选择一项权限，或点击“取消”') });
   if (!v) return null;
   return { name, perms: BR_PERMS.map(p => p[0]).filter(k => v['p_' + k]) };
 }
@@ -101,20 +101,20 @@ async function brPairDialog(req, origin) {
 async function bridgeCall(req, ctx = {}) {
   try {
     const cfg = brCfg(), cmd = String(req && req.cmd || ''), def = BR_CMDS[cmd], args = req && req.args && typeof req.args === 'object' ? req.args : {};
-    if (!cfg.on) return brErr('off', 'Integrations are switched off in OpenTick (Settings → Integrations).');
-    if (typeof Vault !== 'undefined' && Vault.locked) return brErr('locked', 'OpenTick is locked. Unlock it and try again.');
-    if (!def) return brErr('unknown_command', 'Unknown command: ' + cmd);
+    if (!cfg.on) return brErr('off', 'OpenTick 中的集成已关闭（设置 → 集成）。');
+    if (typeof Vault !== 'undefined' && Vault.locked) return brErr('locked', 'OpenTick 已锁定。请解锁后重试。');
+    if (!def) return brErr('unknown_command', '未知命令：' + cmd);
     if (cmd === 'hello') return brOk(def.run());
-    const app = brAppId(req.app); if (!app) return brErr('bad_args', 'app must be 2 to 40 characters: a-z, 0-9, dot, dash, underscore');
-    if (!brRate(app)) return brErr('rate_limited', 'Too many requests');
+    const app = brAppId(req.app); if (!app) return brErr('bad_args', 'app 必须为 2 到 40 个字符：a-z、0-9、点、连字符、下划线');
+    if (!brRate(app)) return brErr('rate_limited', '请求过多');
     if (cmd === 'pair') {
-      const g = await brPairDialog({ ...req, app }, ctx.origin); if (!g) return brErr('denied', 'The person declined.');
+      const g = await brPairDialog({ ...req, app }, ctx.origin); if (!g) return brErr('denied', '用户已拒绝。');
       const token = brToken(); cfg.apps[app] = { name: g.name, hash: await brHash(token), perms: g.perms, at: Date.now(), used: 0, origins: ctx.origin ? [ctx.origin] : [] }; save();
       return brOk({ token, permissions: g.perms });
     }
-    const rec = cfg.apps[app]; if (!rec || !req.token || (await brHash(req.token)) !== rec.hash) return brErr('unauthorized', 'Unknown app or wrong token. Pair again.');
-    if (ctx.origin && !(rec.origins || []).includes(ctx.origin)) return brErr('unauthorized', 'This app is paired for a different origin.');
-    if (def.perm && !rec.perms.includes(def.perm)) return brErr('forbidden', `This app was not given “${def.perm}”.`);
+    const rec = cfg.apps[app]; if (!rec || !req.token || (await brHash(req.token)) !== rec.hash) return brErr('unauthorized', '未知应用或令牌错误。请重新配对。');
+    if (ctx.origin && !(rec.origins || []).includes(ctx.origin)) return brErr('unauthorized', '此应用是为其他来源配对的。');
+    if (def.perm && !rec.perms.includes(def.perm)) return brErr('forbidden', `未授予此应用“${def.perm}”.`);
     rec.used = Date.now();
     const out = def.run(args, app); brSaveSoon();
     return brOk(out);
@@ -130,7 +130,7 @@ function bridgeParseUrl(raw) {
   let cmd = u.hostname === 'x-callback-url' ? u.pathname.replace(/^\/+/, '') : (u.hostname || '') + (u.pathname || '').replace(/\/+$/, ''); cmd = decodeURIComponent(cmd).replace(/^\/+/, '');
   if (!cmd && u.protocol === 'web+opentick:') cmd = u.pathname.replace(/^\/+/, '');
   const q = u.searchParams; let args = {};
-  try { if (q.get('args')) args = JSON.parse(q.get('args')); } catch (e) { return { cmd, bad: 'args is not valid JSON' }; }
+  try { if (q.get('args')) args = JSON.parse(q.get('args')); } catch (e) { return { cmd, bad: 'args 不是有效的 JSON' }; }
   if (!args || typeof args !== 'object' || Array.isArray(args)) args = {};
   for (const [k, v] of q) if (!BR_RESERVED.includes(k) && args[k] === undefined) args[k] = v;
   if (cmd === 'pair' && typeof args.permissions === 'string') args.permissions = args.permissions.split(/[\s,]+/).filter(Boolean);
@@ -150,7 +150,7 @@ async function bridgeHandleUrl(raw) {
   if (typeof llHandleUrl === 'function' && llHandleUrl(raw)) return true; // a link from the pack library's website (liblink.js): opens “Add a pack by code”, needs no integrations
   const r = bridgeParseUrl(raw); if (!r) return false;
   const res = r.bad ? brErr('bad_args', r.bad) : await bridgeCall({ app: r.app, token: r.token, cmd: r.cmd, args: r.args });
-  if (res.ok) { if (!brReply(r.success, { ok: '1', result: JSON.stringify(res.result) })) toast('Done: ' + r.cmd); }
+  if (res.ok) { if (!brReply(r.success, { ok: '1', result: JSON.stringify(res.result) })) toast('已完成：' + r.cmd); }
   else { const done = brReply(res.error.code === 'denied' ? (r.cancel || r.error) : r.error, { ok: '0', errorCode: res.error.code, errorMessage: res.error.message }); if (!done) toast(res.error.message); }
   return res;
 }
@@ -159,7 +159,7 @@ async function bridgeHandleUrl(raw) {
 window.addEventListener('message', async ev => {
   const m = ev.data; if (!m || typeof m !== 'object' || m.opentick !== 1 || !ev.source || typeof ev.source.postMessage !== 'function') return;
   if (WIDGET) return;
-  const origin = ev.origin && ev.origin !== 'null' ? ev.origin : '', res = origin ? await bridgeCall({ app: m.app, token: m.token, cmd: m.cmd, args: m.args }, { origin }) : brErr('bad_origin', 'Messages from an opaque origin are not accepted.');
+  const origin = ev.origin && ev.origin !== 'null' ? ev.origin : '', res = origin ? await bridgeCall({ app: m.app, token: m.token, cmd: m.cmd, args: m.args }, { origin }) : brErr('bad_origin', '不接受来自不透明来源的消息。');
   if (!origin) return;
   try { ev.source.postMessage({ opentick: 1, id: m.id == null ? null : m.id, ...res }, origin); } catch (e) { /* the sender went away */ }
 });
@@ -186,19 +186,19 @@ const brSendable = () => { const u = String(brCfg().openUrl || '').trim(); retur
 /* ---------- Settings → Integrations ---------- */
 function brAppsHtml() {
   const apps = Object.entries(brCfg().apps);
-  return apps.length ? apps.map(([id, a]) => `<div class="vrow br-app"><span><b>${esc(a.name || id)}</b> <small>${esc(id)}</small><br><small>${a.perms.map(p => esc((BR_PERMS.find(x => x[0] === p) || [p, p])[1])).join(' · ') || 'No permissions'}${a.used ? ' · last used ' + esc(fmtStamp(a.used, { year: true })) : ' · not used yet'}</small></span><button class="btn sm danger" data-act="brrevoke" data-app="${esc(id)}">Disconnect</button></div>`).join('') : '<p class="hint">No apps are connected.</p>';
+  return apps.length ? apps.map(([id, a]) => `<div class="vrow br-app"><span><b>${esc(a.name || id)}</b> <small>${esc(id)}</small><br><small>${a.perms.map(p => esc((BR_PERMS.find(x => x[0] === p) || [p, p])[1])).join(' · ') || '无权限'}${a.used ? ' · 上次使用 ' + esc(fmtStamp(a.used, { year: true })) : ' · 尚未使用'}</small></span><button class="btn sm danger" data-act="brrevoke" data-app="${esc(id)}">断开连接</button></div>`).join('') : '<p class="hint">没有已连接的应用。</p>';
 }
 function bridgeSettingsHtml() {
   const c = brCfg(), rows = brAppsHtml();
-  return `<h4 class="mh">Connect other apps</h4><p class="hint" style="margin-top:0">Lets an app you trust read or add tasks, tick them off or log focus time, using one documented interface. Nothing is shared until you approve an app, and everything stays on this device.</p>`
-    + `<label class="a11y-r tg"><span><b>Allow other apps to connect</b><small>Off by default. Switching it off stops every app at once.</small></span><input type="checkbox" data-pf="bridge.on"${c.on ? ' checked' : ''}></label>`
-    + `<h4 class="mh">Connected apps</h4><div class="vlist" id="br-apps">${rows}</div>`
-    + `<h4 class="mh">Open a task in another app</h4><label class="form one"><span class="hint">A link OpenTick opens from a task’s menu. Use {id} {title} {minutes} {list} {project} {tags} {due}.</span><input data-pf="bridge.openUrl" value="${esc(c.openUrl || '')}" placeholder="myapp://focus?title={title}&minutes={minutes}" autocomplete="off" spellcheck="false"></label>`
-    + `<p class="hint">Developers: the interface is described in docs/INTEGRATION.md in the OpenTick source.</p>`;
+  return `<h4 class="mh">连接其他应用</h4><p class="hint" style="margin-top:0">让受你信任的应用通过一个有文档说明的接口读取或添加任务、勾选完成任务或记录专注时间。在你批准某个应用之前不会共享任何内容，所有数据都保留在此设备上。</p>`
+    + `<label class="a11y-r tg"><span><b>允许其他应用连接</b><small>默认关闭。关闭后会立即停止所有应用的连接。</small></span><input type="checkbox" data-pf="bridge.on"${c.on ? ' checked' : ''}></label>`
+    + `<h4 class="mh">已连接的应用</h4><div class="vlist" id="br-apps">${rows}</div>`
+    + `<h4 class="mh">在其他应用中打开任务</h4><label class="form one"><span class="hint">OpenTick 从任务菜单打开的链接。可用 {id} {title} {minutes} {list} {project} {tags} {due}。</span><input data-pf="bridge.openUrl" value="${esc(c.openUrl || '')}" placeholder="myapp://focus?title={title}&minutes={minutes}" autocomplete="off" spellcheck="false"></label>`
+    + `<p class="hint">开发者：该接口的说明见 OpenTick 源代码中的 docs/INTEGRATION.md。</p>`;
 }
 const BR_ACT = {
-  brrevoke(el) { const c = brCfg(), id = el.dataset.app; if (c.apps[id]) { delete c.apps[id]; save(); const b = $('#br-apps'); if (b) b.innerHTML = brAppsHtml(); toast('Disconnected'); } },
-  bropen(el) { const t = getT(el.dataset.id); const u = t && brOpenUrl(t); if (u) openExternal(u); else toast('Set the link in Settings → Integrations first'); },
+  brrevoke(el) { const c = brCfg(), id = el.dataset.app; if (c.apps[id]) { delete c.apps[id]; save(); const b = $('#br-apps'); if (b) b.innerHTML = brAppsHtml(); toast('已断开连接'); } },
+  bropen(el) { const t = getT(el.dataset.id); const u = t && brOpenUrl(t); if (u) openExternal(u); else toast('请先在“设置 → 集成”中设置链接'); },
 };
 
 /* ---------- desktop and iOS apps: links arrive from the shell ----------
