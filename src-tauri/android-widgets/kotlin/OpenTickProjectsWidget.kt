@@ -15,9 +15,9 @@ class OpenTickProjectsWidget : OtBaseWidget() {
     override fun fill(context: Context, manager: AppWidgetManager, id: Int, rv: RemoteViews, data: JSONObject?, th: OtTheme) {
         val arr = items(data, "projects")
         val total = arr?.length() ?: 0
-        head(context, id, rv, th, H, "Projects", if (total > 0) "$total" else "", "add", "", "page", "home")
+        head(context, id, rv, th, H, "项目", if (total > 0) "$total" else "", "add", "", "page", "home")
         val rowsFit = fit(manager, id, 65, 60, ROWS)
-        emptyText(rv, th, H, data, total == 0, "No projects yet")
+        emptyText(rv, th, H, data, total == 0, "还没有项目")
         clearRows(rv, H)
         val shown = minOf(rowsFit, total)
         for (n in 0 until shown) {
@@ -33,7 +33,7 @@ class OpenTickProjectsWidget : OtBaseWidget() {
             row.setTextColor(R.id.ot_rp_pct, col)
             row.setImageViewBitmap(R.id.ot_rp_bar, OtUi.bar(480, 18, pct / 100f, col, th.line))
             val late = o.optInt("l", 0)
-            row.setTextViewText(R.id.ot_rp_meta, "${o.optInt("o", 0)} open" + (if (late > 0) " · $late overdue" else ""))
+            row.setTextViewText(R.id.ot_rp_meta, "${o.optInt("o", 0)} 项进行中" + (if (late > 0) " · $late 项逾期" else ""))
             row.setTextColor(R.id.ot_rp_meta, if (late > 0) th.red else th.muted)
             row.setOnClickPendingIntent(R.id.ot_rp_root, OtUi.appIntent(context, "nav", "project:$pid", (pid.hashCode() * 13) xor id))
             addRow(rv, H, row)
