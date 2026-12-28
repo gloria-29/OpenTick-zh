@@ -101,9 +101,9 @@ function liToggle(b) { // tick / untick a to-do item
 
 /* ---------- turning a block into another kind ---------- */
 const BK_TURN = [ // [id, label, hint, search words]
-  ['p', 'Text', 'Plain paragraph', 'paragraph text plain'], ['h1', 'Heading 1', 'Big section heading', 'heading title h1 #'], ['h2', 'Heading 2', 'Medium heading', 'heading h2 ##'],
-  ['h3', 'Heading 3', 'Small heading', 'heading h3 ###'], ['ul', 'Bulleted list', 'A list with bullets', 'bullet list unordered -'], ['ol', 'Numbered list', 'A list with numbers', 'number list ordered 1.'],
-  ['todo', 'To-do', 'A checkbox item', 'todo task checkbox check [ ]'], ['quote', 'Quote', 'Set a quotation apart', 'quote blockquote >'], ['code', 'Code', 'A block of code', 'code snippet ```'],
+  ['p', '文本', '普通段落', 'paragraph text plain 段落 文本 正文'], ['h1', '一级标题', '大号章节标题', 'heading title h1 # 标题 一级'], ['h2', '二级标题', '中号标题', 'heading h2 ## 标题 二级'],
+  ['h3', '三级标题', '小号标题', 'heading h3 ### 标题 三级'], ['ul', '无序列表', '带项目符号的列表', 'bullet list unordered - 列表 无序 项目符号'], ['ol', '有序列表', '带编号的列表', 'number list ordered 1. 列表 有序 编号'],
+  ['todo', '待办', '带复选框的条目', 'todo task checkbox check [ ] 待办 任务 复选框'], ['quote', '引用', '将引文单独排版', 'quote blockquote > 引用 引文'], ['code', '代码', '一段代码', 'code snippet ``` 代码 代码块'],
 ];
 const blkPlain = b => (b.kind === 'raw' || b.kind === 'table' ? blkSrc(b) : b.text);
 function blkTurn(b, to) {
