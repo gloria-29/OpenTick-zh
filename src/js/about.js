@@ -5,22 +5,22 @@ const OT_LINKS = () => ({ repo: OT_LICENSES.project.repository, issues: OT_LICEN
 // Tauri's rule for the Android version code (it must go up with every release); package.json stays the only source of the version
 const versionCode = v => { const m = /^(\d+)\.(\d+)\.(\d+)/.exec(String(v || '')); return m ? +m[1] * 1000000 + +m[2] * 1000 + +m[3] : null; };
 function runsAs() {
-  if (isAndroidApp()) return 'Android app';
-  if (isIosApp()) return 'iOS app';
-  if (TAURI()) return /Mac|Win|Linux/i.test(navigator.userAgent || '') ? 'Desktop app' : 'App';
-  try { if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return 'Installed web app'; } catch (e) { /* no matchMedia */ }
-  return 'Web page';
+  if (isAndroidApp()) return 'Android 应用';
+  if (isIosApp()) return 'iOS 应用';
+  if (TAURI()) return /Mac|Win|Linux/i.test(navigator.userAgent || '') ? '桌面应用' : '应用';
+  try { if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return '已安装的网页应用'; } catch (e) { /* no matchMedia */ }
+  return '网页';
 }
 function aboutHtml() {
   const L = OT_LINKS(), a = (u, t) => `<a href="${esc(u)}" data-ext target="_blank" rel="noopener noreferrer">${t}</a>`;
   const row = (k, v) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`;
-  return `<div class="about-dlg"><div class="about-h">${logoHtml(52)}<div><h3>OpenTick</h3><p>Open-source to-do, calendar, notes, habit and focus app</p></div></div>
-<table class="about-t"><tbody>${row('Version', `<b>${esc(APP_VERSION)}</b>`)}${OTMETA.built ? row('Built', esc(OTMETA.built)) : ''}${row('Runs as', esc(runsAs()))}${isAndroidApp() ? row('Android version code', esc(String(versionCode(APP_VERSION)))) : ''}${row('Licence', 'Unlicense — public domain')}${row('Maintainer', a('https://github.com/JebbyCodes', 'JebbyCodes on GitHub'))}</tbody></table>
-<h4 class="mh">Recently added</h4><ul class="about-l"><li>Packs with short codes, and a public pack library to browse</li><li>Statistics with a heatmap and filters, shareable as an image (History is opt-in)</li><li>Batch editing and adding many things from text</li><li>Task details and tag lists inside notes, linking by tags, printing</li><li>Tactile feedback; fixes for number keys, held keys, the phone task panel and notes across devices</li></ul><p class="hint">Details are in the <button class="lnk" data-m="ahelp">Help guide</button> and the changelog.</p>
-<h4 class="mh">Links</h4><ul class="about-l"><li>${a(L.repo, 'Source code')}</li><li>${a(L.issues, 'Report a problem or ask for a feature')}</li><li>${a(L.releases, 'Releases and downloads')}</li><li>${a(L.docs, 'Project documentation (README)')}</li><li><button class="lnk" data-m="ahelp">Help &amp; user guide (in the app)</button></li></ul>
-<h4 class="mh">Diagnostics</h4><p class="hint">Technical details of this app and this device, for a bug report. Nothing personal is in it unless you turn on “Show identifiers”.</p>${diagPanelHtml()}
-<div class="mact" style="justify-content:flex-start"><button data-m="alic">${ic('book-open', 15)} Open-source licences &amp; credits</button></div>
-<div class="mact"><button data-m="aback">Back to settings</button><button class="pri" data-m="ok">Done</button></div></div>`;
+  return `<div class="about-dlg"><div class="about-h">${logoHtml(52)}<div><h3>OpenTick</h3><p>开源的待办、日历、笔记、习惯与专注应用</p></div></div>
+<table class="about-t"><tbody>${row('版本', `<b>${esc(APP_VERSION)}</b>`)}${OTMETA.built ? row('构建时间', esc(OTMETA.built)) : ''}${row('运行形式', esc(runsAs()))}${isAndroidApp() ? row('Android 版本号', esc(String(versionCode(APP_VERSION)))) : ''}${row('许可证', 'Unlicense — 公共领域')}${row('维护者', a('https://github.com/JebbyCodes', 'GitHub 上的 JebbyCodes'))}</tbody></table>
+<h4 class="mh">最近新增</h4><ul class="about-l"><li>带短代码的扩展包，以及可浏览的公共扩展包库</li><li>带热力图和筛选器的统计，可分享为图片（历史记录为可选开启）</li><li>批量编辑，以及从文本批量添加</li><li>笔记内的任务详情和标签列表、按标签链接、打印</li><li>触觉反馈；修复数字键、长按键、手机任务面板和跨设备笔记的问题</li></ul><p class="hint">详情见<button class="lnk" data-m="ahelp">帮助指南</button>和更新日志。</p>
+<h4 class="mh">链接</h4><ul class="about-l"><li>${a(L.repo, '源代码')}</li><li>${a(L.issues, '报告问题或请求新功能')}</li><li>${a(L.releases, '发布与下载')}</li><li>${a(L.docs, '项目文档（README）')}</li><li><button class="lnk" data-m="ahelp">帮助与用户指南（应用内）</button></li></ul>
+<h4 class="mh">诊断信息</h4><p class="hint">此应用和此设备的技术详情，用于错误报告。除非你开启“显示标识符”，否则其中不含任何个人信息。</p>${diagPanelHtml()}
+<div class="mact" style="justify-content:flex-start"><button data-m="alic">${ic('book-open', 15)} 开源许可证与致谢</button></div>
+<div class="mact"><button data-m="aback">返回设置</button><button class="pri" data-m="ok">完成</button></div></div>`;
 }
 function openAbout() {
   openModal(aboutHtml(), m => {
@@ -38,15 +38,15 @@ function openAbout() {
 const licIds = c => splitLicense(c.license);
 const splitLicense = e => [...new Set(String(e || '').split(/\s+(?:OR|AND|WITH)\s+|[()]/i).map(s => s.trim()).filter(Boolean))];
 function licencesHtml(q, openText) {
-  if (openText) { const t = OT_LICENSES.texts[openText]; return `<h3>${esc(openText)}</h3><pre class="lic-txt" tabindex="0">${esc(t || 'The text of this licence is not bundled. See https://spdx.org/licenses/' + encodeURIComponent(openText))}</pre><div class="mact"><button data-m="lback">Back to the list</button></div>`; }
+  if (openText) { const t = OT_LICENSES.texts[openText]; return `<h3>${esc(openText)}</h3><pre class="lic-txt" tabindex="0">${esc(t || '此许可证的文本未随附。见 https://spdx.org/licenses/' + encodeURIComponent(openText))}</pre><div class="mact"><button data-m="lback">返回列表</button></div>`; }
   const f = String(q || '').trim().toLowerCase(), all = OT_LICENSES.components, list = all.filter(c => !f || (c.name + ' ' + c.license + ' ' + c.ecosystem).toLowerCase().includes(f));
-  const eco = { asset: 'Icons, logo and other bundled assets', android: 'Android', 'crates.io': 'Rust crates (compiled into the desktop / mobile app)', npm: 'JavaScript packages (build tooling)' };
+  const eco = { asset: '图标、徽标和其他随附资源', android: 'Android', 'crates.io': 'Rust crate（编译进桌面 / 移动应用）', npm: 'JavaScript 包（构建工具）' };
   const groups = ['asset', 'crates.io', 'android', 'npm'].map(g => [g, list.filter(c => c.ecosystem === g)]).filter(x => x[1].length);
-  return `<h3>Open-source licences &amp; credits</h3>
-<p class="hint">OpenTick is public domain (Unlicense). It is built with the following software; each is used under its own licence, shown here with the version it was built with. ${OT_LICENSES.notes.map(n => esc(n)).join(' ')}</p>
-<label class="lic-q"><span class="vh">Filter</span><input type="search" id="lic-q" placeholder="Filter by name or licence" value="${esc(q || '')}" autocomplete="off"></label>
-<div class="lic-list">${groups.map(([g, items]) => `<h4 class="mh">${eco[g] || g} <small>(${items.length})</small></h4>` + items.map(c => `<div class="lic-i"><div class="lic-h"><b>${esc(c.name)}</b>${c.version ? ` <span class="ver">${esc(c.version)}</span>` : ''}</div><div class="lic-m">${licIds(c).map(id => `<button class="lnk" data-lt="${esc(id)}">${esc(id)}</button>`).join(' <span aria-hidden="true">·</span> ')}${c.license === 'UNKNOWN' ? '<span class="lic-warn">licence not declared: check the project</span>' : ''} <span class="lic-s">${esc(c.scope || '')}</span></div>${c.copyright ? `<div class="lic-c">${esc(c.copyright)}</div>` : ''}${c.note ? `<div class="lic-n">${esc(c.note)}</div>` : ''}${c.url ? `<div class="lic-u"><a href="${esc(c.url)}" data-ext target="_blank" rel="noopener noreferrer">${esc(c.url)}</a></div>` : ''}</div>`).join('')).join('') || '<p class="hint">Nothing matches.</p>'}</div>
-<div class="mact"><button data-m="lall">${ic('book-open', 15)} OpenTick’s own licence</button><button data-m="lback">Back to About</button><button class="pri" data-m="ok">Done</button></div>`;
+  return `<h3>开源许可证与致谢</h3>
+<p class="hint">OpenTick 属于公共领域（Unlicense）。它使用以下软件构建；每款软件均按其自身许可证使用，此处显示构建时所用的版本。${OT_LICENSES.notes.map(n => esc(n)).join(' ')}</p>
+<label class="lic-q"><span class="vh">筛选</span><input type="search" id="lic-q" placeholder="按名称或许可证筛选" value="${esc(q || '')}" autocomplete="off"></label>
+<div class="lic-list">${groups.map(([g, items]) => `<h4 class="mh">${eco[g] || g} <small>(${items.length})</small></h4>` + items.map(c => `<div class="lic-i"><div class="lic-h"><b>${esc(c.name)}</b>${c.version ? ` <span class="ver">${esc(c.version)}</span>` : ''}</div><div class="lic-m">${licIds(c).map(id => `<button class="lnk" data-lt="${esc(id)}">${esc(id)}</button>`).join(' <span aria-hidden="true">·</span> ')}${c.license === 'UNKNOWN' ? '<span class="lic-warn">未声明许可证：请查看该项目</span>' : ''} <span class="lic-s">${esc(c.scope || '')}</span></div>${c.copyright ? `<div class="lic-c">${esc(c.copyright)}</div>` : ''}${c.note ? `<div class="lic-n">${esc(c.note)}</div>` : ''}${c.url ? `<div class="lic-u"><a href="${esc(c.url)}" data-ext target="_blank" rel="noopener noreferrer">${esc(c.url)}</a></div>` : ''}</div>`).join('')).join('') || '<p class="hint">没有匹配项。</p>'}</div>
+<div class="mact"><button data-m="lall">${ic('book-open', 15)} OpenTick 自身的许可证</button><button data-m="lback">返回关于</button><button class="pri" data-m="ok">完成</button></div>`;
 }
 function openLicences(q, text) {
   openModal(licencesHtml(q, text), m => {
