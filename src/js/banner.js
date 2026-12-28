@@ -4,18 +4,18 @@
    shrunk to a small JPEG when it is chosen, so it stays light on the saved data and on sync. Settings can hide them all.
    Every value is checked before it reaches CSS (a banner can arrive from another device through sync). */
 const BANNER_GRADS = [
-  ['Dawn', '#f6d365', '#fda085', 120], ['Ocean', '#4facfe', '#7fe0e8', 135], ['Meadow', '#96e6a1', '#d4fc79', 120], ['Orchid', '#a18cd1', '#fbc2eb', 120],
-  ['Rose', '#ff9a9e', '#fad0c4', 120], ['Mint', '#84fab0', '#8fd3f4', 120], ['Dusk', '#6a7fdb', '#b983ff', 135], ['Sand', '#e6c9a8', '#f3e5d0', 120],
-  ['Slate', '#56667a', '#2f3b4a', 135], ['Night', '#1c2b4a', '#3a5a7c', 135], ['Forest', '#2f6b4f', '#7fb77e', 135], ['Ember', '#e4572e', '#f3a712', 135],
+  ['黎明', '#f6d365', '#fda085', 120], ['海洋', '#4facfe', '#7fe0e8', 135], ['草甸', '#96e6a1', '#d4fc79', 120], ['兰花', '#a18cd1', '#fbc2eb', 120],
+  ['玫瑰', '#ff9a9e', '#fad0c4', 120], ['薄荷', '#84fab0', '#8fd3f4', 120], ['黄昏', '#6a7fdb', '#b983ff', 135], ['沙滩', '#e6c9a8', '#f3e5d0', 120],
+  ['石板', '#56667a', '#2f3b4a', 135], ['夜晚', '#1c2b4a', '#3a5a7c', 135], ['森林', '#2f6b4f', '#7fb77e', 135], ['余烬', '#e4572e', '#f3a712', 135],
 ];
 const BANNER_PATS = {
-  dots: ['Dots', c => `<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='3' cy='3' r='1.5' fill='${c}'/><circle cx='13' cy='13' r='1.5' fill='${c}'/></svg>`, 20],
-  grid: ['Grid', c => `<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><path d='M0 .5H24M.5 0V24' stroke='${c}' stroke-width='1' fill='none'/></svg>`, 24],
-  lines: ['Lines', c => `<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><path d='M-2 14L14 -2M2 18L18 2' stroke='${c}' stroke-width='1.3' fill='none'/></svg>`, 16],
-  waves: ['Waves', c => `<svg xmlns='http://www.w3.org/2000/svg' width='40' height='16'><path d='M0 8Q10 0 20 8T40 8' stroke='${c}' stroke-width='1.3' fill='none'/></svg>`, 40],
-  plus: ['Crosses', c => `<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22'><path d='M11 7v8M7 11h8' stroke='${c}' stroke-width='1.3' fill='none'/></svg>`, 22],
+  dots: ['圆点', c => `<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><circle cx='3' cy='3' r='1.5' fill='${c}'/><circle cx='13' cy='13' r='1.5' fill='${c}'/></svg>`, 20],
+  grid: ['网格', c => `<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'><path d='M0 .5H24M.5 0V24' stroke='${c}' stroke-width='1' fill='none'/></svg>`, 24],
+  lines: ['斜线', c => `<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><path d='M-2 14L14 -2M2 18L18 2' stroke='${c}' stroke-width='1.3' fill='none'/></svg>`, 16],
+  waves: ['波浪', c => `<svg xmlns='http://www.w3.org/2000/svg' width='40' height='16'><path d='M0 8Q10 0 20 8T40 8' stroke='${c}' stroke-width='1.3' fill='none'/></svg>`, 40],
+  plus: ['十字', c => `<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22'><path d='M11 7v8M7 11h8' stroke='${c}' stroke-width='1.3' fill='none'/></svg>`, 22],
 };
-const BANNER_TYPES = [['none', 'None'], ['color', 'Colour'], ['gradient', 'Gradient'], ['pattern', 'Pattern'], ['image', 'Image']];
+const BANNER_TYPES = [['none', '无'], ['color', '纯色'], ['gradient', '渐变'], ['pattern', '图案'], ['image', '图片']];
 const BANNER_IMG_RE = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const BANNER_HEX = /^#[0-9a-fA-F]{6}$/;
 const BANNER_IMG_MAX = 190 * 1024; // bytes of the stored picture
@@ -43,18 +43,18 @@ function bannerCss(banner, fallback = '#4772fa') {
 function bannerHtml(kind, o) {
   if (!o || S.settings.banners === false) return ''; const css = bannerCss(o.banner, o.color); if (!css) return '';
   const b = bannerClean(o.banner);
-  return `<button type="button" class="bnr${b.size === 'slim' ? ' slim' : ''} t-${b.type}" data-act="bannedit" data-kind="${kind}" data-id="${esc(o.id)}" style="${css}" title="Change the banner" aria-label="Change the banner"><span class="bnr-e">${ic('image', 13)}<small>Banner</small></span></button>`;
+  return `<button type="button" class="bnr${b.size === 'slim' ? ' slim' : ''} t-${b.type}" data-act="bannedit" data-kind="${kind}" data-id="${esc(o.id)}" style="${css}" title="更换横幅" aria-label="更换横幅"><span class="bnr-e">${ic('image', 13)}<small>横幅</small></span></button>`;
 }
 const bannerOf = (kind, id) => (kind === 'project' ? projectOf(id) : S.lists.find(l => l.id === id)) || null;
 function bannerSet(o, b) { const c = bannerClean(b); if (c && b.type !== 'none') o.banner = c; else delete o.banner; }
 
 // shrink a picked picture to a small JPEG data URL (≤ BANNER_IMG_MAX)
 async function bannerImageFromFile(file) {
-  if (!file || !/^image\//.test(file.type || '') && !/\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i.test(file.name || '')) throw new Error('Please choose a picture (JPG, PNG, WebP…).');
+  if (!file || !/^image\//.test(file.type || '') && !/\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i.test(file.name || '')) throw new Error('请选择一张图片（JPG、PNG、WebP…）。');
   const url = URL.createObjectURL(file);
   try {
-    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('That picture could not be read.')); i.src = url; });
-    let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height; if (!w || !h) throw new Error('That picture could not be read.');
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('无法读取这张图片。')); i.src = url; });
+    let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height; if (!w || !h) throw new Error('无法读取这张图片。');
     let scale = Math.min(1, 1200 / w, 900 / h), q = 0.8, out = '';
     for (let i = 0; i < 8; i++) {
       const cw = Math.max(64, Math.round(w * scale)), ch = Math.max(32, Math.round(h * scale)), cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
@@ -63,31 +63,31 @@ async function bannerImageFromFile(file) {
       if (out.length * 0.75 <= BANNER_IMG_MAX) break;
       if (q > 0.5) q -= 0.1; else scale *= 0.8;
     }
-    if (out.length * 0.75 > BANNER_IMG_MAX * 1.6) throw new Error('That picture is too detailed to keep as a banner. Try a smaller one.');
+    if (out.length * 0.75 > BANNER_IMG_MAX * 1.6) throw new Error('这张图片细节太多，无法用作横幅。请换一张更小的。');
     return out;
   } finally { URL.revokeObjectURL(url); }
 }
 
 /* ---------- the editor: used inside the list / project forms and in its own dialog ---------- */
-const bannerSw = (cur, attr) => `<div class="sw">${COLORS.map(([c, n]) => `<button type="button" style="--c:${c}" class="${c === cur ? 'on' : ''}" data-${attr}="${c}" title="${n}" aria-label="${n}"></button>`).join('')}<input type="color" data-bnf="${attr === 'bc' ? 'c' : 'x'}" value="${BANNER_HEX.test(cur || '') ? cur : '#4772fa'}" title="Custom colour"></div>`;
+const bannerSw = (cur, attr) => `<div class="sw">${COLORS.map(([c, n]) => `<button type="button" style="--c:${c}" class="${c === cur ? 'on' : ''}" data-${attr}="${c}" title="${n}" aria-label="${n}"></button>`).join('')}<input type="color" data-bnf="${attr === 'bc' ? 'c' : 'x'}" value="${BANNER_HEX.test(cur || '') ? cur : '#4772fa'}" title="自定义颜色"></div>`;
 function bannerPane(b, fallback) {
-  if (b.type === 'color') return `<div class="lbl">Colour${bannerSw(b.c || fallback, 'bc')}</div>`;
+  if (b.type === 'color') return `<div class="lbl">颜色${bannerSw(b.c || fallback, 'bc')}</div>`;
   if (b.type === 'gradient') {
     const cur = BANNER_GRADS.findIndex(g => g[1] === b.a && g[2] === b.b && g[3] === b.angle);
-    return `<div class="lbl">Gradient<div class="bn-grads">${BANNER_GRADS.map((g, i) => `<button type="button" class="${i === cur ? 'on' : ''}" data-bg="${i}" title="${g[0]}" aria-label="${g[0]}" style="background:linear-gradient(${g[3]}deg,${g[1]},${g[2]})"></button>`).join('')}</div></div>
-<div class="bn-row"><label class="inl">From <input type="color" data-bnf="a" value="${b.a || '#4772fa'}"></label><label class="inl">To <input type="color" data-bnf="b" value="${b.b || '#8e5cf7'}"></label><label class="bn-ang">Angle <input type="range" min="0" max="360" step="5" data-bnf="angle" value="${b.angle}"><output>${b.angle}°</output></label></div>`;
+    return `<div class="lbl">渐变<div class="bn-grads">${BANNER_GRADS.map((g, i) => `<button type="button" class="${i === cur ? 'on' : ''}" data-bg="${i}" title="${g[0]}" aria-label="${g[0]}" style="background:linear-gradient(${g[3]}deg,${g[1]},${g[2]})"></button>`).join('')}</div></div>
+<div class="bn-row"><label class="inl">起始 <input type="color" data-bnf="a" value="${b.a || '#4772fa'}"></label><label class="inl">结束 <input type="color" data-bnf="b" value="${b.b || '#8e5cf7'}"></label><label class="bn-ang">角度 <input type="range" min="0" max="360" step="5" data-bnf="angle" value="${b.angle}"><output>${b.angle}°</output></label></div>`;
   }
-  if (b.type === 'pattern') return `<div class="lbl">Pattern<div class="bn-pats">${Object.entries(BANNER_PATS).map(([k, p]) => `<button type="button" class="${b.pat === k ? 'on' : ''}" data-bp="${k}" style="background-color:${b.c || fallback};background-image:url('data:image/svg+xml,${encodeURIComponent(p[1]('rgba(255,255,255,.4)'))}');background-size:${p[2]}px">${p[0]}</button>`).join('')}</div></div><div class="lbl">Colour${bannerSw(b.c || fallback, 'bc')}</div>`;
-  if (b.type === 'image') return `<div class="bn-row"><button type="button" class="btn" data-bnact="pick">${ic('upload', 15)} ${b.img ? 'Choose another picture' : 'Choose a picture…'}</button>${b.img ? '<button type="button" class="btn" data-bnact="rmimg">Remove picture</button>' : ''}</div>
-${b.img ? `<label class="bn-ang">Position <input type="range" min="0" max="100" data-bnf="y" value="${b.y}"><output>${b.y}%</output></label><p class="hint">Slide to choose which part of a tall picture shows. Pictures are shrunk to a small file on this device.</p>` : '<p class="hint">JPG, PNG or WebP. The picture is shrunk and softened so it stays quiet behind your list.</p>'}`;
-  return '<p class="hint">No banner. Pick a type above to add one.</p>';
+  if (b.type === 'pattern') return `<div class="lbl">图案<div class="bn-pats">${Object.entries(BANNER_PATS).map(([k, p]) => `<button type="button" class="${b.pat === k ? 'on' : ''}" data-bp="${k}" style="background-color:${b.c || fallback};background-image:url('data:image/svg+xml,${encodeURIComponent(p[1]('rgba(255,255,255,.4)'))}');background-size:${p[2]}px">${p[0]}</button>`).join('')}</div></div><div class="lbl">颜色${bannerSw(b.c || fallback, 'bc')}</div>`;
+  if (b.type === 'image') return `<div class="bn-row"><button type="button" class="btn" data-bnact="pick">${ic('upload', 15)} ${b.img ? '换一张图片' : '选择图片…'}</button>${b.img ? '<button type="button" class="btn" data-bnact="rmimg">移除图片</button>' : ''}</div>
+${b.img ? `<label class="bn-ang">位置 <input type="range" min="0" max="100" data-bnf="y" value="${b.y}"><output>${b.y}%</output></label><p class="hint">滑动选择高图片的显示部分。图片会在本设备上缩小为小文件。</p>` : '<p class="hint">JPG、PNG 或 WebP。图片会被缩小并柔化，安静地衬在清单后方。</p>'}`;
+  return '<p class="hint">暂无横幅。在上方选择一种类型来添加。</p>';
 }
 function bannerFields(d, fallback) {
   const b = d.banner;
-  return `<div class="lbl bnf" id="bnf">Banner<div class="bn-prev-w"><div class="bnr bn-prev${b.size === 'slim' ? ' slim' : ''}" id="bn-prev" style="${bannerCss(b, fallback)}"></div></div>
+  return `<div class="lbl bnf" id="bnf">横幅<div class="bn-prev-w"><div class="bnr bn-prev${b.size === 'slim' ? ' slim' : ''}" id="bn-prev" style="${bannerCss(b, fallback)}"></div></div>
 <div class="seg full bn-tabs">${BANNER_TYPES.map(([k, n]) => `<button type="button" class="${b.type === k ? 'on' : ''}" data-bt="${k}">${n}</button>`).join('')}</div>
 <div class="bn-pane" id="bn-pane">${bannerPane(b, fallback)}</div>
-${b.type !== 'none' ? `<div class="bn-row"><span class="bn-l">Height</span><div class="seg">${[['slim', 'Slim'], ['std', 'Standard']].map(([k, n]) => `<button type="button" class="${(b.size || 'std') === k ? 'on' : ''}" data-bz="${k}">${n}</button>`).join('')}</div></div>` : ''}</div>`;
+${b.type !== 'none' ? `<div class="bn-row"><span class="bn-l">高度</span><div class="seg">${[['slim', '纤细'], ['std', '标准']].map(([k, n]) => `<button type="button" class="${(b.size || 'std') === k ? 'on' : ''}" data-bz="${k}">${n}</button>`).join('')}</div></div>` : ''}</div>`;
 }
 // d.banner is the draft being edited; `redraw` repaints the whole section, preview repaints just the strip
 function bannerWire(m, d, fallback = () => '#4772fa') {
@@ -118,7 +118,7 @@ function bannerWire(m, d, fallback = () => '#4772fa') {
       if (b.dataset.bz) { d.banner.size = b.dataset.bz; $$('[data-bz]', m).forEach(x => x.classList.toggle('on', x === b)); prev(); return true; }
       if (b.dataset.bnact === 'rmimg') { delete d.banner.img; redraw(); return true; }
       if (b.dataset.bnact === 'pick') {
-        (async () => { try { const [f] = await pickFiles('image/*', false); if (!f) return; d.banner.img = await bannerImageFromFile(f); d.banner.y = 50; redraw(); } catch (err) { toast(err.message || 'Could not use that picture'); } })();
+        (async () => { try { const [f] = await pickFiles('image/*', false); if (!f) return; d.banner.img = await bannerImageFromFile(f); d.banner.y = 50; redraw(); } catch (err) { toast(err.message || '无法使用这张图片'); } })();
         return true;
       }
       return false;
@@ -129,7 +129,7 @@ const bannerDraft = b => (bannerOk(b) ? { ...bannerClean(b) } : { type: 'none', 
 // banner choice for something that already exists, in a dialog of its own (click the banner, or use the list menu)
 function openBannerDialog(kind, id) {
   const o = bannerOf(kind, id); if (!o) return; const d = { banner: bannerDraft(o.banner) };
-  openModal(`<h3>Banner · ${esc(o.name)}</h3><div class="form one">${bannerFields(d, o.color)}</div><p class="hint">Banners are kept calm on purpose. You can hide them everywhere in Settings.</p><div class="mact">${bannerOk(o.banner) ? '<button class="danger" data-m="rm">Remove</button>' : ''}<span class="sp"></span><button data-m="no">Cancel</button><button class="pri" data-m="ok">Save</button></div>`, m => {
+  openModal(`<h3>横幅 · ${esc(o.name)}</h3><div class="form one">${bannerFields(d, o.color)}</div><p class="hint">横幅特意保持低调。你可以在设置中隐藏所有横幅。</p><div class="mact">${bannerOk(o.banner) ? '<button class="danger" data-m="rm">移除</button>' : ''}<span class="sp"></span><button data-m="no">取消</button><button class="pri" data-m="ok">保存</button></div>`, m => {
     const bw = bannerWire(m, d, () => o.color); m.oninput = bw.input; m.onchange = bw.change;
     m.onclick = e => {
       if (bw.click(e)) return;
