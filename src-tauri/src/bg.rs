@@ -159,19 +159,19 @@ fn refresh_tray(app: &AppHandle, plan: &Value, label: &mut String) {
     let mut tip = String::from("OpenTick");
     let mut title = String::new();
     if let Some(c) = cur {
-        lines.push(format!("Now  ·  {}", describe(c)));
-        tip = format!("Now: {}{}", c.n, if c.r.is_empty() { String::new() } else { format!(" · {}", c.r) });
+        lines.push(format!("现在  ·  {}", describe(c)));
+        tip = format!("现在：{}{}", c.n, if c.r.is_empty() { String::new() } else { format!(" · {}", c.r) });
         title = c.r.clone();
     }
     if let Some(n) = nxt.as_ref() {
-        lines.push(format!("Next  ·  {}", describe(n)));
+        lines.push(format!("下一节  ·  {}", describe(n)));
         if cur.is_none() {
-            tip = format!("Next: {}{}", n.n, if n.r.is_empty() { String::new() } else { format!(" · {}", n.r) });
+            tip = format!("下一节：{}{}", n.n, if n.r.is_empty() { String::new() } else { format!(" · {}", n.r) });
             title = n.r.clone();
         }
     }
     if cur.is_none() && nxt.is_none() {
-        lines.push(if locked { "Timetable hidden while locked or encrypted (see Settings → Encryption)".to_string() } else { "No lessons coming up".to_string() });
+        lines.push(if locked { "已锁定或已加密，课程表已隐藏（见“设置 → 加密”）".to_string() } else { "接下来没有课程".to_string() });
     }
     let sig = format!("{}|{}|{}", lines.join("/"), today.len(), today.iter().map(|l| l.a as i64).sum::<i64>());
     if sig == *label {
@@ -190,15 +190,15 @@ fn refresh_tray(app: &AppHandle, plan: &Value, label: &mut String) {
         }
         if !today.is_empty() {
             menu.append(&PredefinedMenuItem::separator(app)?)?;
-            menu.append(&MenuItem::new(app, "Today", false, None::<&str>)?)?;
+            menu.append(&MenuItem::new(app, "今日", false, None::<&str>)?)?;
             for l in &today {
                 let mark = if l.a <= now && now < l.b { "▶ " } else { "    " };
                 menu.append(&MenuItem::new(app, format!("{}{}", mark, describe(l)), false, None::<&str>)?)?;
             }
         }
         menu.append(&PredefinedMenuItem::separator(app)?)?;
-        menu.append(&MenuItem::with_id(app, "open", "Open OpenTick", true, None::<&str>)?)?;
-        menu.append(&MenuItem::with_id(app, "quit", "Quit OpenTick", true, None::<&str>)?)?;
+        menu.append(&MenuItem::with_id(app, "open", "打开 OpenTick", true, None::<&str>)?)?;
+        menu.append(&MenuItem::with_id(app, "quit", "退出 OpenTick", true, None::<&str>)?)?;
         Ok(menu)
     };
     if let Ok(menu) = build() {
@@ -211,8 +211,8 @@ fn refresh_tray(app: &AppHandle, plan: &Value, label: &mut String) {
 fn ensure_tray(app: &AppHandle, inner: &mut Inner, want: bool) {
     if want && !inner.tray_on {
         let menu = match Menu::new(app).and_then(|m| {
-            m.append(&MenuItem::with_id(app, "open", "Open OpenTick", true, None::<&str>)?)?;
-            m.append(&MenuItem::with_id(app, "quit", "Quit OpenTick", true, None::<&str>)?)?;
+            m.append(&MenuItem::with_id(app, "open", "打开 OpenTick", true, None::<&str>)?)?;
+            m.append(&MenuItem::with_id(app, "quit", "退出 OpenTick", true, None::<&str>)?)?;
             Ok(m)
         }) {
             Ok(m) => m,
@@ -503,7 +503,7 @@ fn set_autostart(on: bool) -> Result<(), String> {
     if on {
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let body = format!(
-            "[Desktop Entry]\nType=Application\nName=OpenTick\nComment=Reminders and timetable in the background\nExec=\"{}\" --background\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
+            "[Desktop Entry]\nType=Application\nName=OpenTick\nComment=在后台提供提醒与课程表\nExec=\"{}\" --background\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
             exe_path()?
         );
         std::fs::write(&file, body).map_err(|e| e.to_string())
@@ -557,7 +557,7 @@ fn set_autostart(_on: bool) -> Result<(), String> {
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 fn link_desktop_entry(exe: &str) -> String {
     let q = exe.replace('\\', "\\\\").replace('"', "\\\"").replace('%', "%%").replace('$', "\\$").replace('`', "\\`");
-    format!("[Desktop Entry]\nType=Application\nName=OpenTick links\nExec=\"{}\" %u\nTerminal=false\nNoDisplay=true\nMimeType=x-scheme-handler/opentick;\n", q)
+    format!("[Desktop Entry]\nType=Application\nName=OpenTick 链接\nExec=\"{}\" %u\nTerminal=false\nNoDisplay=true\nMimeType=x-scheme-handler/opentick;\n", q)
 }
 
 /// The `reg` calls that register (or remove) the opentick: scheme for the current Windows user.
