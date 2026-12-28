@@ -39,49 +39,49 @@ function skToday() {
 // [id, keys, label, group, when, run, legacy]. repeat: ms = holding the key keeps going, at most once every so many ms (moving through tasks or weeks);
 // without it a held key does its job once (see skHeldGuard below)
 const SK = [
-  ...Array.from({ length: 9 }, (_, i) => ({ id: 'go' + (i + 1), keys: [String(i + 1)], label: () => { const n = skNavLabel(i); return n ? 'Go to ' + n : 'Go to button ' + (i + 1); }, group: 'Go to', run: () => skPageGo(i), when: () => !!skNav(i) })),
-  { id: 'viewnext', keys: ['v'], label: 'Next view in this section (List, Board, Matrix …)', group: 'Go to', run: () => skCycleView(1), when: () => { const s = secOf(U.page); return !!s && viewsOf(s).length > 1; } },
-  { id: 'viewprev', keys: ['Shift+V'], label: 'Previous view in this section', group: 'Go to', run: () => skCycleView(-1), when: () => { const s = secOf(U.page); return !!s && viewsOf(s).length > 1; } },
-  { id: 'newtask', keys: ['n'], label: 'New task', group: 'Create', run: () => { const a = $('#add'); if (a) a.focus(); }, when: () => !!$('#add') },
-  { id: 'newnote', keys: ['Shift+N'], label: 'New note', group: 'Create', run: () => { U.page = 'notes'; U.sel = null; render(); ACT.noteadd(); } },
-  { id: 'newtpl', keys: ['Shift+T'], label: 'New template', group: 'Create', run: () => TPL_ACT.tpladd() },
-  { id: 'newlist', keys: ['Shift+L'], label: 'New list', group: 'Create', run: () => ACT.addlist() },
-  { id: 'addtext', keys: ['Shift+A'], label: 'Add several from text (tasks, events, notes, habits …)', group: 'Create', run: () => tbOpen() },
+  ...Array.from({ length: 9 }, (_, i) => ({ id: 'go' + (i + 1), keys: [String(i + 1)], label: () => { const n = skNavLabel(i); return n ? '前往' + n : '前往按钮 ' + (i + 1); }, group: '前往', run: () => skPageGo(i), when: () => !!skNav(i) })),
+  { id: 'viewnext', keys: ['v'], label: '此分区中的下一个视图（清单、看板、矩阵…）', group: '前往', run: () => skCycleView(1), when: () => { const s = secOf(U.page); return !!s && viewsOf(s).length > 1; } },
+  { id: 'viewprev', keys: ['Shift+V'], label: '此分区中的上一个视图', group: '前往', run: () => skCycleView(-1), when: () => { const s = secOf(U.page); return !!s && viewsOf(s).length > 1; } },
+  { id: 'newtask', keys: ['n'], label: '新任务', group: '创建', run: () => { const a = $('#add'); if (a) a.focus(); }, when: () => !!$('#add') },
+  { id: 'newnote', keys: ['Shift+N'], label: '新笔记', group: '创建', run: () => { U.page = 'notes'; U.sel = null; render(); ACT.noteadd(); } },
+  { id: 'newtpl', keys: ['Shift+T'], label: '新模板', group: '创建', run: () => TPL_ACT.tpladd() },
+  { id: 'newlist', keys: ['Shift+L'], label: '新清单', group: '创建', run: () => ACT.addlist() },
+  { id: 'addtext', keys: ['Shift+A'], label: '从文本批量添加（任务、事件、笔记、习惯…）', group: '创建', run: () => tbOpen() },
   // (Mod+K is also Link inside a note; skKey leaves it to the editor there)
-  { id: 'search', keys: ['Mod+K', '/'], label: 'Search', group: 'Search & commands', typing: true, modal: false, run: () => { const sq = $('#modal.on #setq'); if (sq) { sq.focus(); return; } if (!$('#modal.on')) openSearch(''); } },
-  { id: 'palette', keys: ['Mod+Shift+P'], label: 'Command palette', group: 'Search & commands', typing: true, modal: false, run: () => { if (!$('#modal.on')) openPalette(); } },
-  { id: 'settings', keys: ['Mod+,'], label: 'Settings', group: 'Search & commands', run: () => openSettings(), modal: false, typing: true },
-  { id: 'complete', keys: ['x'], label: 'Complete or reopen the selected task', group: 'Tasks', run: () => { const t = skTask(); if (t) { toggleDone(t); save(); refresh(); } }, when: () => !!skTask() },
-  { id: 'trash', keys: ['Delete'], label: 'Move the selected task to the bin', group: 'Tasks', run: () => ACT.del(), when: () => !!skTask() },
-  { id: 'duetoday', keys: ['d'], label: 'Due today', group: 'Tasks', run: () => ACT.qdate({ dataset: { w: 'today' } }), when: () => !!skTask() },
-  { id: 'duetom', keys: ['Shift+D'], label: 'Due tomorrow', group: 'Tasks', run: () => ACT.qdate({ dataset: { w: 'tomorrow' } }), when: () => !!skTask() },
-  { id: 'rename', keys: ['e'], label: 'Edit the title of the selected task', group: 'Tasks', run: () => { const i = $('#detail .dtitle'); if (i) { i.focus(); if (i.select) i.select(); } }, when: () => !!skTask() },
-  { id: 'next', keys: ['j'], label: 'Select the next task', group: 'Tasks', run: () => skMove(1), when: () => (U.page === 'tasks' || U.page === 'matrix') && skRow().length > 0, repeat: 60 },
-  { id: 'prev', keys: ['k'], label: 'Select the previous task', group: 'Tasks', run: () => skMove(-1), when: () => (U.page === 'tasks' || U.page === 'matrix') && skRow().length > 0, repeat: 60 },
-  { id: 'prevp', keys: ['ArrowLeft'], label: 'Previous day, week or month', group: 'Calendar & timetable', run: () => skShift(-1), when: skCalPage, repeat: 180 },
-  { id: 'nextp', keys: ['ArrowRight'], label: 'Next day, week or month', group: 'Calendar & timetable', run: () => skShift(1), when: skCalPage, repeat: 180 },
-  { id: 'today', keys: ['t'], label: 'Jump to today', group: 'Calendar & timetable', run: () => skToday(), when: skCalPage },
-  { id: 'timer', keys: [' '], label: 'Start or pause the timer', group: 'Focus timer', run: () => { ACT.ptoggle(); renderMain(); }, when: () => U.page === 'focus' && !/^(BUTTON|A)$/.test((document.activeElement || {}).tagName || '') },
-  { id: 'side', keys: ['['], label: 'Show or hide the sidebar', group: 'Panels', run: () => uiToggle('side') },
-  { id: 'detail', keys: [']'], label: 'Show or hide the task details', group: 'Panels', run: () => uiToggle('detail') },
-  { id: 'focus', keys: ['\\'], label: 'Focus mode (hide both panels)', group: 'Panels', run: () => uiFocus() },
-  { id: 'esc', keys: ['Escape'], label: 'Close a window or the task details', group: 'Panels', legacy: true },
-  { id: 'bold', keys: ['Mod+B'], label: 'Bold (in notes)', group: 'Editing', legacy: true },
-  { id: 'italic', keys: ['Mod+I'], label: 'Italic (in notes)', group: 'Editing', legacy: true },
-  { id: 'link', keys: ['Mod+K'], label: 'Link (in notes)', group: 'Editing', legacy: true, alsoText: true },
-  { id: 'indent', keys: ['Tab', 'Shift+Tab'], label: 'Indent or outdent a list item (in notes)', group: 'Editing', legacy: true },
-  { id: 'undo', keys: ['Mod+Z'], label: 'Undo (in a text box)', group: 'Editing', legacy: true },
-  { id: 'redo', keys: ['Mod+Shift+Z', 'Mod+Y'], label: 'Redo (in a text box)', group: 'Editing', legacy: true },
-  { id: 'help', keys: ['?'], label: 'Show this list of shortcuts', group: 'This window', run: () => openShortcuts() },
+  { id: 'search', keys: ['Mod+K', '/'], label: '搜索', group: '搜索与命令', typing: true, modal: false, run: () => { const sq = $('#modal.on #setq'); if (sq) { sq.focus(); return; } if (!$('#modal.on')) openSearch(''); } },
+  { id: 'palette', keys: ['Mod+Shift+P'], label: '命令面板', group: '搜索与命令', typing: true, modal: false, run: () => { if (!$('#modal.on')) openPalette(); } },
+  { id: 'settings', keys: ['Mod+,'], label: '设置', group: '搜索与命令', run: () => openSettings(), modal: false, typing: true },
+  { id: 'complete', keys: ['x'], label: '完成或重新打开所选任务', group: '任务', run: () => { const t = skTask(); if (t) { toggleDone(t); save(); refresh(); } }, when: () => !!skTask() },
+  { id: 'trash', keys: ['Delete'], label: '将所选任务移到回收站', group: '任务', run: () => ACT.del(), when: () => !!skTask() },
+  { id: 'duetoday', keys: ['d'], label: '截止日期设为今天', group: '任务', run: () => ACT.qdate({ dataset: { w: 'today' } }), when: () => !!skTask() },
+  { id: 'duetom', keys: ['Shift+D'], label: '截止日期设为明天', group: '任务', run: () => ACT.qdate({ dataset: { w: 'tomorrow' } }), when: () => !!skTask() },
+  { id: 'rename', keys: ['e'], label: '编辑所选任务的标题', group: '任务', run: () => { const i = $('#detail .dtitle'); if (i) { i.focus(); if (i.select) i.select(); } }, when: () => !!skTask() },
+  { id: 'next', keys: ['j'], label: '选择下一个任务', group: '任务', run: () => skMove(1), when: () => (U.page === 'tasks' || U.page === 'matrix') && skRow().length > 0, repeat: 60 },
+  { id: 'prev', keys: ['k'], label: '选择上一个任务', group: '任务', run: () => skMove(-1), when: () => (U.page === 'tasks' || U.page === 'matrix') && skRow().length > 0, repeat: 60 },
+  { id: 'prevp', keys: ['ArrowLeft'], label: '上一天、上一周或上一月', group: '日历与课程表', run: () => skShift(-1), when: skCalPage, repeat: 180 },
+  { id: 'nextp', keys: ['ArrowRight'], label: '下一天、下一周或下一月', group: '日历与课程表', run: () => skShift(1), when: skCalPage, repeat: 180 },
+  { id: 'today', keys: ['t'], label: '跳到今天', group: '日历与课程表', run: () => skToday(), when: skCalPage },
+  { id: 'timer', keys: [' '], label: '开始或暂停计时器', group: '专注计时器', run: () => { ACT.ptoggle(); renderMain(); }, when: () => U.page === 'focus' && !/^(BUTTON|A)$/.test((document.activeElement || {}).tagName || '') },
+  { id: 'side', keys: ['['], label: '显示或隐藏侧边栏', group: '面板', run: () => uiToggle('side') },
+  { id: 'detail', keys: [']'], label: '显示或隐藏任务详情', group: '面板', run: () => uiToggle('detail') },
+  { id: 'focus', keys: ['\\'], label: '专注模式（隐藏两个面板）', group: '面板', run: () => uiFocus() },
+  { id: 'esc', keys: ['Escape'], label: '关闭窗口或任务详情', group: '面板', legacy: true },
+  { id: 'bold', keys: ['Mod+B'], label: '粗体（在笔记中）', group: '编辑', legacy: true },
+  { id: 'italic', keys: ['Mod+I'], label: '斜体（在笔记中）', group: '编辑', legacy: true },
+  { id: 'link', keys: ['Mod+K'], label: '链接（在笔记中）', group: '编辑', legacy: true, alsoText: true },
+  { id: 'indent', keys: ['Tab', 'Shift+Tab'], label: '增加或减少列表项缩进（在笔记中）', group: '编辑', legacy: true },
+  { id: 'undo', keys: ['Mod+Z'], label: '撤销（在文本框中）', group: '编辑', legacy: true },
+  { id: 'redo', keys: ['Mod+Shift+Z', 'Mod+Y'], label: '重做（在文本框中）', group: '编辑', legacy: true },
+  { id: 'help', keys: ['?'], label: '显示此快捷键列表', group: '此窗口', run: () => openShortcuts() },
   // more places to go and things to make; no key until the person chooses one (Settings → Keyboard)
-  ...[['gotasks', 'tasks', 'Tasks'], ['gonotes', 'notes', 'Notes'], ['gocal', 'calendar', 'Calendar'], ['gohabits', 'habits', 'Habits'], ['goprojects', 'home', 'Projects'], ['gocontacts', 'contacts', 'Contacts'], ['gostats', 'stats', 'Statistics']].map(([id, sec, name]) => ({ id, keys: [], label: 'Go to ' + name, group: 'Go to', run: () => skGoSec(sec), when: () => (typeof secsAll === 'function' ? secsAll().some(x => x[0] === sec) : true) })),
-  { id: 'newproject', keys: [], label: 'New project', group: 'Create', run: () => openProjectForm(null) },
+  ...[['gotasks', 'tasks', '任务'], ['gonotes', 'notes', '笔记'], ['gocal', 'calendar', '日历'], ['gohabits', 'habits', '习惯'], ['goprojects', 'home', '项目'], ['gocontacts', 'contacts', '联系人'], ['gostats', 'stats', '统计']].map(([id, sec, name]) => ({ id, keys: [], label: '前往' + name, group: '前往', run: () => skGoSec(sec), when: () => (typeof secsAll === 'function' ? secsAll().some(x => x[0] === sec) : true) })),
+  { id: 'newproject', keys: [], label: '新项目', group: '创建', run: () => openProjectForm(null) },
 ];
 function skGoSec(sec) { if (typeof secsAll === 'function' && !secsAll().some(x => x[0] === sec)) return; U.pinKey = null; ACT.page({ dataset: { page: sectionTarget(sec), sec } }); }
 const skLabel = s => (typeof s.label === 'function' ? s.label() : s.label);
 
 /* ---- reading a key ---- */
-const SK_NAMES = { ' ': 'Space', arrowleft: '←', arrowright: '→', arrowup: '↑', arrowdown: '↓', escape: 'Esc', delete: 'Del', tab: 'Tab', enter: 'Enter' };
+const SK_NAMES = { ' ': '空格', arrowleft: '←', arrowright: '→', arrowup: '↑', arrowdown: '↓', escape: 'Esc', delete: 'Del', tab: 'Tab', enter: 'Enter' };
 function skParse(combo) {
   combo = String(combo == null ? '' : combo); // (one step of a shortcut: 'Mod+Shift+P'; the key may be '+' itself, and Space is written ' ' or 'Space')
   const parts = combo === '+' ? ['+'] : combo.length > 1 && combo.endsWith('+') ? [...combo.slice(0, -1).split('+').filter(Boolean), '+'] : combo.split('+').filter(Boolean), key = parts.pop(), mods = new Set(parts); return { mod: mods.has('Mod'), shift: mods.has('Shift'), alt: mods.has('Alt'), key: key === 'Space' ? ' ' : key };
@@ -105,7 +105,7 @@ function skCaps(combo) {
   if (c.mod) out.push(SK_MAC ? '⌘' : 'Ctrl'); if (c.alt) out.push(SK_MAC ? '⌥' : 'Alt'); if (c.shift) out.push(SK_MAC ? '⇧' : 'Shift');
   out.push(SK_NAMES[c.key.toLowerCase()] || (c.key.length === 1 ? c.key.toUpperCase() : c.key)); return out;
 }
-const skKbd = combo => (typeof skSteps === 'function' ? skSteps(combo) : [combo]).map(st => `<span class="skk">${skCaps(st).map(x => `<kbd>${esc(x)}</kbd>`).join('')}</span>`).join('<em>then</em>');
+const skKbd = combo => (typeof skSteps === 'function' ? skSteps(combo) : [combo]).map(st => `<span class="skk">${skCaps(st).map(x => `<kbd>${esc(x)}</kbd>`).join('')}</span>`).join('<em>然后</em>');
 // every action: the built-in ones, and "Go to / New entry in" for each custom or pack section (shortcuts.js)
 const skAll = () => (typeof skDyn === 'function' ? SK.concat(skDyn()) : SK);
 const skById = id => skAll().find(s => s.id === id);
@@ -115,7 +115,7 @@ const skKeysOf = s => (typeof skEffective === 'function' ? skEffective(s) : s.ke
 function skHintKey(id) { const s = skById(id); if (!s) return ''; return skKeysOf(s).filter(k => skCanonSafe(k)).sort((a, b) => skWeight(a) - skWeight(b))[0] || ''; }
 const skCanonSafe = k => (typeof skCanon === 'function' ? skCanon(k) : k);
 const skWeight = k => { const st = typeof skSteps === 'function' ? skSteps(k) : [k]; return st.length * 10 + st.reduce((n, x) => { const c = skParse(x); return n + (c.mod ? 1 : 0) + (c.alt ? 1 : 0) + (c.shift ? 1 : 0); }, 0); };
-const skText = combo => (typeof skSteps === 'function' ? skSteps(combo) : [combo]).map(st => skCaps(st).join(SK_MAC ? '' : '+')).join(' then ');
+const skText = combo => (typeof skSteps === 'function' ? skSteps(combo) : [combo]).map(st => skCaps(st).join(SK_MAC ? '' : '+')).join(' 然后 ');
 const skOn = () => !SK_PHONE;
 const skHints = () => skOn() && !((S.settings || {}).keys && S.settings.keys.hints === false);
 
@@ -220,30 +220,30 @@ function skHintsRefresh() { // after the setting changed: take the chips and the
 }
 
 /* ---- the window: searchable, grouped, with key caps ---- */
-const SK_CATS = ['Navigation', 'Tasks', 'Notes', 'Calendar', 'Habits', 'Projects', 'General', 'Editing', 'Quick buttons', 'Pack & custom sections'];
-const SK_CAT = { viewnext: 'Navigation', viewprev: 'Navigation', gotasks: 'Navigation', gonotes: 'Navigation', gocal: 'Navigation', gohabits: 'Navigation', goprojects: 'Navigation', gocontacts: 'Navigation', gostats: 'Navigation',
-  newtask: 'Tasks', newlist: 'Tasks', complete: 'Tasks', trash: 'Tasks', duetoday: 'Tasks', duetom: 'Tasks', rename: 'Tasks', next: 'Tasks', prev: 'Tasks', newnote: 'Notes', newtpl: 'Notes', prevp: 'Calendar', nextp: 'Calendar', today: 'Calendar',
-  timer: 'Habits', newproject: 'Projects', bold: 'Editing', italic: 'Editing', link: 'Editing', indent: 'Editing', undo: 'Editing', redo: 'Editing' };
-const skCat = s => s.cat || (/^go\d$/.test(s.id) ? 'Navigation' : SK_CAT[s.id]) || 'General';
+const SK_CATS = ['导航', '任务', '笔记', '日历', '习惯', '项目', '通用', '编辑', '快捷按钮', '扩展包与自定义分区'];
+const SK_CAT = { viewnext: '导航', viewprev: '导航', gotasks: '导航', gonotes: '导航', gocal: '导航', gohabits: '导航', goprojects: '导航', gocontacts: '导航', gostats: '导航',
+  newtask: '任务', newlist: '任务', complete: '任务', trash: '任务', duetoday: '任务', duetom: '任务', rename: '任务', next: '任务', prev: '任务', newnote: '笔记', newtpl: '笔记', prevp: '日历', nextp: '日历', today: '日历',
+  timer: '习惯', newproject: '项目', bold: '编辑', italic: '编辑', link: '编辑', indent: '编辑', undo: '编辑', redo: '编辑' };
+const skCat = s => s.cat || (/^go\d$/.test(s.id) ? '导航' : SK_CAT[s.id]) || '通用';
 const skFixed = s => !!s.legacy; // handled by the editor or by the window itself (Esc, bold, italic, link, indent): shown, not changeable
 function skRowsHtml(q) {
   q = (q || '').toLowerCase().trim(); let h = '';
   for (const g of SK_CATS) {
     const rows = skAll().filter(s => skCat(s) === g && (!q || (skLabel(s) + ' ' + (typeof SK_DESC !== 'undefined' ? SK_DESC[s.id] || '' : '') + ' ' + skKeysOf(s).map(skText).join(' ')).toLowerCase().includes(q)));
     if (!rows.length) continue;
-    h += `<h4 class="sk-g">${esc(g)}</h4>` + rows.map(s => { const ks = skKeysOf(s).filter(k => !(s.hide || []).includes(k)); return `<div class="sk-r"><span class="sk-l">${esc(skLabel(s))}</span><span class="sk-keys">${ks.length ? ks.map((k, i) => (i ? '<em>or</em>' : '') + skKbd(k)).join('') : '<span class="sk-t">no shortcut</span>'}</span></div>`; }).join('');
+    h += `<h4 class="sk-g">${esc(g)}</h4>` + rows.map(s => { const ks = skKeysOf(s).filter(k => !(s.hide || []).includes(k)); return `<div class="sk-r"><span class="sk-l">${esc(skLabel(s))}</span><span class="sk-keys">${ks.length ? ks.map((k, i) => (i ? '<em>或</em>' : '') + skKbd(k)).join('') : '<span class="sk-t">无快捷键</span>'}</span></div>`; }).join('');
   }
-  return h || '<p class="hint">No shortcut matches.</p>';
+  return h || '<p class="hint">没有匹配的快捷键。</p>';
 }
 function openShortcuts() {
-  const extra = [['Alt + arrow keys', 'Move the focused matrix task to another box'], ['Arrow keys (habit history)', 'Move between days'], ['Ctrl + scroll (Timeline)', 'Zoom the timeline'], ['Right-click', 'The same menu as the ⋯ button']];
+  const extra = [['Alt + 方向键', '将聚焦的矩阵任务移到另一个框'], ['方向键（习惯历史）', '在日期之间移动'], ['Ctrl + 滚动（时间线）', '缩放时间线'], ['右键点击', '与 ⋯ 按钮相同的菜单']];
   const on = !((S.settings.keys) && S.settings.keys.hints === false);
-  openModal(`<h3>Keyboard shortcuts</h3>${skOn() ? '' : '<p class="hint">Keyboard shortcuts are for computers. They are switched off on phones and tablets.</p>'}
-<div class="search sk-s">${ic('search', 16)}<input id="sk-q" placeholder="Find a shortcut" autocomplete="off" aria-label="Find a shortcut"></div>
+  openModal(`<h3>键盘快捷键</h3>${skOn() ? '' : '<p class="hint">键盘快捷键适用于电脑。在手机和平板上已关闭。</p>'}
+<div class="search sk-s">${ic('search', 16)}<input id="sk-q" placeholder="查找快捷键" autocomplete="off" aria-label="查找快捷键"></div>
 <div class="sk-list" id="sk-l">${skRowsHtml('')}</div>
 <div class="sk-extra">${extra.map(([k, d]) => `<div class="sk-r"><span class="sk-l">${esc(d)}</span><span class="sk-keys"><span class="sk-t">${esc(k)}</span></span></div>`).join('')}</div>
-<label class="chkl sk-opt"><input type="checkbox" id="sk-hints"${on ? ' checked' : ''}> Show the keys on buttons</label>
-<div class="mact"><span class="hint">Press <kbd>?</kbd> any time to open this.</span><span class="sp"></span><button data-m="custom">Change them…</button><button class="pri" data-m="ok">Done</button></div>`, m => {
+<label class="chkl sk-opt"><input type="checkbox" id="sk-hints"${on ? ' checked' : ''}> 在按钮上显示按键</label>
+<div class="mact"><span class="hint">随时按 <kbd>?</kbd> 打开此窗口。</span><span class="sp"></span><button data-m="custom">更改快捷键…</button><button class="pri" data-m="ok">完成</button></div>`, m => {
     const q = $('#sk-q', m); if (q && !narrow(700)) q.focus();
     m.oninput = e => { if (e.target.id === 'sk-q') $('#sk-l', m).innerHTML = skRowsHtml(e.target.value); };
     m.onchange = e => { if (e.target.id === 'sk-hints') { S.settings.keys = { ...(S.settings.keys || {}), hints: e.target.checked }; save(); skHintsRefresh(); } };
