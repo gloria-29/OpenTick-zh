@@ -139,6 +139,7 @@ const EXPECTED_WORKFLOWS = [
   'build-snap.yml',
   'build-watch.yml',
   'build-web.yml',
+  'build-zh-cn.yml',
   'ci.yml',
   'codeql.yml',
   'deploy-pages.yml',
@@ -191,7 +192,8 @@ assert.match(
   'git push origin <tag> starts the Release',
 );
 
-for (const f of WF.filter(f => /^(build|publish)-/.test(f))) {
+// build-zh-cn.yml is the zh-CN fork's manual Android+Windows build: deliberately not called by Release.
+for (const f of WF.filter(f => /^(build|publish)-/.test(f) && f !== 'build-zh-cn.yml')) {
   assert.match(wf(f), /workflow_call:/, f + ' can be called');
   assert.ok(
     rel.includes('./.github/workflows/' + f),
@@ -297,7 +299,7 @@ assert.ok(
 for (const job of ['tests', 'desktop', 'android', 'ios', 'watch', 'web', 'docker', 'snap'])
   assert.ok(new RegExp(`\\n  ${job}:\\n[\\s\\S]*?\\n      ref: \\$\\{\\{ needs\\.prepare\\.outputs\\.sha \\}\\}`).test(rel), `${job} builds the sync commit, not the commit the tag used to point at`);
 assert.ok(rel.includes('target_commitish: ${{ needs.prepare.outputs.sha }}'), 'the release is made from the sync commit');
-for (const f of readdirSync(join(root, '.github/workflows')).filter(n => /^(build|ci)/.test(n)))
+for (const f of readdirSync(join(root, '.github/workflows')).filter(n => /^(build|ci)/.test(n) && n !== 'build-zh-cn.yml'))
   assert.ok(/ref: \$\{\{ inputs\.ref \}\}/.test(wf(f)) && /workflow_call:\n    inputs:[\s\S]*?\n      ref:/.test(wf(f)), f + ' can be told which commit to build');
 
 assert.ok(
