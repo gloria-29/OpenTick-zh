@@ -19,7 +19,7 @@ function lookFamily(id) {
     readable: '"Atkinson Hyperlegible",Verdana,Tahoma,sans-serif',
   })[id] || '';
 }
-const LOOK_NAMES = { default: 'OpenTick default', system: 'System', humanist: 'Humanist', geometric: 'Geometric', rounded: 'Rounded', serif: 'Serif', slab: 'Slab serif', mono: 'Monospace', readable: 'Easy to read', custom: 'Another font…', same: 'Same as the interface' };
+const LOOK_NAMES = { default: 'OpenTick 默认', system: '系统', humanist: '人文体', geometric: '几何体', rounded: '圆体', serif: '衬线体', slab: '粗衬线体', mono: '等宽体', readable: '易读体', custom: '其他字体…', same: '与界面相同' };
 
 function lookNorm(l) {
   l = l && typeof l === 'object' && !Array.isArray(l) ? l : {};
@@ -29,7 +29,7 @@ function lookNorm(l) {
     if (!x || typeof x !== 'object' || typeof x.css !== 'string') continue;
     const css = themeClean(x.css).replace(/\/\*[\s\S]*?\*\//g, '').trim(); if (!css || css.length > 100000 || total + css.length > 240000) continue; total += css.length;
     let id = String(x.id == null ? '' : x.id).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24) || 'snip' + (snip.length + 1); while (used[id]) id = id.slice(0, 21) + '-' + (snip.length + 1); used[id] = 1;
-    snip.push({ id, name: String(x.name == null ? '' : x.name).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Snippet', css, on: x.on !== false });
+    snip.push({ id, name: String(x.name == null ? '' : x.name).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || '片段', css, on: x.on !== false });
   }
   const tp = {}; for (const k of ['font', 'sounds', 'layout', 'glass', 'kw', 'draw']) if (l.tp && typeof l.tp === 'object' && l.tp[k] === false) tp[k] = false;
   return { tp, ui: pick(l.ui, 'default', 'custom'), uiName: nm(l.uiName), text: l.text === 'same' ? 'same' : pick(l.text, 'same', 'custom'), textName: nm(l.textName), code: pick(l.code, 'default', 'custom'), codeName: nm(l.codeName),
@@ -67,7 +67,7 @@ function lookApply() {
 function lookFontRow(key, label, hint, val, name, same) {
   const ids = [...(same ? ['same'] : []), ...lookFontIds(), 'custom'];
   return `<label class="a11y-r"><span><b>${label}</b><small>${hint}</small></span><select data-pf="look.${key}" aria-label="${label}">${ids.map(i => `<option value="${i}"${val === i ? ' selected' : ''}>${esc(LOOK_NAMES[i])}</option>`).join('')}</select></label>`
-    + (val === 'custom' ? `<label class="a11y-r look-name"><span><b>Font name</b><small>Exactly as it is installed on this device, or the name of a font file you added below.</small></span><input type="text" data-pf="look.${key}Name" value="${esc(name)}" maxlength="60" placeholder="e.g. Inter" spellcheck="false" autocomplete="off" aria-label="${label}: font name"></label>` : '');
+    + (val === 'custom' ? `<label class="a11y-r look-name"><span><b>字体名称</b><small>与它在此设备上安装的名称完全一致，或你在下方添加的字体文件的名称。</small></span><input type="text" data-pf="look.${key}Name" value="${esc(name)}" maxlength="60" placeholder="例如 Inter" spellcheck="false" autocomplete="off" aria-label="${label}：字体名称"></label>` : '');
 }
 function lookOptionsHtml() {
   const c = customTheme(S.settings.theme); if (!c || !(c.opts || []).length) return '';
@@ -76,26 +76,26 @@ function lookOptionsHtml() {
     if (o.type === 'choice') return `<label class="a11y-r"><span><b>${esc(o.label)}</b></span><select ${at}>${o.choices.map(x => `<option value="${esc(x)}"${v === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`;
     if (o.type === 'color') return `<label class="a11y-r"><span><b>${esc(o.label)}</b></span><input type="color" ${at} value="${esc(v)}"></label>`;
     return `<label class="a11y-r"><span><b>${esc(o.label)}</b></span><span class="look-rng"><input type="range" min="${o.min}" max="${o.max}" step="${o.step}" value="${v}" ${at}><output>${v}</output></span></label>`; };
-  return `<h4 class="mh">“${esc(c.name)}” options</h4>${c.opts.map(ctl).join('')}<div class="mrow tight"><button type="button" class="btn sm" data-m="lookoptreset">Reset these</button></div>`;
+  return `<h4 class="mh">“${esc(c.name)}”选项</h4>${c.opts.map(ctl).join('')}<div class="mrow tight"><button type="button" class="btn sm" data-m="lookoptreset">重置这些选项</button></div>`;
 }
 function lookSettingsHtml() {
   const L = lookNorm(S.settings.look), sn = L.snip;
-  return `<div id="looksec"><h4 class="mh">Fonts &amp; text</h4>`
-    + lookFontRow('ui', 'Interface font', 'Menus, lists, buttons and everything else.', L.ui, L.uiName, false) + lookFontRow('text', 'Notes &amp; long text', 'What you read and write in notes.', L.text, L.textName, true) + lookFontRow('code', 'Code', 'Code in notes, and anything set in a fixed-width font.', L.code, L.codeName, false)
-    + `<label class="a11y-r"><span><b>Line spacing</b><small>Space between lines of text.</small></span><span class="look-rng"><input type="range" min="85" max="150" step="5" data-pf="look.lh" data-pfn="1" value="${L.lh}" aria-label="Line spacing"><output>${L.lh}%</output></span></label>`
-    + `<p class="look-sample" aria-hidden="true">The quick brown fox jumps over the lazy dog. 0123456789</p><p class="hint">A font that is not on this device falls back to the next best one. Interface size (zoom) is just above, and Accessibility has the dyslexia-friendly font.</p>`
+  return `<div id="looksec"><h4 class="mh">字体与文字</h4>`
+    + lookFontRow('ui', '界面字体', '菜单、清单、按钮及其他所有内容。', L.ui, L.uiName, false) + lookFontRow('text', '笔记与长文本', '你在笔记中阅读和书写的内容。', L.text, L.textName, true) + lookFontRow('code', '代码', '笔记中的代码，以及任何使用等宽字体的内容。', L.code, L.codeName, false)
+    + `<label class="a11y-r"><span><b>行距</b><small>文字行与行之间的间距。</small></span><span class="look-rng"><input type="range" min="85" max="150" step="5" data-pf="look.lh" data-pfn="1" value="${L.lh}" aria-label="行距"><output>${L.lh}%</output></span></label>`
+    + `<p class="look-sample" aria-hidden="true">天地玄黄，宇宙洪荒。日月盈昃，辰宿列张。0123456789</p><p class="hint">此设备上没有的字体会回退到次选字体。界面大小（缩放）就在上方，无障碍设置中有适合阅读障碍的字体。</p>`
     + lookOptionsHtml()
-    + `<h4 class="mh">CSS snippets</h4><p class="hint">Small stylesheets of your own, on or off with a switch. They can restyle anything; remote pictures, fonts and imports are removed.</p>`
-    + (sn.length ? `<div class="ct-list">${sn.map(x => `<div class="ct-row"><label class="chkl look-sn"><input type="checkbox" data-sn="${esc(x.id)}"${x.on ? ' checked' : ''}> <span>${esc(x.name)}</span></label><button type="button" class="ib" data-m="snipexp" data-id="${esc(x.id)}" aria-label="Save ${esc(x.name)}" title="Save as a file">${ic('download', 15)}</button><button type="button" class="ib" data-m="snipdel" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.name)}" title="Remove">${ic('trash', 15)}</button></div>`).join('')}</div>` : '')
-    + `<div class="ct-acts"><button type="button" class="btn sm" data-m="snipimp">${ic('upload', 14)} Add a .css file…</button><button type="button" class="btn sm" data-m="snippaste">${ic('file-text', 14)} Paste CSS…</button><button type="button" class="btn sm" data-m="snipfont">${ic('heading', 14)} Add a font file…</button></div></div>`;
+    + `<h4 class="mh">CSS 片段</h4><p class="hint">你自己的小型样式表，可用开关启用或停用。它们可以重新设置任何内容的样式；远程图片、字体和导入会被移除。</p>`
+    + (sn.length ? `<div class="ct-list">${sn.map(x => `<div class="ct-row"><label class="chkl look-sn"><input type="checkbox" data-sn="${esc(x.id)}"${x.on ? ' checked' : ''}> <span>${esc(x.name)}</span></label><button type="button" class="ib" data-m="snipexp" data-id="${esc(x.id)}" aria-label="保存 ${esc(x.name)}" title="保存为文件">${ic('download', 15)}</button><button type="button" class="ib" data-m="snipdel" data-id="${esc(x.id)}" aria-label="移除 ${esc(x.name)}" title="移除">${ic('trash', 15)}</button></div>`).join('')}</div>` : '')
+    + `<div class="ct-acts"><button type="button" class="btn sm" data-m="snipimp">${ic('upload', 14)} 添加 .css 文件…</button><button type="button" class="btn sm" data-m="snippaste">${ic('file-text', 14)} 粘贴 CSS…</button><button type="button" class="btn sm" data-m="snipfont">${ic('heading', 14)} 添加字体文件…</button></div></div>`;
 }
 const lookRefresh = () => { const el = typeof $ === 'function' ? $('#looksec') : null; if (el) { const p = el.parentNode; if (p) { const t = document.createElement('div'); t.innerHTML = lookSettingsHtml(); el.replaceWith(t.firstElementChild); } } };
 function lookSnipAdd(name, css) {
   const L = lookNorm(S.settings.look), clean = themeClean(css).replace(/\/\*[\s\S]*?\*\//g, '').trim();
-  if (!clean) throw new Error('There is no CSS in that.'); if (clean.length > 100000) throw new Error('That is too large for a snippet (100 KB at most).');
-  if (L.snip.length >= 12) throw new Error('Twelve snippets is the limit; remove one first.');
-  if (L.snip.reduce((n, x) => n + x.css.length, 0) + clean.length > 240000) throw new Error('The snippets together are too large; remove one first.');
-  const nm = String(name || 'Snippet').replace(/\.[^.]+$/, '').trim().slice(0, 40) || 'Snippet', i = L.snip.findIndex(x => x.name === nm);
+  if (!clean) throw new Error('其中没有 CSS。'); if (clean.length > 100000) throw new Error('这对片段来说太大了（最多 100 KB）。');
+  if (L.snip.length >= 12) throw new Error('片段上限为 12 个；请先移除一个。');
+  if (L.snip.reduce((n, x) => n + x.css.length, 0) + clean.length > 240000) throw new Error('所有片段加起来太大了；请先移除一个。');
+  const nm = String(name || '片段').replace(/\.[^.]+$/, '').trim().slice(0, 40) || '片段', i = L.snip.findIndex(x => x.name === nm);
   if (i >= 0) L.snip[i] = { ...L.snip[i], css: clean, on: true }; else L.snip.push({ id: 'sn' + Date.now().toString(36), name: nm, css: clean, on: true });
   S.settings.look = lookNorm(L); save(); lookApply(); return { name: nm, replaced: i >= 0 };
 }
@@ -105,28 +105,28 @@ function lookPickFont() {
   return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.woff2,.woff,.ttf,.otf'; i.onchange = () => { const f = i.files[0]; if (!f) return res(null); const r = new FileReader(); r.onload = () => res({ name: f.name, data: String(r.result) }); r.onerror = () => res(null); r.readAsDataURL(f); }; i.click(); });
 }
 function lookPasteDialog(done) {
-  openModal(`<h3>Paste a CSS snippet</h3><label class="blk"><span>Name</span><input id="sn-name" maxlength="40" placeholder="My tweaks" autocomplete="off"></label><textarea id="sn-css" class="th-ta" spellcheck="false" placeholder=".task { border-radius: 14px; }"></textarea><div class="mact"><button data-m="no">Cancel</button><button class="pri" data-m="ok">Add snippet</button></div>`, m => {
+  openModal(`<h3>粘贴 CSS 片段</h3><label class="blk"><span>名称</span><input id="sn-name" maxlength="40" placeholder="我的调整" autocomplete="off"></label><textarea id="sn-css" class="th-ta" spellcheck="false" placeholder=".task { border-radius: 14px; }"></textarea><div class="mact"><button data-m="no">取消</button><button class="pri" data-m="ok">添加片段</button></div>`, m => {
     $('#sn-css', m).focus();
     m.onclick = e => {
       const b = e.target.closest('[data-m]'); if (!b) { if (e.target.classList.contains('mback')) { closeModal(); done(); } return; }
-      if (b.dataset.m === 'ok') { try { const r = lookSnipAdd($('#sn-name', m).value || 'Pasted snippet', $('#sn-css', m).value); closeModal(); toast(r.replaced ? `Updated “${r.name}”` : `Added “${r.name}”`); done(); } catch (err) { toast(err.message); } } else { closeModal(); done(); }
+      if (b.dataset.m === 'ok') { try { const r = lookSnipAdd($('#sn-name', m).value || '粘贴的片段', $('#sn-css', m).value); closeModal(); toast(r.replaced ? `已更新“${r.name}”` : `已添加“${r.name}”`); done(); } catch (err) { toast(err.message); } } else { closeModal(); done(); }
     };
   }, 'wide');
 }
 // the Settings dialog's own clicks (main.js calls this before its own list)
 function lookSettingsAct(a, b, m) {
   const redo = () => { lookRefresh(); };
-  if (a === 'snipimp') { pickText(['css', 'txt'], 'CSS', true).then(f => { if (!f) return; try { const r = lookSnipAdd(f.name, f.text); redo(); toast(r.replaced ? `Updated “${r.name}”` : `Added “${r.name}”`); } catch (err) { toast(err.message || 'Could not read that file'); } }); return true; }
+  if (a === 'snipimp') { pickText(['css', 'txt'], 'CSS', true).then(f => { if (!f) return; try { const r = lookSnipAdd(f.name, f.text); redo(); toast(r.replaced ? `已更新“${r.name}”` : `已添加“${r.name}”`); } catch (err) { toast(err.message || '无法读取该文件'); } }); return true; }
   if (a === 'snippaste') { closeModal(); lookPasteDialog(openSettings); return true; }
   if (a === 'snipfont') {
     lookPickFont().then(f => {
       if (!f) return; const mm = f.data.match(/^data:([^;,]*)(?:;[^,]*)?;base64,(.*)$/s), ext = (f.name.match(/\.([a-z0-9]+)$/i) || [])[1] || '', mime = { woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf' }[ext.toLowerCase()];
-      if (!mm || !mime) return toast('Choose a .woff2, .woff, .ttf or .otf file.'); if (mm[2].length > 90000) return toast('That font file is too large to embed (about 65 KB at most; a .woff2 subset is usually smaller). For a bigger font, install it on this device and type its name.');
-      const name = f.name.replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || 'My font';
-      try { lookSnipAdd('Font · ' + name, lookFontCss(name, mime, mm[2])); redo(); toast(`Added the font “${name}”. Choose “Another font…” in a list above and type that name.`); } catch (err) { toast(err.message); }
+      if (!mm || !mime) return toast('请选择 .woff2、.woff、.ttf 或 .otf 文件。'); if (mm[2].length > 90000) return toast('该字体文件太大，无法嵌入（最多约 65 KB；.woff2 子集通常更小）。如需使用更大的字体，请将其安装在此设备上并输入其名称。');
+      const name = f.name.replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || '我的字体';
+      try { lookSnipAdd('字体 · ' + name, lookFontCss(name, mime, mm[2])); redo(); toast(`已添加字体“${name}”。在上方列表中选择“其他字体…”并输入该名称。`); } catch (err) { toast(err.message); }
     }); return true;
   }
-  if (a === 'snipexp') { const x = lookNorm(S.settings.look).snip.find(s => s.id === b.dataset.id); if (x) saveText(themeSlug(x.name) + '.css', x.css + '\n', 'text/css').then(ok => ok && toast('Snippet saved')).catch(err => toast('Could not save: ' + (err.message || err))); return true; }
+  if (a === 'snipexp') { const x = lookNorm(S.settings.look).snip.find(s => s.id === b.dataset.id); if (x) saveText(themeSlug(x.name) + '.css', x.css + '\n', 'text/css').then(ok => ok && toast('片段已保存')).catch(err => toast('无法保存：' + (err.message || err))); return true; }
   if (a === 'snipdel') { const L = lookNorm(S.settings.look); L.snip = L.snip.filter(s => s.id !== b.dataset.id); S.settings.look = L; save(); lookApply(); redo(); return true; }
   if (a === 'lookoptreset') { const c = customTheme(S.settings.theme); if (c) { const o = themeOptsNorm(S.settings.themeOpts); delete o[c.id]; S.settings.themeOpts = o; save(); themeApplyCustom(); redo(); } return true; }
   return false;
