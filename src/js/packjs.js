@@ -25,28 +25,28 @@ function pkjCss(v) { const s = pkjSrc(v, 40000); if (!s.trim()) return ''; retur
 function pkjOne(raw, secs, say, n) {
   const L = pkjLimits(); if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const name = pkjTxt(raw.name, 40), want = String(raw.id == null ? '' : raw.id).toLowerCase(), id = /^[a-z0-9-]{1,24}$/.test(want) ? want : 'panel-' + (n + 1);
-  if (!name) { say('A panel without a name was left out.'); return null; }
+  if (!name) { say('无名称的面板已被省略。'); return null; }
   const pl = raw.place && typeof raw.place === 'object' && !Array.isArray(raw.place) ? raw.place : {}, at = pl.at === 'bottom' ? 'bottom' : 'top', place = { at };
-  if (pl.page != null && pl.page !== '') { if (pkjPages().includes(pl.page)) place.page = pl.page; else { say(`The panel “${name}” asks to be on the page “${pkjTxt(pl.page, 20)}”, which is not a page of OpenTick, so it was left out.`); return null; } }
-  else if (pl.section != null && pl.section !== '') { const k = String(pl.section); if (!/^[\w-]{1,24}$/.test(k) || (secs && !secs.includes(k))) { say(`The panel “${name}” asks to be in the section “${pkjTxt(k, 24)}”, which this pack does not have, so it was left out.`); return null; } place.section = k; }
+  if (pl.page != null && pl.page !== '') { if (pkjPages().includes(pl.page)) place.page = pl.page; else { say(`面板“${name}”要求位于页面“${pkjTxt(pl.page, 20)}”，而那不是 OpenTick 的页面，因此已被省略。`); return null; } }
+  else if (pl.section != null && pl.section !== '') { const k = String(pl.section); if (!/^[\w-]{1,24}$/.test(k) || (secs && !secs.includes(k))) { say(`面板“${name}”要求位于分区“${pkjTxt(k, 24)}”，而此扩展包没有该分区，因此已被省略。`); return null; } place.section = k; }
   else if (secs && secs.length) place.section = secs[0];
-  else { say(`The panel “${name}” does not say where it goes (place: { section } or { page }), so it was left out.`); return null; }
+  else { say(`面板“${name}”未说明其位置（place: { section } 或 { page }），因此已被省略。`); return null; }
   const out = { id, name, place };
   if (raw.embed != null) {
-    const e = typeof pkeClean === 'function' ? pkeClean(raw.embed, t => say(`The panel “${name}”: ${t}`)) : null; if (!e) { say(`The panel “${name}” has an embed OpenTick cannot use, so it was left out.`); return null; }
-    if (raw.js != null || raw.html != null) say(`The panel “${name}” has both an embed and code; only the embed is used.`);
+    const e = typeof pkeClean === 'function' ? pkeClean(raw.embed, t => say(`面板“${name}”：${t}`)) : null; if (!e) { say(`面板“${name}”含有 OpenTick 无法使用的嵌入内容，因此已被省略。`); return null; }
+    if (raw.js != null || raw.html != null) say(`面板“${name}”同时含有嵌入内容和代码；仅使用嵌入内容。`);
     out.embed = e; return out;
   }
   const html = pkjSrc(raw.html, L.html), js = pkjSrc(raw.js, L.js), css = pkjCss(raw.css);
-  if (typeof raw.html === 'string' && raw.html.length > L.html) say(`The html of the panel “${name}” is longer than ${L.html / 1000} KB, so the end was cut off.`);
-  if (typeof raw.js === 'string' && raw.js.length > L.js) { say(`The code of the panel “${name}” is longer than ${L.js / 1000} KB, so the panel was left out.`); return null; }
-  if (!html.trim() && !js.trim()) { say(`The panel “${name}” has neither an embed nor html or code, so it was left out.`); return null; }
+  if (typeof raw.html === 'string' && raw.html.length > L.html) say(`面板“${name}”的 html 长于 ${L.html / 1000} KB，因此末尾已被截断。`);
+  if (typeof raw.js === 'string' && raw.js.length > L.js) { say(`面板“${name}”的代码长于 ${L.js / 1000} KB，因此该面板已被省略。`); return null; }
+  if (!html.trim() && !js.trim()) { say(`面板“${name}”既没有嵌入内容，也没有 html 或代码，因此已被省略。`); return null; }
   const h = Math.round(+raw.height); out.height = Number.isFinite(h) ? Math.max(L.minH, Math.min(L.maxH, h)) : L.defH;
   if (html.trim()) out.html = html; if (css) out.css = css; if (js.trim()) out.js = js; return out;
 }
 function pkjClean(list, secs, say) {
   const L = pkjLimits(), out = [], seen = {}; const arr = Array.isArray(list) ? list : [];
-  if (arr.length > L.panels) say(`Only the first ${L.panels} panels were read.`);
+  if (arr.length > L.panels) say(`仅读取了前 ${L.panels} 个面板。`);
   for (const [i, raw] of arr.slice(0, L.panels).entries()) { const p = pkjOne(raw, secs, say, i); if (!p) continue; while (seen[p.id]) p.id = p.id.slice(0, 20) + '-' + (Object.keys(seen).length + 1); seen[p.id] = 1; out.push(p); }
   return out;
 }
@@ -66,7 +66,7 @@ function pkjAllow(packId, p, on) { S.settings.pnRun = pkjRunNorm(S.settings.pnRu
 pk6Register({
   id: 'panels',
   read(raw, pack, warn) {
-    if (raw.panels == null) return; if (!Array.isArray(raw.panels)) { warn.push('“panels” has to be a list, so it was left out.'); return; }
+    if (raw.panels == null) return; if (!Array.isArray(raw.panels)) { warn.push('“panels”必须是列表，因此已被省略。'); return; }
     const l = pkjClean(raw.panels, pack.sections.map(s => s.key), t => warn.push(t)); if (l.length) pack.panels = l;
   },
   need: pack => !!(pack.panels && pack.panels.length),
@@ -80,34 +80,34 @@ function pkjPlan(pack) {
   const out = [], rec = typeof pksRec === 'function' ? pksRec(pack.id) : null, old = rec && Array.isArray(rec.panels) ? rec.panels : [], now = Array.isArray(pack.panels) ? pack.panels : [];
   for (const p of now) {
     const was = old.find(o => o.id === p.id);
-    if (!was) out.push(`New panel “${p.name}”${pkjIsCode(p) ? ', with its own code (it stays off until you turn it on)' : ''}`);
-    else if (pkjIsCode(p) && pkjHash(was) !== pkjHash(p)) out.push(`The code of the panel “${p.name}” changed: it is switched off until you look at it and turn it on again`);
+    if (!was) out.push(`新面板“${p.name}”${pkjIsCode(p) ? '，带有自己的代码（在你开启之前保持关闭）' : ''}`);
+    else if (pkjIsCode(p) && pkjHash(was) !== pkjHash(p)) out.push(`面板“${p.name}”的代码已更改：它将保持关闭，直到你查看并重新开启`);
   }
-  for (const o of old) if (!now.some(p => p.id === o.id)) out.push(`The panel “${o.name}” is not in this version any more`);
+  for (const o of old) if (!now.some(p => p.id === o.id)) out.push(`面板“${o.name}”在此版本中已不存在`);
   return out;
 }
-function pkjSummary(list) { const l = list || [], c = l.filter(pkjIsCode).length; return l.length ? `${l.length} panel${l.length === 1 ? '' : 's'}${c ? ` (${c} run${c === 1 ? 's' : ''} its own code)` : ''}` : ''; }
+function pkjSummary(list) { const l = list || [], c = l.filter(pkjIsCode).length; return l.length ? `${l.length} 个面板${c ? `（${c} 个运行自己的代码）` : ''}` : ''; }
 
 /* ---------- the call: what a panel may ask of the app, and nothing else ---------- */
 const PKJ_CALLS = ['discover', 'fields', 'list', 'search', 'table', 'summary', 'details', 'stats', 'create', 'update', 'complete', 'reopen', 'remove', 'browse'];
 const PKJ_WRITES = ['create', 'update', 'complete', 'reopen', 'remove'];
 const PKJ_BUDGET = new Map(); // packId/panelId -> { sec: [times], min: [times] }
 function pkjBudget(key, now) { let b = PKJ_BUDGET.get(key); if (!b) PKJ_BUDGET.set(key, b = { s: [], m: [] }); b.s = b.s.filter(t => now - t < 1000); b.m = b.m.filter(t => now - t < 60000); if (b.s.length >= 20 || b.m.length >= 240) return false; b.s.push(now); b.m.push(now); return true; }
-const pkjClone = v => { try { return JSON.parse(JSON.stringify(v)); } catch (e) { return { ok: false, why: 'The answer could not be sent.' }; } };
+const pkjClone = v => { try { return JSON.parse(JSON.stringify(v)); } catch (e) { return { ok: false, why: '无法发送回答。' }; } };
 // o = { active: the person has just pressed or typed something, confirm(message) -> Promise<boolean> }. Always answers { ok, … }; never throws.
 async function pkjCall(packId, panelId, m, args, o = {}) {
   const no = why => ({ ok: false, why }), a = Array.isArray(args) ? args.slice(0, 4) : [];
-  if (typeof m !== 'string' || !PKJ_CALLS.includes(m)) return no('There is no such call. A panel can use: ' + PKJ_CALLS.join(', ') + '.');
-  if (typeof a[0] !== 'string' || a[0].length > 60) return no('The first thing a call needs is the name of a section, as text.');
-  let size = 0; try { size = JSON.stringify(a).length; } catch (e) { return no('That could not be read.'); } if (size > 200000) return no('That is too much to send at once.');
-  if (!pkjBudget(packId + '/' + panelId, o.now || Date.now())) return no('This panel is asking too often. Wait a moment.');
-  if (typeof pksState === 'function' && pksState(packId) !== 'installed') return no('This pack is not on.');
-  if (PKJ_WRITES.includes(m) && !o.active) return no('A panel can only change something right after you press or type in it (a click, a tap or a key).');
+  if (typeof m !== 'string' || !PKJ_CALLS.includes(m)) return no('不存在此类调用。面板可使用：' + PKJ_CALLS.join(', ') + '。');
+  if (typeof a[0] !== 'string' || a[0].length > 60) return no('调用首先需要分区名称，以文本形式提供。');
+  let size = 0; try { size = JSON.stringify(a).length; } catch (e) { return no('无法读取该内容。'); } if (size > 200000) return no('一次发送的内容过多。');
+  if (!pkjBudget(packId + '/' + panelId, o.now || Date.now())) return no('此面板请求过于频繁。请稍候。');
+  if (typeof pksState === 'function' && pksState(packId) !== 'installed') return no('此扩展包未开启。');
+  if (PKJ_WRITES.includes(m) && !o.active) return no('面板只能在你刚在其中按下或输入（点击、轻触或按键）后立即更改内容。');
   if (m === 'remove' && (pkCan(packId, a[0], 'delete_own_records', { recordId: a[1] }).ok || pkCan(packId, a[0], 'delete_records', { recordId: a[1] }).ok)) {
     const ad = saAdapter(saConcrete(packId, a[0]) || a[0]), r = ad && ad.find(String(a[1])), what = r && ad.label ? String(ad.label(r) || '').slice(0, 60) : '';
-    if (typeof o.confirm === 'function' && !(await o.confirm(`Delete “${what || 'this'}”? A pack panel asked for this. You can undo it from the pack’s activity list.`))) return no('You said no.');
+    if (typeof o.confirm === 'function' && !(await o.confirm(`删除“${what || '此项'}”？这是扩展包面板的请求。你可从扩展包的活动列表中撤销。`))) return no('你拒绝了。');
   }
-  let res; try { res = pkApi(packId)[m](...a); } catch (e) { return no('That did not work.'); }
+  let res; try { res = pkApi(packId)[m](...a); } catch (e) { return no('操作失败。'); }
   return pkjClone(res);
 }
 
@@ -118,7 +118,7 @@ function pkjWorkerBoot() {
   const g = self, post = g.postMessage.bind(g), pending = new Map(), subs = [], timers = [];
   for (const k of ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts', 'Worker', 'SharedWorker', 'indexedDB', 'caches', 'BroadcastChannel', 'RTCPeerConnection', 'WebTransport', 'Request', 'Response']) { try { Object.defineProperty(g, k, { value: undefined, writable: false, configurable: false }); } catch (e) { try { g[k] = undefined; } catch (e2) { /* stays */ } } }
   let seq = 0, theme = {}, ready = false;
-  const call = (m, ...a) => new Promise(res => { const id = ++seq; pending.set(id, res); post({ t: 'call', id, m, a }); setTimeout(() => { if (pending.has(id)) { pending.delete(id); res({ ok: false, why: 'No answer.' }); } }, 15000); });
+  const call = (m, ...a) => new Promise(res => { const id = ++seq; pending.set(id, res); post({ t: 'call', id, m, a }); setTimeout(() => { if (pending.has(id)) { pending.delete(id); res({ ok: false, why: '无回答。' }); } }, 15000); });
   const ot = {
     call, get theme() { return theme; },
     render(html) { post({ t: 'render', html: String(html == null ? '' : html).slice(0, 200000) }); }, toast(text) { post({ t: 'toast', text: String(text == null ? '' : text).slice(0, 120) }); },
@@ -134,8 +134,8 @@ function pkjWorkerBoot() {
     else if (d.t === 'ui') { for (const s of subs) if (s.type === d.type && (!s.name || s.name === d.name)) { try { const r = s.fn({ name: d.name, value: d.value, checked: d.checked, data: d.data || {}, key: d.key }); if (r && typeof r.catch === 'function') r.catch(x => post({ t: 'error', msg: String(x && x.message || x) })); } catch (x) { post({ t: 'error', msg: String(x && x.message || x) }); } } }
     else if (d.t === 'go' && !ready) { ready = true; theme = d.vars || {}; setTimeout(() => { for (const s of subs) if (s.type === 'ready') try { s.fn(theme); } catch (x) { post({ t: 'error', msg: String(x && x.message || x) }); } }, 0); }
   });
-  g.addEventListener('error', e => { post({ t: 'error', msg: String(e.message || 'Error') }); });
-  g.addEventListener('unhandledrejection', e => { post({ t: 'error', msg: String(e.reason && e.reason.message || e.reason || 'Error') }); });
+  g.addEventListener('error', e => { post({ t: 'error', msg: String(e.message || '错误') }); });
+  g.addEventListener('unhandledrejection', e => { post({ t: 'error', msg: String(e.reason && e.reason.message || e.reason || '错误') }); });
 }
 // (2) runs in the page of the iframe: builds the Worker, shows what it sends (rebuilt from an allow-list), and passes clicks back. CFG = { html, js, boot, vars, dark }
 function pkjFrameBoot(CFG) {
@@ -218,9 +218,9 @@ function pkjFrameBoot(CFG) {
         const d = e.data; if (!d || typeof d !== 'object') return;
         if (d.t === 'render') show(d.html); else if (d.t === 'call') post({ t: 'call', id: d.id, m: d.m, a: d.a }); else if (d.t === 'toast') post({ t: 'toast', text: d.text }); else if (d.t === 'error') post({ t: 'error', msg: String(d.msg).slice(0, 300) });
       };
-      worker.onerror = e => { post({ t: 'error', msg: String(e.message || 'The code could not run.').slice(0, 300) }); if (e.preventDefault) e.preventDefault(); };
+      worker.onerror = e => { post({ t: 'error', msg: String(e.message || '代码无法运行。').slice(0, 300) }); if (e.preventDefault) e.preventDefault(); };
       toWorker({ t: 'go', vars: CFG.vars });
-    } catch (e) { post({ t: 'error', msg: 'The code could not start: ' + String(e && e.message || e).slice(0, 200) }); }
+    } catch (e) { post({ t: 'error', msg: '代码无法启动：' + String(e && e.message || e).slice(0, 200) }); }
   }
   let last = 0; const h = () => { const b = document.body, n = Math.ceil(Math.max(root.getBoundingClientRect().height + 2, 0)); if (n !== last) { last = n; post({ t: 'h', h: n }); } };
   if (typeof ResizeObserver === 'function') new ResizeObserver(h).observe(root); h(); post({ t: 'ready' });
@@ -255,7 +255,7 @@ function pkjStop(x, why) { try { x.frame.remove(); } catch (e) { /* gone */ } PK
 function pkjStart(slot, r, p) {
   if (typeof document === 'undefined' || !pkjIsCode(p) || !pkjAllowed(r.packId, p)) return;
   const f = document.createElement('iframe'), th = pkjThemeVars();
-  f.setAttribute('sandbox', 'allow-scripts'); f.setAttribute('referrerpolicy', 'no-referrer'); f.setAttribute('title', `${p.name}, a panel of ${r.name}`); f.setAttribute('aria-label', `${p.name}, a panel of ${r.name}`); // (the app turns a title into its own tooltip, so the name for screen readers is also given as a label)
+  f.setAttribute('sandbox', 'allow-scripts'); f.setAttribute('referrerpolicy', 'no-referrer'); f.setAttribute('title', `${p.name}，${r.name} 的面板`); f.setAttribute('aria-label', `${p.name}，${r.name} 的面板`); // (the app turns a title into its own tooltip, so the name for screen readers is also given as a label)
   f.setAttribute('allow', ''); f.className = 'pn-if'; f.style.height = Math.min(p.height || 360, 120) + 'px';
   f.srcdoc = pkjSrcdoc(p, th.vars, th.dark, pkjNonce(), th.scheme); slot.appendChild(f);
   const win = f.contentWindow; if (win) PKJ_LIVE.set(win, { win, packId: r.packId, panelId: p.id, name: p.name, frame: f, slot, max: p.height || 360, stamps: [], acts: 0, actAt: 0 });
@@ -264,15 +264,15 @@ function pkjStart(slot, r, p) {
 function pkjTheme() { if (!PKJ_LIVE.size) return; pkjSweep(); const th = pkjThemeVars(); for (const x of PKJ_LIVE.values()) try { x.win.postMessage({ ot: 1, t: 'theme', vars: th.vars, dark: th.dark, scheme: th.scheme }, '*'); } catch (e) { /* closed */ } }
 async function pkjOnMessage(e) {
   const x = PKJ_LIVE.get(e.source); if (!x || e.origin !== 'null') return; const d = e.data; if (!d || typeof d !== 'object' || d.ot !== 1 || typeof d.t !== 'string') return;
-  const now = Date.now(); x.stamps = x.stamps.filter(t => now - t < 1000); if (x.stamps.length > 300) { pkjStop(x, `“${x.name}” sent far too many messages and was stopped. Turn it on again to retry.`); pkjAllow(x.packId, { id: x.panelId }, false); return; } x.stamps.push(now);
+  const now = Date.now(); x.stamps = x.stamps.filter(t => now - t < 1000); if (x.stamps.length > 300) { pkjStop(x, `“${x.name}”发送的消息过多，已被停止。重新开启以重试。`); pkjAllow(x.packId, { id: x.panelId }, false); return; } x.stamps.push(now);
   if (d.t === 'h') { const h = Math.max(40, Math.min(x.max, Math.ceil(+d.h) + 2 || 40)); x.frame.style.height = h + 'px'; }
   else if (d.t === 'act') { x.actAt = Date.now(); x.acts = 2; } // (up to two changes in the next second and a half, then it takes another press)
   else if (d.t === 'ready') pkjNote(x, '');
   else if (d.t === 'toast') toast(`${x.name}: ${String(d.text == null ? '' : d.text).slice(0, 120)}`);
-  else if (d.t === 'error') pkjNote(x, 'This panel reported a problem: ' + String(d.msg == null ? '' : d.msg).slice(0, 200));
+  else if (d.t === 'error') pkjNote(x, '此面板报告了问题：' + String(d.msg == null ? '' : d.msg).slice(0, 200));
   else if (d.t === 'call' && Number.isInteger(d.id)) {
     const live = x.acts > 0 && Date.now() - x.actAt < 1500, write = PKJ_WRITES.includes(d.m); if (live && write) x.acts--;
-    const r = await pkjCall(x.packId, x.panelId, d.m, d.a, { active: live, confirm: msg => askConfirm(msg, 'Delete') });
+    const r = await pkjCall(x.packId, x.panelId, d.m, d.a, { active: live, confirm: msg => askConfirm(msg, '删除') });
     if (PKJ_LIVE.get(e.source) === x) try { x.win.postMessage({ ot: 1, t: 'res', id: d.id, r }, '*'); } catch (err) { /* closed */ }
   }
 }
@@ -280,6 +280,6 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 
 // the rows of the preview before a pack is added
 function pkjRows(pack) {
-  return (pack.panels || []).map(p => { const code = pkjIsCode(p), where = p.place.page ? 'on the ' + p.place.page + ' page' : 'in the section “' + (((pack.sections || []).find(s => s.key === p.place.section) || {}).name || p.place.section) + '”';
-    return `<div class="pk-i" style="--c:var(--acc)"><span>${ic(code ? 'code' : 'layers', 18)}</span><b>${esc(p.name)}</b><small>Panel ${esc(where)}${code ? ' · runs its own code (off until you turn it on, no internet)' : ' · ' + esc(({ 'focus.timer': 'shows the Focus timer', records: 'shows a list of records', value: 'shows one value', drawing: 'shows a drawing', text: 'some text' })[p.embed.type] || 'drawn by OpenTick')}</small></div>`; }).join('');
+  return (pack.panels || []).map(p => { const code = pkjIsCode(p), where = p.place.page ? '在“' + (({ home: '首页', tasks: '任务', notes: '笔记', calendar: '日历', timetable: '时间表', gantt: '甘特图', matrix: '矩阵', habits: '习惯', focus: '专注', templates: '模板', countdowns: '倒计时', zones: '时区', kanban: '看板', contacts: '联系人', stats: '统计', history: '历史' })[p.place.page] || p.place.page) + '”页面上' : '在分区“' + (((pack.sections || []).find(s => s.key === p.place.section) || {}).name || p.place.section) + '”中';
+    return `<div class="pk-i" style="--c:var(--acc)"><span>${ic(code ? 'code' : 'layers', 18)}</span><b>${esc(p.name)}</b><small>面板${esc(where)}${code ? ' · 运行自己的代码（在你开启之前保持关闭，无互联网）' : ' · ' + esc(({ 'focus.timer': '显示专注计时器', records: '显示记录列表', value: '显示一个值', drawing: '显示绘图', text: '一些文本' })[p.embed.type] || '由 OpenTick 绘制')}</small></div>`; }).join('');
 }
