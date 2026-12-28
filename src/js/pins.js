@@ -17,7 +17,7 @@ const PIN_MAX = 10;
 const PIN = { press: null, timer: 0, fired: false };
 const pinList = () => { const u = S.settings.ui; return Array.isArray(u.pins) ? u.pins : (u.pins = []); };
 const pinTouch = () => typeof ctxTouch === 'function' && ctxTouch();
-const pinWhere = () => (pinTouch() || (typeof narrow === 'function' && narrow(820)) ? 'tab bar' : 'sidebar');
+const pinWhere = () => (pinTouch() || (typeof narrow === 'function' && narrow(820)) ? '标签栏' : '侧边栏');
 // the page of Classes that is showing (the same rule renderSchool uses)
 const pinSchoolTab = () => (SC_TABS.some(x => x[0] === U.scTab) ? U.scTab : (scHas() ? 'today' : 'week'));
 const pinInSchool = () => U.page === 'timetable' && schoolOn();
@@ -28,12 +28,12 @@ function pinInfo(key) {
   const [, kind, arg] = m;
   if (kind === 'page') {
     if (!arg || !VIEW_TAB[arg] || arg === 'home' || arg === 'calendar' || arg === 'timetable') return null;
-    const label = arg === 'tasks' ? 'Task list' : VIEW_TAB[arg][0], sec = SECTIONS.find(s => s[3].includes(arg));
+    const label = arg === 'tasks' ? '任务清单' : VIEW_TAB[arg][0], sec = SECTIONS.find(s => s[3].includes(arg));
     return { key, label, icon: VIEW_TAB[arg][1], tip: (sec && sec[1] !== label ? sec[1] + ' › ' : '') + label, active: () => U.page === arg, go: () => ACT.page({ dataset: { page: arg }, keepPin: true }) };
   }
   if (kind === 'cal') {
     const c = CAL_MODES.find(x => x[0] === arg); if (!c) return null;
-    return { key, label: c[1], icon: c[2], tip: 'Calendar › ' + c[1], active: () => (U.page === 'calendar' || U.page === 'timetable') && calMode() === c[0], go: () => calGo(c[0]) };
+    return { key, label: c[1], icon: c[2], tip: '日历 › ' + c[1], active: () => (U.page === 'calendar' || U.page === 'timetable') && calMode() === c[0], go: () => calGo(c[0]) };
   }
   if (!arg) return { key, label: scName(), icon: 'graduation', tip: scName(), active: pinInSchool, go: () => ACT.scmode({ dataset: { m: 'school' } }) };
   const t = SC_TABS.find(x => x[0] === arg); if (!t) return null;
@@ -64,9 +64,9 @@ function pinRefresh() { if (typeof renderSide === 'function') renderSide(); if (
 function pinToggle(key) {
   const p = pinInfo(key); if (!p) return false;
   const ks = pinList(), i = ks.indexOf(key);
-  if (i >= 0) { ks.splice(i, 1); S.settings.ui.navOrder = (S.settings.ui.navOrder || []).filter(k => k !== 'pin:' + key); /* pinning it again puts it last */ save(); pinRefresh(); toast(`Unpinned “${p.label}”`); return false; }
-  if (ks.length >= PIN_MAX) { toast(`You can pin up to ${PIN_MAX} views. Unpin one first.`); return false; }
-  ks.push(key); save(); pinRefresh(); sfx('add'); toast(`Pinned “${p.label}” next to the other sections. ${pinTouch() ? 'Press and hold' : 'Right-click'} it to unpin.`);
+  if (i >= 0) { ks.splice(i, 1); S.settings.ui.navOrder = (S.settings.ui.navOrder || []).filter(k => k !== 'pin:' + key); /* pinning it again puts it last */ save(); pinRefresh(); toast(`已取消固定“${p.label}”`); return false; }
+  if (ks.length >= PIN_MAX) { toast(`最多可固定 ${PIN_MAX} 个视图。请先取消固定一个。`); return false; }
+  ks.push(key); save(); pinRefresh(); sfx('add'); toast(`已将“${p.label}”固定在其他分区旁。${pinTouch() ? '长按' : '右键点击'}它可取消固定。`);
   return true;
 }
 // moving a pin is moving a button: the pin sits in the same list as the sections
@@ -85,14 +85,14 @@ function pinButtonHtml(p, where) {
   const on = p.active() && U.pinKey === p.key, nk = 'pin:' + p.key;
   return where === 'bar'
     ? `<button class="pin${on ? ' on' : ''}" data-act="pingo" data-pin="${esc(p.key)}" data-nk="${esc(nk)}">${ic(p.icon, 22)}<small>${esc(p.label)}</small></button>`
-    : `<button class="pg pin${on ? ' on' : ''}" data-act="pingo" data-pin="${esc(p.key)}" data-nk="${esc(nk)}"${pinTouch() ? '' : ` title="${esc(p.tip)} (pinned) — drag to reorder, right-click to unpin" draggable="true"`}>${ic(p.icon, 20)}<small>${esc(p.label)}</small></button>`;
+    : `<button class="pg pin${on ? ' on' : ''}" data-act="pingo" data-pin="${esc(p.key)}" data-nk="${esc(nk)}"${pinTouch() ? '' : ` title="${esc(p.tip)}（已固定）— 拖动可重新排序，右键点击可取消固定" draggable="true"`}>${ic(p.icon, 20)}<small>${esc(p.label)}</small></button>`;
 }
 const pinsHtml = where => pinsShown().map(p => pinButtonHtml(p, where)).join('');
 
 /* ---------- Settings → Layout ---------- */
 // the pins are listed with the sections, in their one order (ui.js: uiSidebarSettings); this is the line that explains how to add one
 function pinSettingsHtml() {
-  return `<p class="hint">Right-click (or press and hold) any view tab or page title, such as Board, Week or ${esc(typeof scName === 'function' ? scName() : 'Classes')}, and choose Pin to put it next to the sections. Pins are kept on this device.</p>`;
+  return `<p class="hint">右键点击（或长按）任意视图标签或页面标题，如看板、周或${esc(typeof scName === 'function' ? scName() : '课程')}，然后选择“固定”，即可将其放在各分区旁。固定项保存在此设备上。</p>`;
 }
 
 /* ---------- the menus ---------- */
@@ -102,14 +102,14 @@ function pinCtxItems(target) {
   const own = target.closest('.pg[data-nk],#tabbar [data-nk]');
   if (own) {
     const nk = own.dataset.nk, all = navShown(), i = all.indexOf(nk); if (i < 0) return null;
-    const move = [...(i > 0 ? [{ label: 'Move earlier', icon: 'left', run: () => { navMove(nk, -1); pinRefresh(); } }] : []), ...(i < all.length - 1 ? [{ label: 'Move later', icon: 'right', run: () => { navMove(nk, 1); pinRefresh(); } }] : [])];
-    if (nk.startsWith('pin:')) { const key = nk.slice(4), p = pinInfo(key); if (!p) return null; return [{ label: 'Open', icon: 'eye', run: () => pinGo(key) }, ...move, { sep: true }, { label: `Unpin “${p.label}”`, icon: 'x', run: () => pinToggle(key) }]; }
+    const move = [...(i > 0 ? [{ label: '向前移动', icon: 'left', run: () => { navMove(nk, -1); pinRefresh(); } }] : []), ...(i < all.length - 1 ? [{ label: '向后移动', icon: 'right', run: () => { navMove(nk, 1); pinRefresh(); } }] : [])];
+    if (nk.startsWith('pin:')) { const key = nk.slice(4), p = pinInfo(key); if (!p) return null; return [{ label: '打开', icon: 'eye', run: () => pinGo(key) }, ...move, { sep: true }, { label: `取消固定“${p.label}”`, icon: 'x', run: () => pinToggle(key) }]; }
     const sec = nk.slice(4), s = navSecOf(nk); if (!s) return null;
-    return [{ label: 'Open', icon: 'eye', run: () => ACT.page({ dataset: { page: sectionTarget(sec) } }) }, ...move, { sep: true },
-      { label: 'Hide this section', icon: 'x', run: () => { const h = S.settings.ui.hidePages; for (const k of s[3]) if (!h.includes(k)) h.push(k); save(); if (secOf(U.page) === sec) { U.page = sec === 'tasks' ? 'home' : 'tasks'; } render(); toast('Hidden. Settings → Layout brings it back.'); } }];
+    return [{ label: '打开', icon: 'eye', run: () => ACT.page({ dataset: { page: sectionTarget(sec) } }) }, ...move, { sep: true },
+      { label: '隐藏此分区', icon: 'x', run: () => { const h = S.settings.ui.hidePages; for (const k of s[3]) if (!h.includes(k)) h.push(k); save(); if (secOf(U.page) === sec) { U.page = sec === 'tasks' ? 'home' : 'tasks'; } render(); toast('已隐藏。在“设置 → 布局”中可将其恢复。'); } }];
   }
   const key = pinKeyOf(target), p = key && pinInfo(key); if (!p) return null;
-  return [{ label: pinList().includes(key) ? `Unpin “${p.label}”` : `Pin “${p.label}” to the ${pinWhere()}`, icon: 'pin', run: () => pinToggle(key) }];
+  return [{ label: pinList().includes(key) ? `取消固定“${p.label}”` : `将“${p.label}”固定到${pinWhere()}`, icon: 'pin', run: () => pinToggle(key) }];
 }
 
 /* ---------- touch: press and hold ----------
