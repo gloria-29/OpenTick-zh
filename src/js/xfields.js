@@ -65,12 +65,12 @@ function xfdExtras(f, type, opts) {
 }
 // does a value break a field's own numeric / length / count rule? (a short reason, or '')
 function xfdBreaks(f, v) {
-  const n = f.name ? `“${f.name}”` : 'This field';
+  const n = f.name ? `“${f.name}”` : '此字段';
   if (v == null || v === '' || v === 'today' && f.type === 'date') return '';
-  if (f.type === 'number') { const x = xfdNum(v); if (x === null) return `${n} must be a number.`; if (f.int && !Number.isInteger(x)) return `${n} must be a whole number.`; if (f.min != null && x < f.min) return `${n} must be at least ${f.min}.`; if (f.max != null && x > f.max) return `${n} must be at most ${f.max}.`; }
-  else if (f.type === 'text' || f.type === 'note' || f.type === 'url') { const l = String(v).length; if (f.minLen != null && l < f.minLen) return `${n} needs at least ${f.minLen} character${f.minLen === 1 ? '' : 's'}.`; if (f.maxLen != null && l > f.maxLen) return `${n} can have at most ${f.maxLen} character${f.maxLen === 1 ? '' : 's'}.`; }
-  else if (f.type === 'multiselect' || f.type === 'tags') { const c = Array.isArray(v) ? v.length : 0, w = f.type === 'tags' ? 'tag' : 'choice'; if (f.min != null && c < f.min) return `${n} needs at least ${f.min} ${w}${f.min === 1 ? '' : 's'}.`; if (f.max != null && c > f.max) return `${n} can have at most ${f.max} ${w}${f.max === 1 ? '' : 's'}.`; }
-  else if (f.type === 'date') { const d = xfdIso(String(v)); if (!d) return `${n} must be a date.`; const t = xfdToday0(); if (f.min != null) { const lo = f.min === 'today' ? t : f.min; if (d < lo) return `${n} cannot be before ${lo}.`; } if (f.max != null) { const hi = f.max === 'today' ? t : f.max; if (d > hi) return `${n} cannot be after ${hi}.`; } }
+  if (f.type === 'number') { const x = xfdNum(v); if (x === null) return `${n} 必须是数字。`; if (f.int && !Number.isInteger(x)) return `${n} 必须是整数。`; if (f.min != null && x < f.min) return `${n} 不能小于 ${f.min}。`; if (f.max != null && x > f.max) return `${n} 不能大于 ${f.max}。`; }
+  else if (f.type === 'text' || f.type === 'note' || f.type === 'url') { const l = String(v).length; if (f.minLen != null && l < f.minLen) return `${n} 至少需要 ${f.minLen} 个字符。`; if (f.maxLen != null && l > f.maxLen) return `${n} 最多可有 ${f.maxLen} 个字符。`; }
+  else if (f.type === 'multiselect' || f.type === 'tags') { const c = Array.isArray(v) ? v.length : 0, w = f.type === 'tags' ? '个标签' : '个选项'; if (f.min != null && c < f.min) return `${n} 至少需要 ${f.min} ${w}。`; if (f.max != null && c > f.max) return `${n} 最多可有 ${f.max} ${w}。`; }
+  else if (f.type === 'date') { const d = xfdIso(String(v)); if (!d) return `${n} 必须是日期。`; const t = xfdToday0(); if (f.min != null) { const lo = f.min === 'today' ? t : f.min; if (d < lo) return `${n} 不能早于 ${lo}。`; } if (f.max != null) { const hi = f.max === 'today' ? t : f.max; if (d > hi) return `${n} 不能晚于 ${hi}。`; } }
   return '';
 }
 function xfdToday0() { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
@@ -107,7 +107,7 @@ function xfdPlan(s) {
   const strong = v => { index[v] = low[v] = idx++; stack.push(v); on[v] = true; for (const w of edges[v]) { if (index[w] === undefined) { strong(w); low[v] = Math.min(low[v], low[w]); } else if (on[w]) low[v] = Math.min(low[v], index[w]); } if (low[v] === index[v]) { const c = []; let w; do { w = stack.pop(); on[w] = false; c.push(w); } while (w !== v); comps.push(c); } };
   for (const f of fields) if (index[f.id] === undefined) strong(f.id);
   const loops = Object.create(null), name = id => (fields.find(f => f.id === id) || {}).name || id;
-  for (const c of comps) { if (c.length < 2) { if (when[c[0]].includes(c[0])) loops[c[0]] = 'Shown or hidden by itself'; continue; } const set = new Set(c); for (const id of c) if (when[id].some(r => set.has(r))) loops[id] = 'Shown or hidden by a field that depends on it: ' + c.slice().reverse().map(name).join(' → '); }
+  for (const c of comps) { if (c.length < 2) { if (when[c[0]].includes(c[0])) loops[c[0]] = '显示条件指向自身'; continue; } const set = new Set(c); for (const id of c) if (when[id].some(r => set.has(r))) loops[id] = '显示条件依赖于依赖它的字段：' + c.slice().reverse().map(name).join(' → '); }
   const order = [], seen = new Set(); const put = id => { if (seen.has(id)) return; seen.add(id); for (const d of edges[id]) { if (loops[id] && when[id].includes(d)) continue; put(d); } order.push(id); }; for (const f of fields) put(f.id);
   const plan = { order, loops, fp }; if (XFD_CACHE.size > 60) XFD_CACHE.clear(); XFD_CACHE.set(sig, plan); return plan;
 }
@@ -132,7 +132,7 @@ function xfdState(s, vals) {
     if (f.type === 'calculated') {
       const p = plan.fp.calc[id]; let r = { v: null, err: '' };
       if (!p) r = { v: null, err: '' }; else if (p.err) r = { v: null, err: p.err }; else {
-        const get = ref => { const g = xfResolve(ref, fields); if (!g) throw xfErr(`There is no field called [${ref}]`); if (g.type === 'calculated') { const q = calc[g.id]; if (!q || q.err) throw xfErr('Depends on a field with a problem'); return q.v; } return xfNum(g, own(eff, g.id) ? eff[g.id] : undefined); };
+        const get = ref => { const g = xfResolve(ref, fields); if (!g) throw xfErr(`没有名为 [${ref}] 的字段`); if (g.type === 'calculated') { const q = calc[g.id]; if (!q || q.err) throw xfErr('依赖的字段有问题'); return q.v; } return xfNum(g, own(eff, g.id) ? eff[g.id] : undefined); };
         try { r = { v: xfRun(p.ast, get, xfToday), err: '' }; } catch (e) { if (!e.xf) throw e; r = { v: null, err: e.message }; }
       }
       if (!shown) r = { v: null, err: '' }; calc[id] = r; if (r.v !== null) eff[id] = r.v;
@@ -145,7 +145,7 @@ function xfdProblems(s, vals, st) {
   st = st || xfdState(s, vals); const out = [];
   for (const f of s.fields || []) {
     if (f.type === 'calculated' || !st.vis[f.id]) continue; const v = st.eff[f.id], empty = v == null || v === '' || (Array.isArray(v) && !v.length) || (f.type === 'check' && !v);
-    if (empty) { if (f.req) out.push({ fid: f.id, msg: `“${f.name}” is required.` }); continue; }
+    if (empty) { if (f.req) out.push({ fid: f.id, msg: `“${f.name}”为必填项。` }); continue; }
     const m = xfdTypeBreak(f, v) || xfdBreaks(f, v); if (m) out.push({ fid: f.id, msg: m });
   }
   return out;
@@ -156,13 +156,13 @@ function xfdUrlOk(v) { // a web address people would type: http(s), a host with 
 }
 function xfdTypeBreak(f, v) { // a value that is not even the right kind of thing
   const n = `“${f.name}”`;
-  if (f.type === 'number' && xfdNum(v) === null) return `${n} must be a number.`;
-  if (f.type === 'date' && !xfdIso(String(v))) return `${n} must be a date.`;
-  if (f.type === 'url' && !xfdUrlOk(v)) return `${n} must be a web address, such as https://example.com.`;
-  if (f.type === 'select' && !(f.opts || []).includes(v)) return `${n} is not one of the choices.`;
-  if (f.type === 'multiselect' && (!Array.isArray(v) || v.some(x => !(f.opts || []).includes(x)))) return `${n} has a choice that is not in the list.`;
-  if (f.type === 'rating' && xfdInt(v, 1, 5) === null) return `${n} must be 1 to 5 stars.`;
-  if (f.type === 'reference') { const l = Array.isArray(v) ? v : [v]; if (!l.length || l.some(x => !saRefParse(x))) return `${n} must point at a record.`; if (!(f.ref && f.ref.multi) && l.length > 1) return `${n} can point at one record only.`; }
+  if (f.type === 'number' && xfdNum(v) === null) return `${n} 必须是数字。`;
+  if (f.type === 'date' && !xfdIso(String(v))) return `${n} 必须是日期。`;
+  if (f.type === 'url' && !xfdUrlOk(v)) return `${n} 必须是网址，例如 https://example.com。`;
+  if (f.type === 'select' && !(f.opts || []).includes(v)) return `${n} 不是可选选项之一。`;
+  if (f.type === 'multiselect' && (!Array.isArray(v) || v.some(x => !(f.opts || []).includes(x)))) return `${n} 含有不在列表中的选项。`;
+  if (f.type === 'rating' && xfdInt(v, 1, 5) === null) return `${n} 必须是 1 到 5 星。`;
+  if (f.type === 'reference') { const l = Array.isArray(v) ? v : [v]; if (!l.length || l.some(x => !saRefParse(x))) return `${n} 必须指向一条记录。`; if (!(f.ref && f.ref.multi) && l.length > 1) return `${n} 只能指向一条记录。`; }
   return '';
 }
 
@@ -183,7 +183,7 @@ function xfdText(f, v) {
   if (f.type === 'number') return typeof v === 'number' || xfdNum(v) !== null ? xfdNumText(xfdNum(v), f.fmt) : String(v);
   if (f.type === 'calculated') return typeof v !== 'number' ? '' : f.fmt && f.fmt.style === 'date' ? xfdDateText(xfFromDays(v), f.fmt.datefmt) : xfdNumText(v, f.fmt);
   if (f.type === 'date') return xfdDateText(String(v), f.fmt && f.fmt.datefmt);
-  if (f.type === 'check') return v ? 'Yes' : '';
+  if (f.type === 'check') return v ? '是' : '';
   if (f.type === 'reference') return saRefList(v).map(r => { const x = saResolve(r); return x.state === 'ok' ? x.label : ''; }).filter(Boolean).join(', '); // the records' titles as they are NOW (nothing is copied into the entry)
   if (Array.isArray(v)) return v.join(f.type === 'tags' ? ' ' : ', ');
   return String(v);
