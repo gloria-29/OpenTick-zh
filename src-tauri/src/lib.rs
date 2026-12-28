@@ -40,7 +40,7 @@ pub fn run() {
 
     builder
         .build(tauri::generate_context!())
-        .expect("error while building OpenTick")
+        .expect("构建 OpenTick 时出错")
         .run(|app, event| {
             // macOS and iOS hand a link to the running app as an event (Windows and Linux pass it as an argument, see bg.rs)
             #[cfg(any(target_os = "macos", target_os = "ios"))]
