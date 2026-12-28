@@ -82,7 +82,7 @@ function mdInline(src, noLinks) {
   });
   t = t.replace(/\[([^\]\n]*)\]\(\s*([^)\s]+)(?:\s+&quot;[^)]*?&quot;)?\s*\)/g, (m, txt, url) => {
     const of = url.match(/^ot-file:([\w-]+)$/); // an attached file: opens in the viewer
-    if (of) return noLinks ? hold(fmt(txt || 'file')) : hold(`<a class="fl" data-file="${of[1]}" role="button" tabindex="0">${fmt(txt || 'file')}</a>`);
+    if (of) return noLinks ? hold(fmt(txt || '文件')) : hold(`<a class="fl" data-file="${of[1]}" role="button" tabindex="0">${fmt(txt || 'file')}</a>`);
     if (!MD_URL.test(url.replace(/&amp;/g, '&'))) return m;
     return noLinks ? hold(fmt(txt || url)) : hold(MD_LINK(url, fmt(txt || url)));
   });
@@ -118,27 +118,27 @@ function mdEmbed(raw, alt) {
   const a = esc(alt || ''), u = esc(raw), SB = 'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox';
   const frame = (src, cls, title) => `<div class="embed ${cls}"><iframe src="${esc(src)}" title="${esc(title)}" loading="lazy" sandbox="${SB}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
   let m;
-  if ((m = raw.match(/^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})(?:[?&#]|$)/i))) { const t = raw.match(/[?&#]t=(\d+)/); return frame('https://www.youtube-nocookie.com/embed/' + m[1] + (t ? '?start=' + t[1] : ''), 'emb-video', alt || 'YouTube video'); }
-  if ((m = raw.match(/^https?:\/\/(?:www\.)?vimeo\.com\/(?:video\/)?(\d{5,12})(?:[/?#]|$)/i))) return frame('https://player.vimeo.com/video/' + m[1], 'emb-video', alt || 'Vimeo video');
+  if ((m = raw.match(/^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})(?:[?&#]|$)/i))) { const t = raw.match(/[?&#]t=(\d+)/); return frame('https://www.youtube-nocookie.com/embed/' + m[1] + (t ? '?start=' + t[1] : ''), 'emb-video', alt || 'YouTube 视频'); }
+  if ((m = raw.match(/^https?:\/\/(?:www\.)?vimeo\.com\/(?:video\/)?(\d{5,12})(?:[/?#]|$)/i))) return frame('https://player.vimeo.com/video/' + m[1], 'emb-video', alt || 'Vimeo 视频');
   if ((m = raw.match(/^https?:\/\/open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]{10,30})/i))) return frame('https://open.spotify.com/embed/' + m[1].toLowerCase() + '/' + m[2], 'emb-spotify', alt || 'Spotify');
   const path = raw.split(/[?#]/)[0].toLowerCase();
   if (/\.(mp4|webm|ogv|mov|m4v)$/.test(path)) return `<div class="embed emb-video"><video controls preload="metadata" playsinline src="${u}" aria-label="${a}"></video></div>`;
   if (/\.(mp3|wav|m4a|oga|ogg|flac|aac|opus)$/.test(path)) return `<div class="embed emb-audio"><audio controls preload="none" src="${u}" aria-label="${a}"></audio></div>`;
-  if (/\.pdf$/.test(path)) return `<div class="embed emb-pdf"><iframe src="${u}" title="${a || 'PDF'}" loading="lazy"></iframe><a class="emb-open" href="${u}" target="_blank" rel="noopener noreferrer">Open the PDF</a></div>`;
+  if (/\.pdf$/.test(path)) return `<div class="embed emb-pdf"><iframe src="${u}" title="${a || 'PDF'}" loading="lazy"></iframe><a class="emb-open" href="${u}" target="_blank" rel="noopener noreferrer">打开 PDF</a></div>`;
   return null;
 }
 // one of your own attachments, filled in by files.js once the bytes are read from this device's storage
-const mdFileEmbed = (id, alt) => `<div class="embed emb-fe" data-fe="${esc(id)}" data-alt="${esc(alt || '')}"><span class="hint">Loading…</span></div>`;
+const mdFileEmbed = (id, alt) => `<div class="embed emb-fe" data-fe="${esc(id)}" data-alt="${esc(alt || '')}"><span class="hint">加载中…</span></div>`;
 function mdNoteEmbed(name) {
   if (MD_TASK && /^task:/i.test(name)) return MD_TASK.embed(name.replace(/^task:\s*/i, ''));
   if (MD_TAG && /^tag:/i.test(name)) return MD_TAG.embed(MD_UNESC(name.replace(/^tag:\s*/i, '')));
   const n = MD_NOTE ? MD_NOTE(name) : null;
-  if (!n) return `<div class="embed emb-note miss"><span class="wl miss">${esc(name)}</span><small>No note with this title</small></div>`;
+  if (!n) return `<div class="embed emb-note miss"><span class="wl miss">${esc(name)}</span><small>没有此标题的笔记</small></div>`;
   const head = `<div class="emb-h">${typeof ic === 'function' ? ic('notes', 14) : ''}<a class="wl" data-note="${esc(n.id)}">${esc(n.title)}</a></div>`;
-  if (n.self || MD_DEPTH >= 2 || MD_NSEEN.includes(n.id)) return `<div class="embed emb-note">${head}<small>Already shown, so it is not repeated here</small></div>`;
+  if (n.self || MD_DEPTH >= 2 || MD_NSEEN.includes(n.id)) return `<div class="embed emb-note">${head}<small>已在别处显示，因此不在此重复</small></div>`;
   const r = MD_REFS, f = MD_FN; MD_DEPTH++; MD_NSEEN.push(n.id);
   let body = ''; try { body = md(n.body); } finally { MD_DEPTH--; MD_NSEEN.pop(); MD_REFS = r; MD_FN = f; }
-  return `<div class="embed emb-note">${head}<div class="md emb-b">${body || '<p class="hint">This note is empty.</p>'}</div></div>`;
+  return `<div class="embed emb-note">${head}<div class="md emb-b">${body || '<p class="hint">这篇笔记是空的。</p>'}</div></div>`;
 }
 const MD_EMB_NOTE = /^\s*!\[\[([^\]\n|]+)(?:\|[^\]\n]*)?\]\]\s*$/, MD_EMB_LINE = /^\s*!\[([^\]\n]*)\]\(\s*(\S+?)\s*\)\s*$/;
 function mdEmbedLine(s) { // the html for a line that is only an embed, or null
