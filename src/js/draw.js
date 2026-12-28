@@ -328,7 +328,7 @@ const drLookKey = k => (k.view === 'dark' ? 'd' : 'l') + (k.adapt ? 'a' : '');
 const drX = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function drStrokeSvg(s) {
   const C = drC(), o = s.o < 1 ? ` opacity="${s.o}"` : '';
-  if (s.k === 'text') { const lines = String(s.t).split('\n'), y0 = s.p[1] + s.s * C.ASC; return `<text x="${drNum(s.p[0])}" y="${drNum(y0)}" font-family="Helvetica, Arial, sans-serif" font-size="${drNum(s.s)}" fill="${s.c}"${o} xml:space="preserve">${lines.map((l, i) => `<tspan x="${drNum(s.p[0])}"${i ? ` dy="${drNum(s.s * C.LH)}"` : ''}>${drX(l)}</tspan>`).join('')}</text>`; }
+  if (s.k === 'text') { const lines = String(s.t).split('\n'), y0 = s.p[1] + s.s * C.ASC; return `<text x="${drNum(s.p[0])}" y="${drNum(y0)}" font-family="Helvetica, Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="${drNum(s.s)}" fill="${s.c}"${o} xml:space="preserve">${lines.map((l, i) => `<tspan x="${drNum(s.p[0])}"${i ? ` dy="${drNum(s.s * C.LH)}"` : ''}>${drX(l)}</tspan>`).join('')}</text>`; }
   const blend = s.k === 'hi' ? ' style="mix-blend-mode:multiply"' : '';
   if (drFree(s)) {
     if (s.q) return `<path d="${drOutlineD(s)}" fill="${s.c}"${o}${blend}/>`;
@@ -364,7 +364,7 @@ function drHaloSvg(s) {
 }
 // a standalone .svg file. o.size: the longest side in pixels (default: the drawing's own size) · o.transparent: no paper · o.meta === false: leave the editable data out
 function drToSvg(dw, o) {
-  o = o || {}; const d = drNormalise(dw), k = o.size ? Math.max(16, Math.min(8000, +o.size || 0)) / Math.max(d.w, d.h) : 1, W = Math.round(d.w * k), H = Math.round(d.h * k), title = drX(d.name || 'Drawing');
+  o = o || {}; const d = drNormalise(dw), k = o.size ? Math.max(16, Math.min(8000, +o.size || 0)) / Math.max(d.w, d.h) : 1, W = Math.round(d.w * k), H = Math.round(d.h * k), title = drX(d.name || '绘图');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${d.w} ${d.h}" width="${W}" height="${H}" role="img" aria-label="${title}">\n<title>${title}</title>\n${o.meta === false ? '' : `<metadata id="opentick-drawing">${drMetaJson(d)}</metadata>\n`}${drBodySvg(d, o)}\n</svg>\n`;
 }
 // the same picture to put inside a page (no prolog, scales with its box, without the editable data)
@@ -373,7 +373,7 @@ function drSvgInline(dw, o) {
   o = o || {}; const d = drNormalise(dw), lk = o.look === null ? null : (o.look || drLook()), appBg = lk && lk.adapt && !d.paper ? drAppBg() : '';
   const key = d.id + '|' + (d.updated || 0) + '|' + d.strokes.length + '|' + (o.cls || '') + '|' + (o.label === false ? 0 : 1) + '|' + (lk ? drLookKey(lk) : '-') + appBg; o = { ...o, look: lk, appBg };
   if (DR_CACHE.has(key)) return DR_CACHE.get(key);
-  const h = `<svg class="dw-svg${o.cls ? ' ' + drX(o.cls) : ''}" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${d.w} ${d.h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${drX(d.name || 'Drawing')}"><title>${drX(d.name || 'Drawing')}</title>${drBodySvg(d, o)}</svg>`;
+  const h = `<svg class="dw-svg${o.cls ? ' ' + drX(o.cls) : ''}" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${d.w} ${d.h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${drX(d.name || '绘图')}"><title>${drX(d.name || '绘图')}</title>${drBodySvg(d, o)}</svg>`;
   if (DR_CACHE.size > 60) DR_CACHE.delete(DR_CACHE.keys().next().value); DR_CACHE.set(key, h); return h;
 }
 // a small picture of a drawing: HTML for a card, a list row or a pack's panel
@@ -418,9 +418,9 @@ function drFromSvg(text, name) {
 function drCleanKit(raw) {
   const C = drC(), k = { palettes: [], stencils: [], papers: [] }; if (!raw || typeof raw !== 'object') return k;
   const nm = (x, d) => drStr(x, 60).trim() || d, id = (x, i, pre) => (/^[\w-]{1,40}$/.test(x) ? x : pre + (i + 1));
-  for (const [i, p] of (Array.isArray(raw.palettes) ? raw.palettes : []).slice(0, 12).entries()) { if (!p || typeof p !== 'object') continue; const colors = (Array.isArray(p.colors) ? p.colors : []).map(c => drCol(c, '')).filter(Boolean).slice(0, 24); if (colors.length >= 4) k.palettes.push({ id: id(p.id, i, 'pal'), name: nm(p.name, 'Colours'), colors }); }
-  for (const [i, p] of (Array.isArray(raw.papers) ? raw.papers : []).slice(0, 12).entries()) { if (!p || typeof p !== 'object') continue; k.papers.push({ id: id(p.id, i, 'paper'), name: nm(p.name, 'Paper'), bg: C.BGS.includes(p.bg) ? p.bg : 'plain', paper: p.paper === '' ? '' : drCol(p.paper, '#ffffff') }); }
-  for (const [i, p] of (Array.isArray(raw.stencils) ? raw.stencils : []).slice(0, 40).entries()) { if (!p || typeof p !== 'object') continue; const strokes = drCleanInfo(p.strokes, { strokes: C.PACK_STROKES, nums: C.PACK_NUMS }).strokes; if (strokes && strokes.length) k.stencils.push({ id: id(p.id, i, 'st'), name: nm(p.name, 'Stencil'), w: Math.round(drClamp(+p.w || 600, C.MIN_W, 4000)), h: Math.round(drClamp(+p.h || 400, C.MIN_W, 4000)), bg: C.BGS.includes(p.bg) ? p.bg : 'plain', strokes }); }
+  for (const [i, p] of (Array.isArray(raw.palettes) ? raw.palettes : []).slice(0, 12).entries()) { if (!p || typeof p !== 'object') continue; const colors = (Array.isArray(p.colors) ? p.colors : []).map(c => drCol(c, '')).filter(Boolean).slice(0, 24); if (colors.length >= 4) k.palettes.push({ id: id(p.id, i, 'pal'), name: nm(p.name, '颜色'), colors }); }
+  for (const [i, p] of (Array.isArray(raw.papers) ? raw.papers : []).slice(0, 12).entries()) { if (!p || typeof p !== 'object') continue; k.papers.push({ id: id(p.id, i, 'paper'), name: nm(p.name, '纸张'), bg: C.BGS.includes(p.bg) ? p.bg : 'plain', paper: p.paper === '' ? '' : drCol(p.paper, '#ffffff') }); }
+  for (const [i, p] of (Array.isArray(raw.stencils) ? raw.stencils : []).slice(0, 40).entries()) { if (!p || typeof p !== 'object') continue; const strokes = drCleanInfo(p.strokes, { strokes: C.PACK_STROKES, nums: C.PACK_NUMS }).strokes; if (strokes && strokes.length) k.stencils.push({ id: id(p.id, i, 'st'), name: nm(p.name, '模板'), w: Math.round(drClamp(+p.w || 600, C.MIN_W, 4000)), h: Math.round(drClamp(+p.h || 400, C.MIN_W, 4000)), bg: C.BGS.includes(p.bg) ? p.bg : 'plain', strokes }); }
   return k;
 }
 // a pack record's kit as it is kept (cleaned), or nothing when it brings nothing. A declaration: migrate() reaches it while core.js is loading.
