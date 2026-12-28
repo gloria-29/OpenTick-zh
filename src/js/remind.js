@@ -15,7 +15,7 @@ function remsSet(t, list) {
   const first = out.find(r => typeof r === 'number'); t.reminder = first == null ? null : first;
 }
 const remAbsText = r => { const [d, tm] = String(r).split('T'); return `${fmtDate(d)} ${fmtTime(tm)}`; };
-const remItemLabel = r => typeof r === 'number' ? remLabel(r) : 'At ' + remAbsText(r);
+const remItemLabel = r => typeof r === 'number' ? remLabel(r) : remAbsText(r);
 
 /* quiet hours (this device): a reminder that falls inside is held back until they end */
 const quietCfg = () => { const q = (S.settings && S.settings.quiet) || {}; return { on: !!q.on, from: validHM(q.from) ? q.from : '22:00', to: validHM(q.to) ? q.to : '07:00' }; };
@@ -33,8 +33,8 @@ function digestText(k) {
   const tasks = S.tasks.filter(t => !t.deleted && !t.log && t.status === 'open' && t.due && (k === todayStr() ? t.due <= k : t.due === k)).length;
   const ls = typeof scDayLessons === 'function' && typeof schoolOn === 'function' && schoolOn() ? scDayLessons(pYmd(k)) : [];
   const parts = [];
-  parts.push(tasks ? plural(tasks, 'task') + ' to do' : 'No tasks due');
-  if (ls.length) { const f = ls[0], s = scSubj(f.l.subjectId); parts.push(`${plural(ls.length, 'lesson')}, first ${fmtTime(f.p.start)}${s ? ' ' + s.name : ''}`); }
+  parts.push(tasks ? tasks + ' 个任务待办' : '没有到期的任务');
+  if (ls.length) { const f = ls[0], s = scSubj(f.l.subjectId); parts.push(`${ls.length} 节课，第一节 ${fmtTime(f.p.start)}${s ? ' ' + s.name : ''}`); }
   return parts.join(' · ');
 }
 
@@ -48,7 +48,7 @@ function remEntries(from, to) {
     const rs = remsOf(t); if (!rs.length) continue;
     const dates = [t.due]; if (t.repeat) for (const d of repeatDates(t, t.due, lastKey)) dates.push(d);
     dates.forEach((d, i) => {
-      const tm = tmEff(t, d) || '', base = i === 0 && tm && tm === t.time && typeof tzAnchored === 'function' && tzAnchored(t) ? tzToUtc(t.zd, t.zt, t.tz) : new Date(`${d}T${tm || '09:00'}`).getTime(), body = 'Due ' + fmtDate(d) + (validHM(tm) ? ' ' + fmtTime(tm) : '');
+      const tm = tmEff(t, d) || '', base = i === 0 && tm && tm === t.time && typeof tzAnchored === 'function' && tzAnchored(t) ? tzToUtc(t.zd, t.zt, t.tz) : new Date(`${d}T${tm || '09:00'}`).getTime(), body = '截止 ' + fmtDate(d) + (validHM(tm) ? ' ' + fmtTime(tm) : '');
       for (const r of rs) {
         if (typeof r === 'number') add(`${t.id}|${d}|${tm}|${r}`, base - r * 60000, base - r * 60000 + 864e5, { kind: 'task', id: t.id, title: t.title, body });
         else if (i === 0) { const at = new Date(r).getTime(); add(`${t.id}|abs|${r}`, at, at + 864e5, { kind: 'task', id: t.id, title: t.title, body }); }
@@ -61,7 +61,7 @@ function remEntries(from, to) {
     const d = addDays(day0, i), k = ymd(d);
     for (const { p, l } of scDayLessons(d)) {
       const s = scSubj(l.subjectId), st = new Date(`${k}T${p.start}`).getTime(), en = new Date(`${k}T${p.end}`).getTime(), room = scRoom(l, s);
-      add(`s|${l.id}|${k}|${p.start}|${lr}`, st - lr * 60000, en, { kind: 'lesson', id: l.id, title: (s ? s.name : 'Lesson') + (lr ? ' starts soon' : ' starts now'), body: `${fmtRange(p.start, p.end)}${room ? ' · ' + room : ''}${l.teacher || (s && s.teacher) ? ' · ' + (l.teacher || s.teacher) : ''}` });
+      add(`s|${l.id}|${k}|${p.start}|${lr}`, st - lr * 60000, en, { kind: 'lesson', id: l.id, title: (s ? s.name : '课程') + (lr ? ' 即将开始' : ' 现在开始'), body: `${fmtRange(p.start, p.end)}${room ? ' · ' + room : ''}${l.teacher || (s && s.teacher) ? ' · ' + (l.teacher || s.teacher) : ''}` });
     }
   }
   // timetable slots
@@ -80,7 +80,7 @@ function remEntries(from, to) {
     for (const r of c.remind) {
       // a countdown with no time is reminded at 09:00 on its day
       const at0 = c.time ? L.at : L.at + 9 * 36e5, at = at0 - r * 60000;
-      add(`c|${c.id}|${L.date}|${r}`, at, at + 864e5, { kind: 'countdown', id: c.id, title: c.name || 'Countdown', body: r === 0 ? 'It is time. ' + body : (r >= 1440 ? Math.round(r / 1440) + (r === 1440 ? ' day' : ' days') : r >= 60 ? Math.round(r / 60) + ' hour' : r + ' min') + ' to go. ' + body });
+      add(`c|${c.id}|${L.date}|${r}`, at, at + 864e5, { kind: 'countdown', id: c.id, title: c.name || '倒计时', body: r === 0 ? '时间到了。' + body : '还有 ' + (r >= 1440 ? Math.round(r / 1440) + ' 天' : r >= 60 ? Math.round(r / 60) + ' 小时' : r + ' 分钟') + '。' + body });
     }
   }
   // reminders a pack declared for its entries, and the ones the person added to them (packrem.js)
@@ -89,7 +89,7 @@ function remEntries(from, to) {
   const dg = (S.settings && S.settings.digest) || {};
   if (dg.on && validHM(dg.at)) for (let i = 0; i <= days; i++) {
     const k = ymd(addDays(day0, i)), at = new Date(`${k}T${dg.at}`).getTime();
-    add(`d|${k}`, at, at + 6 * 36e5, { kind: 'digest', id: '', title: 'Your day', body: digestText(k) });
+    add(`d|${k}`, at, at + 6 * 36e5, { kind: 'digest', id: '', title: '今日概览', body: digestText(k) });
   }
   return out.sort((a, b) => a.at - b.at);
 }
@@ -97,10 +97,10 @@ function remEntries(from, to) {
 /* the reminders editor inside the task panel: the list that is set, plus one control to add another */
 function remListHtml(t) {
   const rs = remsOf(t);
-  return `<div class="remf rem-task"><div class="remlist" data-rl="task">${rs.map((r, i) => `<span class="remchip">${ic('bell', 12)} ${esc(remItemLabel(r))}<button type="button" data-act="remdel" data-i="${i}" aria-label="Remove reminder ${esc(remItemLabel(r))}">${ic('x', 11)}</button></span>`).join('')}${rs.length ? '' : '<span class="hint">No reminder</span>'}</div>
-<div class="remadd" data-rl="add"><select class="rsel" aria-label="Add a reminder">${opts([['', '+ Add a reminder'], ...REM_PRESETS, ['custom', 'Custom amount…'], ['abs', 'At an exact date and time…']], '')}</select>
-<div class="remc" hidden><input type="number" inputmode="decimal" class="rn" min="0" step="any" value="30" aria-label="How long before"><select class="ru" aria-label="Unit">${opts(REM_UNITS, 1)}</select><span class="hint">before</span><button type="button" class="btn sm" data-act="remcustom">Add</button></div>
-<div class="rema" hidden><input type="date" class="rad" aria-label="Reminder date" value="${t.due || todayStr()}"><input type="time" class="rat" aria-label="Reminder time" value="${validHM(tmEff(t)) ? tmEff(t) : '09:00'}"><button type="button" class="btn sm" data-act="remabs">Add</button></div></div></div>`;
+  return `<div class="remf rem-task"><div class="remlist" data-rl="task">${rs.map((r, i) => `<span class="remchip">${ic('bell', 12)} ${esc(remItemLabel(r))}<button type="button" data-act="remdel" data-i="${i}" aria-label="移除提醒 ${esc(remItemLabel(r))}">${ic('x', 11)}</button></span>`).join('')}${rs.length ? '' : '<span class="hint">无提醒</span>'}</div>
+<div class="remadd" data-rl="add"><select class="rsel" aria-label="添加提醒">${opts([['', '+ 添加提醒'], ...REM_PRESETS, ['custom', '自定义提前量…'], ['abs', '指定具体日期和时间…']], '')}</select>
+<div class="remc" hidden><input type="number" inputmode="decimal" class="rn" min="0" step="any" value="30" aria-label="提前多久"><select class="ru" aria-label="单位">${opts(REM_UNITS, 1)}</select><span class="hint">提前</span><button type="button" class="btn sm" data-act="remcustom">添加</button></div>
+<div class="rema" hidden><input type="date" class="rad" aria-label="提醒日期" value="${t.due || todayStr()}"><input type="time" class="rat" aria-label="提醒时间" value="${validHM(tmEff(t)) ? tmEff(t) : '09:00'}"><button type="button" class="btn sm" data-act="remabs">添加</button></div></div></div>`;
 }
 
 function checkReminders() {
