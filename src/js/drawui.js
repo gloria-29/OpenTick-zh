@@ -5,13 +5,13 @@
    already made sit on one canvas that is redrawn only when something changes, and the stroke being made is drawn alone on a second canvas, so a long drawing stays smooth.
    Nothing is lost on the way: each stroke is saved as it is finished (S.drawings, synced like a note), and Undo goes back through up to 200 steps. */
 let DW = null;
-const DW_TOOLS = [['select', 'Select and move (V)'], ['pen', 'Pen (P)'], ['marker', 'Marker (M)'], ['hi', 'Highlighter (H)'], ['eraser', 'Eraser (E)'], ['line', 'Line (L)'], ['arrow', 'Arrow (A)'], ['rect', 'Rectangle (R)'], ['rrect', 'Rounded rectangle'],
-  ['ellipse', 'Ellipse (O)'], ['tri', 'Triangle'], ['star', 'Star'], ['poly', 'Polygon (G): click the corners, Enter to finish'], ['text', 'Text (T)'], ['hand', 'Move the page (hold Space)']];
+const DW_TOOLS = [['select', '选择并移动（V）'], ['pen', '画笔（P）'], ['marker', '记号笔（M）'], ['hi', '荧光笔（H）'], ['eraser', '橡皮擦（E）'], ['line', '直线（L）'], ['arrow', '箭头（A）'], ['rect', '矩形（R）'], ['rrect', '圆角矩形'],
+  ['ellipse', '椭圆（O）'], ['tri', '三角形'], ['star', '星形'], ['poly', '多边形（G）：点击各个角，按 Enter 完成'], ['text', '文本（T）'], ['hand', '移动页面（按住空格）']];
 const DW_KEYS = { v: 'select', p: 'pen', m: 'marker', h: 'hi', e: 'eraser', l: 'line', a: 'arrow', r: 'rect', o: 'ellipse', g: 'poly', t: 'text' };
 const DW_SHAPES = ['line', 'arrow', 'rect', 'rrect', 'ellipse', 'tri', 'star'];
-const DW_PAGES = [['Wide (1200 × 800)', 1200, 800], ['Square (1000 × 1000)', 1000, 1000], ['A4 portrait (1000 × 1414)', 1000, 1414], ['A4 landscape (1414 × 1000)', 1414, 1000], ['Phone screen (800 × 1400)', 800, 1400], ['Slide (1600 × 900)', 1600, 900]];
-const DW_LOOKS = [['light', 'Light (paper as saved)'], ['dark', 'Dark (a light paper shown dark)'], ['follow', 'Follow the app (light or dark)']];
-const DW_PAPERS = [['#ffffff', 'White'], ['#fffbe6', 'Cream'], ['#eef1f6', 'Grey'], ['#1c1c1e', 'Dark'], ['#000000', 'Black'], ['', 'Transparent']];
+const DW_PAGES = [['宽幅（1200 × 800）', 1200, 800], ['方形（1000 × 1000）', 1000, 1000], ['A4 纵向（1000 × 1414）', 1000, 1414], ['A4 横向（1414 × 1000）', 1414, 1000], ['手机屏幕（800 × 1400）', 800, 1400], ['幻灯片（1600 × 900）', 1600, 900]];
+const DW_LOOKS = [['light', '浅色（按保存的纸张）'], ['dark', '深色（浅色纸张显示为深色）'], ['follow', '跟随应用（浅色或深色）']];
+const DW_PAPERS = [['#ffffff', '白色'], ['#fffbe6', '奶油色'], ['#eef1f6', '灰色'], ['#1c1c1e', '深色'], ['#000000', '黑色'], ['', '透明']];
 
 const dwClamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const dwMix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v * (1 - t) + y[i] * t).toString(16).padStart(2, '0')).join(''); };
@@ -20,8 +20,8 @@ const dwMake = raw => (drClean([raw]) || [])[0] || null;
 const dwInk = d => DW && DW.cfg.color ? DW.cfg.color : (d && d.paper && drDark(d.paper) ? '#ffffff' : '#1d2021');
 const dwPalettes = () => {
   const th = typeof plookDraw === 'function' ? plookDraw() : null, out = [];
-  if (th && th.palette) out.push({ name: 'This theme', colors: th.palette });
-  out.push({ name: 'Colours', colors: DR_PALETTE });
+  if (th && th.palette) out.push({ name: '当前主题', colors: th.palette });
+  out.push({ name: '颜色', colors: DR_PALETTE });
   for (const k of drKits()) for (const p of k.palettes) out.push({ name: p.name + ' · ' + k.packName, colors: p.colors });
   return out;
 };
@@ -32,7 +32,7 @@ function dwEdit(id, o) {
   const cfg = drCfg(); let d = id ? drById(id) : null; const wasStored = !!d;
   if (!d) { d = o.drawing || drNew({ name: o.name || '', w: o.w || (window.innerWidth < 700 ? 800 : 1200), h: o.h || (window.innerWidth < 700 ? 1100 : 800), bg: o.bg || cfg.bg, paper: o.paper != null ? o.paper : cfg.paper, strokes: o.strokes || [], from: o.from }); if (!o.drawing && !o.fromTheme) { const th = typeof plookDraw === 'function' ? plookDraw() : null; if (th && th.paperColor && o.paper == null) d.paper = th.paperColor; if (th && th.paper && !o.bg) d.bg = th.paper; } }
   return new Promise(res => {
-    const back = document.activeElement, root = document.createElement('div'); root.id = 'dwed'; root.className = 'dwed'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', 'Drawing editor');
+    const back = document.activeElement, root = document.createElement('div'); root.id = 'dwed'; root.className = 'dwed'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', '绘图编辑器');
     DW = { d, isNew: !wasStored, cfg, tool: cfg.tool === 'select' && !d.strokes.length ? 'pen' : cfg.tool, color: dwInk(d), width: cfg.width, opacity: cfg.opacity, fill: cfg.fill, view: { x: 0, y: 0, k: 1 }, undo: [], redo: [], sel: new Set(), ptrs: new Map(), root, res, back, penAt: -1e9, fit: true, look: drLook(), hard: new Map() };
     root.innerHTML = dwHtml(); document.body.append(root); document.body.classList.add('dw-open');
     DW.stage = $('.dw-stage', root); DW.base = $('.dw-base', root); DW.live = $('.dw-live', root); DW.status = $('.dw-status', root);
@@ -50,21 +50,21 @@ function dwClose() {
   res(id);
 }
 function dwHtml() {
-  const tools = DW_TOOLS.map(([k, t]) => `<button type="button" class="dw-tb" data-dwt="${k}" title="${esc(t)}" aria-label="${esc(t.replace(/ \(.*$/, ''))}" aria-pressed="false">${ic('dw-' + k, 20)}</button>`).join('');
-  return `<div class="dw-top"><button type="button" class="btn pri dw-done" data-dw="close">Done</button><input class="dw-name" type="text" maxlength="80" placeholder="Name this drawing" aria-label="Name of the drawing">
+  const tools = DW_TOOLS.map(([k, t]) => `<button type="button" class="dw-tb" data-dwt="${k}" title="${esc(t)}" aria-label="${esc(t.replace(/（.*$/, ''))}" aria-pressed="false">${ic('dw-' + k, 20)}</button>`).join('');
+  return `<div class="dw-top"><button type="button" class="btn pri dw-done" data-dw="close">完成</button><input class="dw-name" type="text" maxlength="80" placeholder="为这幅绘图命名" aria-label="绘图名称">
     <span class="dw-sp"></span>
-    <button type="button" class="ib" data-dw="undo" title="Undo (Ctrl+Z)" aria-label="Undo">${ic('undo', 18)}</button><button type="button" class="ib" data-dw="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">${ic('redo', 18)}</button>
-    <button type="button" class="ib" data-dw="zout" title="Zoom out (−)" aria-label="Zoom out">${ic('minus', 18)}</button><button type="button" class="dw-zoom" data-dw="fit" title="Fit the page (0)" aria-label="Zoom: fit the page">100%</button><button type="button" class="ib" data-dw="zin" title="Zoom in (+)" aria-label="Zoom in">${ic('plus', 18)}</button>
-    <button type="button" class="ib" data-dw="page" title="Page: size and paper" aria-label="Page: size and paper">${ic('dw-grid', 18)}</button>
-    <button type="button" class="ib dw-kit" data-dw="kit" title="Stencils from your packs" aria-label="Stencils from your packs" hidden>${ic('dw-palette', 18)}</button>
-    <button type="button" class="ib" data-dw="more" title="Export, import and more" aria-label="Export, import and more">${ic('more', 18)}</button></div>
-  <div class="dw-stage" tabindex="-1"><canvas class="dw-base"></canvas><canvas class="dw-live"></canvas><textarea class="dw-ta" hidden aria-label="Text" rows="1"></textarea><div class="dw-status" role="status" aria-live="polite"></div><div class="dw-hint" role="status" hidden><span class="dw-hint-t"></span><span class="dw-hint-b"><button type="button" class="btn sm" data-dw="look-adapt">Outline them</button><button type="button" class="btn sm" data-dw="look-light">Show the page as saved</button><button type="button" class="ib sm" data-dw="look-hide" title="Dismiss" aria-label="Dismiss">${ic('x', 14)}</button></span></div></div>
-  <div class="dw-dock"><div class="dw-tools" role="toolbar" aria-label="Drawing tools">${tools}</div>
-    <div class="dw-opts"><div class="dw-sws" role="group" aria-label="Colours"></div>
-      <label class="dw-rng"><span>Size</span><input type="range" min="1" max="60" step="1" data-dwr="width" aria-label="Line size"><b data-dwv="width"></b></label>
-      <label class="dw-rng"><span>Opacity</span><input type="range" min="5" max="100" step="5" data-dwr="opacity" aria-label="Opacity"><b data-dwv="opacity"></b></label>
-      <label class="dw-chk"><input type="checkbox" data-dwc="fill"> Fill</label><input type="color" class="dw-fillc" data-dwfc aria-label="Fill colour" title="Fill colour">
-      <span class="dw-selbar" hidden><button type="button" class="btn sm" data-dw="dup">Duplicate</button><button type="button" class="btn sm" data-dw="front">To front</button><button type="button" class="btn sm" data-dw="back">To back</button><button type="button" class="btn sm danger" data-dw="del">Delete</button></span></div></div>`;
+    <button type="button" class="ib" data-dw="undo" title="撤销（Ctrl+Z）" aria-label="撤销">${ic('undo', 18)}</button><button type="button" class="ib" data-dw="redo" title="重做（Ctrl+Shift+Z）" aria-label="重做">${ic('redo', 18)}</button>
+    <button type="button" class="ib" data-dw="zout" title="缩小（−）" aria-label="缩小">${ic('minus', 18)}</button><button type="button" class="dw-zoom" data-dw="fit" title="适应页面（0）" aria-label="缩放：适应页面">100%</button><button type="button" class="ib" data-dw="zin" title="放大（+）" aria-label="放大">${ic('plus', 18)}</button>
+    <button type="button" class="ib" data-dw="page" title="页面：大小和纸张" aria-label="页面：大小和纸张">${ic('dw-grid', 18)}</button>
+    <button type="button" class="ib dw-kit" data-dw="kit" title="来自扩展包的模板" aria-label="来自扩展包的模板" hidden>${ic('dw-palette', 18)}</button>
+    <button type="button" class="ib" data-dw="more" title="导出、导入等" aria-label="导出、导入等">${ic('more', 18)}</button></div>
+  <div class="dw-stage" tabindex="-1"><canvas class="dw-base"></canvas><canvas class="dw-live"></canvas><textarea class="dw-ta" hidden aria-label="文本" rows="1"></textarea><div class="dw-status" role="status" aria-live="polite"></div><div class="dw-hint" role="status" hidden><span class="dw-hint-t"></span><span class="dw-hint-b"><button type="button" class="btn sm" data-dw="look-adapt">给它们描边</button><button type="button" class="btn sm" data-dw="look-light">按保存的样子显示页面</button><button type="button" class="ib sm" data-dw="look-hide" title="忽略" aria-label="忽略">${ic('x', 14)}</button></span></div></div>
+  <div class="dw-dock"><div class="dw-tools" role="toolbar" aria-label="绘图工具">${tools}</div>
+    <div class="dw-opts"><div class="dw-sws" role="group" aria-label="颜色"></div>
+      <label class="dw-rng"><span>大小</span><input type="range" min="1" max="60" step="1" data-dwr="width" aria-label="线条大小"><b data-dwv="width"></b></label>
+      <label class="dw-rng"><span>不透明度</span><input type="range" min="5" max="100" step="5" data-dwr="opacity" aria-label="不透明度"><b data-dwv="opacity"></b></label>
+      <label class="dw-chk"><input type="checkbox" data-dwc="fill"> 填充</label><input type="color" class="dw-fillc" data-dwfc aria-label="填充颜色" title="填充颜色">
+      <span class="dw-selbar" hidden><button type="button" class="btn sm" data-dw="dup">复制</button><button type="button" class="btn sm" data-dw="front">置于顶层</button><button type="button" class="btn sm" data-dw="back">置于底层</button><button type="button" class="btn sm danger" data-dw="del">删除</button></span></div></div>`;
 }
 function dwBind(root) {
   const st = DW.stage; root.addEventListener('keydown', dwKey); DW.keyup = e => { if (DW && e.key === ' ') DW.space = false; }; window.addEventListener('keyup', DW.keyup);
@@ -102,14 +102,14 @@ function dwSyncUi() {
   const fc = $('[data-dwc=fill]', r); if (fc) fc.checked = !!DW.fill; const fcol = $('[data-dwfc]', r); if (fcol) { fcol.value = DW.cfg.fillColor || dwFillOf(DW.color); fcol.hidden = !DW.fill; }
   const sb = $('.dw-selbar', r); if (sb) sb.hidden = !sel; const kit = $('.dw-kit', r); if (kit) kit.hidden = !drKits().some(k => k.stencils.length);
   dwSwatches(); DW.stage.dataset.tool = DW.tool;
-  const sz = $('.dw-name', r); if (sz) sz.placeholder = 'Name this drawing (' + d.w + ' × ' + d.h + ')';
+  const sz = $('.dw-name', r); if (sz) sz.placeholder = '为这幅绘图命名（' + d.w + ' × ' + d.h + '）';
 }
 function dwSwatches() {
   const box = $('.dw-sws', DW.root); if (!box) return; const sig = DW.color + '|' + DW.cfg.recent.join() + '|' + dwPalettes().map(p => p.colors.join()).join(';'); if (box.dataset.sig === sig) return; box.dataset.sig = sig;
-  const sw = c => `<button type="button" class="dw-sw${c === DW.color ? ' on' : ''}" data-sw="${c}" style="--c:${c}" title="${c}" aria-label="Colour ${c}" aria-pressed="${c === DW.color}"></button>`;
+  const sw = c => `<button type="button" class="dw-sw${c === DW.color ? ' on' : ''}" data-sw="${c}" style="--c:${c}" title="${c}" aria-label="颜色 ${c}" aria-pressed="${c === DW.color}"></button>`;
   let h = ''; for (const p of dwPalettes()) h += `<span class="dw-pal" title="${esc(p.name)}">${p.colors.map(sw).join('')}</span>`;
-  if (DW.cfg.recent.length) h += `<span class="dw-pal" title="Recent">${DW.cfg.recent.map(sw).join('')}</span>`;
-  h += `<label class="dw-sw cust" title="Any colour" style="--c:${DW.color}"><input type="color" data-dwcol value="${DW.color}" aria-label="Pick any colour"></label>`; box.innerHTML = h;
+  if (DW.cfg.recent.length) h += `<span class="dw-pal" title="最近使用">${DW.cfg.recent.map(sw).join('')}</span>`;
+  h += `<label class="dw-sw cust" title="任意颜色" style="--c:${DW.color}"><input type="color" data-dwcol value="${DW.color}" aria-label="选择任意颜色"></label>`; box.innerHTML = h;
 }
 function dwColor(c, live) {
   c = drCol(c, ''); if (!c) return; DW.color = c; DW.picked = true;
@@ -147,10 +147,10 @@ function dwRedraw(o) {
 function dwHard() { const bk = dwBack(); let n = 0; for (const s of DW.d.strokes) { const k = s.c + '|' + s.o + '|' + s.k + '|' + bk; let h = DW.hard.get(k); if (h === undefined) { h = drHardToSee(s, bk); if (DW.hard.size > 400) DW.hard.clear(); DW.hard.set(k, h); } if (h) n++; } return n; }
 function dwHint() {
   const el = $('.dw-hint', DW.root); if (!el) return; const n = DW.look.adapt || DW.hintOff || DW.look.view !== 'dark' ? 0 : dwHard(); // only a page that was turned dark can hide ink that was visible on the paper it was drawn on
-  el.hidden = !n; if (!n) return; $('.dw-hint-t', el).textContent = (n === 1 ? '1 stroke is' : n + ' strokes are') + ' hard to see on this dark page. Their colours are not changed.';
+  el.hidden = !n; if (!n) return; $('.dw-hint-t', el).textContent = '有 ' + n + ' 笔在这个深色页面上难以看清。它们的颜色未被更改。';
 }
 // change how pages look on this device (a setting of this device: it is not part of any drawing)
-function dwSetLook(patch) { drCfgSet(patch); DW.look = drLook(); DW.hard.clear(); DW.hintOff = false; dwRedraw(); dwLive(); dwSyncUi(); toast(patch.adapt != null ? (patch.adapt ? 'Hard-to-see strokes get an outline on this screen' : 'No outline on strokes') : 'Page look: ' + (DW_LOOKS.find(l => l[0] === patch.view) || [0, ''])[1].split(' (')[0]); }
+function dwSetLook(patch) { drCfgSet(patch); DW.look = drLook(); DW.hard.clear(); DW.hintOff = false; dwRedraw(); dwLive(); dwSyncUi(); toast(patch.adapt != null ? (patch.adapt ? '在此屏幕上，难以看清的笔画会描边' : '笔画不描边') : '页面外观：' + (DW_LOOKS.find(l => l[0] === patch.view) || [0, ''])[1].split('（')[0]); }
 let dwRaf = 0;
 function dwLive() { if (!DW || dwRaf) return; dwRaf = requestAnimationFrame(() => { dwRaf = 0; if (DW) dwPaintLive(); }); }
 function dwPaintLive() {
@@ -207,7 +207,7 @@ function dwStart(tool, e, pen) {
   if (tool === 'poly') {
     const pl = DW.poly || (DW.poly = { pts: [], cur: null }), k = DW.view.k;
     if (pl.pts.length >= 3 && Math.hypot(p[0] - pl.pts[0][0], p[1] - pl.pts[0][1]) < 12 / k) { dwPolyDone(true); return; }
-    pl.pts.push(p); pl.cur = p; dwSay(pl.pts.length + ' corner' + (pl.pts.length === 1 ? '' : 's') + ': click the first one, double-click or press Enter to finish'); dwLive(); return;
+    pl.pts.push(p); pl.cur = p; dwSay(pl.pts.length + ' 个角：点击第一个角、双击或按 Enter 完成'); dwLive(); return;
   }
   if (tool === 'text') { const hit = drPick(DW.d.strokes, p[0], p[1], 6 / DW.view.k); if (hit && hit.k === 'text') dwTextStart(hit.p[0], hit.p[1], hit); else dwTextStart(p[0], p[1], null); return; }
   if (tool === 'select') dwSelStart(p, e);
@@ -234,7 +234,7 @@ function dwFeed(lv, ev, e) {
     if (lv.straight) { lv.straight = [lv.straight[0], lv.straight[1], ...(DW.cfg.snap && ev.shiftKey ? drSnapAngle(lv.straight[0], lv.straight[1], p[0], p[1]) : p)]; lv.last = p; return; }
     const q = lv.pts[lv.pts.length - 1]; if (Math.hypot(lv.sx - q[0], lv.sy - q[1]) * k < 0.7) return;
     lv.pts.push([lv.sx, lv.sy, lv.sp]); lv.last = p;
-    clearTimeout(DW.holdT); if (DW.cfg.straighten && lv.pts.length > 3) DW.holdT = setTimeout(() => { const l2 = DW.lv; if (l2 === lv && !lv.straight) { const s = drStraight(lv.pts.flatMap(u => [u[0], u[1]])); if (s) { lv.straight = s; dwSay('Straight line: move to change its end'); dwLive(); } } }, 620);
+    clearTimeout(DW.holdT); if (DW.cfg.straighten && lv.pts.length > 3) DW.holdT = setTimeout(() => { const l2 = DW.lv; if (l2 === lv && !lv.straight) { const s = drStraight(lv.pts.flatMap(u => [u[0], u[1]])); if (s) { lv.straight = s; dwSay('直线：移动以更改其端点'); dwLive(); } } }, 620);
   } else if (lv.kind === 'shape') { let b = p; if (ev.shiftKey) b = lv.tool === 'line' || lv.tool === 'arrow' ? drSnapAngle(lv.a[0], lv.a[1], p[0], p[1]) : drSnapSquare(lv.a[0], lv.a[1], p[0], p[1]); lv.b = b; }
   else if (lv.kind === 'erase') { dwEraseAt(lv.last, p); lv.last = p; DW.hover = p; }
   else if (lv.kind === 'marquee') lv.b = p;
@@ -328,7 +328,7 @@ function dwTextStart(x, y, existing) {
   DW.text = { x, y, existing, size: s }; ta.hidden = false; ta.value = existing ? existing.t : ''; ta.style.left = (v.x + x * v.k) + 'px'; ta.style.top = (v.y + y * v.k) + 'px'; ta.style.fontSize = (s * v.k) + 'px'; ta.style.lineHeight = '1.25'; ta.style.color = existing ? existing.c : DW.color; ta.rows = Math.max(1, ta.value.split('\n').length);
   ta.oninput = () => { ta.rows = Math.max(1, ta.value.split('\n').length); ta.style.width = Math.max(60, Math.min(DW.sw - (v.x + x * v.k) - 8, (Math.max(...ta.value.split('\n').map(l => l.length), 4) + 1) * s * v.k * 0.58)) + 'px'; };
   ta.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); dwTextEnd(true); } };
-  ta.onblur = () => setTimeout(() => { if (DW && DW.text) dwTextEnd(true); }, 120); ta.oninput(); ta.focus(); dwSay('Type, then click outside or press Ctrl+Enter');
+  ta.onblur = () => setTimeout(() => { if (DW && DW.text) dwTextEnd(true); }, 120); ta.oninput(); ta.focus(); dwSay('输入后，点击外部或按 Ctrl+Enter');
 }
 function dwTextEnd(save) {
   if (!DW || !DW.text) return; const t = DW.text, ta = $('.dw-ta', DW.root); DW.text = null; const val = ta.value; ta.hidden = true; ta.onblur = null; ta.value = '';
@@ -349,7 +349,7 @@ const dwSnapNow = () => ({ strokes: DW.d.strokes, w: DW.d.w, h: DW.d.h, img: DW.
 function dwSnapApply(u) { const d = DW.d; d.strokes = u.strokes; d.w = u.w; d.h = u.h; d.bg = u.bg; d.paper = u.paper; if (u.img) { d.img = u.img; d.lock = true; } else { delete d.img; delete d.lock; } }
 function dwCommit(strokes) {
   const d = DW.d; DW.undo.push(dwSnapNow()); if (DW.undo.length > 200) DW.undo.shift(); DW.redo = [];
-  const g = dwGrow(strokes); d.strokes = g.strokes; if (g.w !== d.w || g.h !== d.h) { d.w = g.w; d.h = g.h; dwSay('The page grew to hold it'); }
+  const g = dwGrow(strokes); d.strokes = g.strokes; if (g.w !== d.w || g.h !== d.h) { d.w = g.w; d.h = g.h; dwSay('页面已扩大以容纳它'); }
   dwTouch(); dwRedraw();
 }
 function dwTouch(quiet) {
@@ -380,7 +380,7 @@ function dwKey(e) {
   if (mod && k === 'z') { e.preventDefault(); if (e.shiftKey) dwRedo(); else dwUndo(); return; } if (mod && k === 'y') { e.preventDefault(); dwRedo(); return; }
   if (mod && k === 'a') { e.preventDefault(); DW.tool = 'select'; DW.sel = new Set(DW.d.strokes.map(s => s.id)); dwSyncUi(); dwLive(); return; }
   if (mod && k === 'd') { e.preventDefault(); dwDuplicate(); return; }
-  if (mod && k === 'c') { DW.clip = dwSelected(); if (DW.clip.length) dwSay('Copied'); return; }
+  if (mod && k === 'c') { DW.clip = dwSelected(); if (DW.clip.length) dwSay('已复制'); return; }
   if (mod && k === 'v') { if (DW.clip && DW.clip.length) { e.preventDefault(); const c = DW.clip.map(x => drMove(drCopy(x), 24, 24)); DW.sel = new Set(c.map(x => x.id)); DW.tool = 'select'; dwCommit([...DW.d.strokes, ...c]); dwLive(); } return; }
   if (mod) return;
   if (k === ' ') { if (t.matches && t.matches('button,input,select,label')) return; DW.space = true; e.preventDefault(); return; }
@@ -393,8 +393,8 @@ function dwKey(e) {
 
 /* ---------- menus ---------- */
 async function dwPageMenu() {
-  const d = DW.d, items = [...DW_PAGES.map(([n]) => ({ label: n })), { label: 'Fit the page to the drawing' }, ...['plain', 'grid', 'lines', 'dots'].map(b => ({ label: 'Paper: ' + { plain: 'plain', grid: 'squared', lines: 'ruled', dots: 'dotted' }[b] + (d.bg === b ? ' ✓' : '') })), ...DW_PAPERS.map(([c, n]) => ({ label: 'Colour: ' + n + (d.paper === c ? ' ✓' : ''), ...(c ? { color: c } : {}) })), ...DW_LOOKS.map(([v, n]) => ({ label: 'Look on this device: ' + n + (drCfg().view === v ? ' ✓' : ''), look: v })), { label: 'Keep every stroke visible (outline)' + (drCfg().adapt ? ' ✓' : ''), look: 'adapt' }, ...drKits().flatMap(k => k.papers.map(p => ({ label: 'Paper: ' + p.name + ' · ' + k.packName, pk: p })))];
-  const i = await askMenu('Page', items); if (i == null || !DW) return; const nP = DW_PAGES.length;
+  const d = DW.d, items = [...DW_PAGES.map(([n]) => ({ label: n })), { label: '让页面适应绘图' }, ...['plain', 'grid', 'lines', 'dots'].map(b => ({ label: '纸张：' + { plain: '空白', grid: '方格', lines: '横线', dots: '点阵' }[b] + (d.bg === b ? ' ✓' : '') })), ...DW_PAPERS.map(([c, n]) => ({ label: '颜色：' + n + (d.paper === c ? ' ✓' : ''), ...(c ? { color: c } : {}) })), ...DW_LOOKS.map(([v, n]) => ({ label: '在此设备上的外观：' + n + (drCfg().view === v ? ' ✓' : ''), look: v })), { label: '保持每一笔都可见（描边）' + (drCfg().adapt ? ' ✓' : ''), look: 'adapt' }, ...drKits().flatMap(k => k.papers.map(p => ({ label: '纸张：' + p.name + ' · ' + k.packName, pk: p })))];
+  const i = await askMenu('页面', items); if (i == null || !DW) return; const nP = DW_PAGES.length;
   if (items[i].look) { dwSetLook(items[i].look === 'adapt' ? { adapt: !drCfg().adapt } : { view: items[i].look }); return; }
   DW.undo.push(dwSnapNow()); DW.redo = [];
   if (i < nP) { d.w = DW_PAGES[i][1]; d.h = DW_PAGES[i][2]; }
@@ -406,23 +406,23 @@ async function dwPageMenu() {
 }
 async function dwKitMenu() {
   const list = []; for (const k of drKits()) for (const s of k.stencils) list.push({ label: s.name + ' · ' + k.packName, k, s }); if (!list.length) return;
-  const i = await askMenu('Stencils', list); if (i == null || !DW) return; const { k, s } = list[i], st = drFromStencil(k.packId, s.id); if (!st) return;
+  const i = await askMenu('模板', list); if (i == null || !DW) return; const { k, s } = list[i], st = drFromStencil(k.packId, s.id); if (!st) return;
   const d = DW.d, sc = Math.min(1, (d.w * 0.5) / st.w, (d.h * 0.5) / st.h) || 1, ox = (d.w - st.w * sc) / 2, oy = (d.h - st.h * sc) / 2;
   const ins = st.strokes.map(x => drMap(drScale(x, 0, 0, sc, sc), (px, py) => [px + ox, py + oy], 1)); DW.sel = new Set(ins.map(x => x.id)); DW.tool = 'select'; dwCommit([...d.strokes, ...ins]); dwLive();
 }
 async function dwMoreMenu() {
-  const d = DW.d, items = [{ label: 'Export as SVG picture (opens again in OpenTick)…' }, { label: 'Export as PNG picture…' }, { label: 'Copy as PNG' }, { label: 'Place an SVG or picture to draw over…' }, { label: 'Pen, eraser and paper settings…' }, { label: 'Clear the drawing', danger: true }];
-  const i = await askMenu(d.name || 'Drawing', items); if (i == null || !DW) return;
+  const d = DW.d, items = [{ label: '导出为 SVG 图片（可在 OpenTick 中再次打开）…' }, { label: '导出为 PNG 图片…' }, { label: '复制为 PNG' }, { label: '放置 SVG 或图片以在其上绘图…' }, { label: '画笔、橡皮擦和纸张设置…' }, { label: '清空绘图', danger: true }];
+  const i = await askMenu(d.name || '绘图', items); if (i == null || !DW) return;
   if (i === 0) await drExportSvgFile(d); else if (i === 1) await drExportPngFile(d); else if (i === 2) await drCopyPng(d);
   else if (i === 3) await dwPlaceImage(); else if (i === 4) { dwClose(); if (typeof openSettings === 'function') openSettings('notes'); }
-  else if (i === 5 && DW && await askConfirm('Clear everything in this drawing? You can still undo it here.', 'Clear')) { DW.sel = new Set(); dwCommit([]); dwLive(); }
+  else if (i === 5 && DW && await askConfirm('清空这幅绘图中的所有内容？仍可在此撤销。', '清空')) { DW.sel = new Set(); dwCommit([]); dwLive(); }
 }
 async function dwPlaceImage() {
   const files = await pickFiles('.svg,image/svg+xml,image/png,image/jpeg,image/webp'); if (!files.length || !DW) return; const f = files[0];
   try {
     const src = /svg/i.test(f.type) || /\.svg$/i.test(f.name) ? await drFromSvg(await f.text(), f.name.replace(/\.[^.]+$/, '')) : await drFromPicture(f);
-    if (!src) { toast('That picture could not be used'); return; } const d = DW.d;
-    if (src.strokes.length && !src.img) { const c = src.strokes.map(s => ({ ...s, id: drId() })); DW.sel = new Set(c.map(x => x.id)); DW.tool = 'select'; dwCommit([...d.strokes, ...c]); dwSay('Added the strokes from the file'); }
-    else { DW.undo.push(dwSnapNow()); DW.redo = []; d.img = src.img; d.lock = true; d.w = src.w; d.h = src.h; dwTouch(); dwFit(); dwRedraw(); dwSay('Picture placed: draw over it'); }
-  } catch (e) { toast('Could not read the file: ' + (e.message || e)); }
+    if (!src) { toast('无法使用该图片'); return; } const d = DW.d;
+    if (src.strokes.length && !src.img) { const c = src.strokes.map(s => ({ ...s, id: drId() })); DW.sel = new Set(c.map(x => x.id)); DW.tool = 'select'; dwCommit([...d.strokes, ...c]); dwSay('已添加文件中的笔画'); }
+    else { DW.undo.push(dwSnapNow()); DW.redo = []; d.img = src.img; d.lock = true; d.w = src.w; d.h = src.h; dwTouch(); dwFit(); dwRedraw(); dwSay('图片已放置：在其上绘图'); }
+  } catch (e) { toast('无法读取文件：' + (e.message || e)); }
 }
