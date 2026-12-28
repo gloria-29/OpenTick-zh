@@ -33,29 +33,29 @@ function pksyKeepSeen(x, rules) {
   return o;
 }
 function pksyNeeds(rule) { return [[rule.from, 'list_records'], [rule.from, 'view_record_summary']]; }
-const pksyWord = rule => { const ad = typeof saAdapter === 'function' ? saAdapter(rule.from) : null; return ad ? ad.name : rule.from; };
+const pksyWord = rule => { const ad = typeof saAdapter === 'function' ? saAdapter(rule.from) : null; return ad ? (typeof pkaZh === 'function' ? pkaZh(ad.name) : ad.name) : rule.from; };
 
 /* ---------- reading a pack file ---------- */
 // raw rules of a pack section (keys) -> cleaned rules (keys). `fields` are the cleaned fields of the section.
 function pksyClean(raw, section, fields, warn, perms) {
-  if (raw == null) return []; if (!Array.isArray(raw)) { warn.push(`“${section.name}” has “keep in step” rules in a form OpenTick does not understand, so they were left out.`); return []; }
+  if (raw == null) return []; if (!Array.isArray(raw)) { warn.push(`“${section.name}”的“保持同步”规则形式 OpenTick 无法理解，因此已被省略。`); return []; }
   const asked = new Set(perms ? perms.sections.flatMap(s => s.capabilities.map(c => pkpKey(s.id, c.id))) : []), out = [], seen = {};
   for (const r of raw.slice(0, 4)) {
     if (!r || typeof r !== 'object') continue; const id = /^[\w-]{1,24}$/.test(r.id || '') ? r.id : ''; if (!id || seen[id]) continue;
     const label = pkS(r.name || r.id, 40) || id, ref = (fields || []).find(f => f.key === (r.via || r.into)), via = !!r.via, from = via ? (ref && ref.ref ? ref.ref.to : '') : typeof r.from === 'string' ? r.from : '';
-    if (!from || !saTargetOk(from) || /^sec:/.test(from)) { warn.push(`The rule “${label}” of “${section.name}” does not name a section OpenTick can read from, so it was left out.`); continue; }
-    if (!ref || ref.type !== 'reference' || !ref.ref || ref.ref.to !== from) { warn.push(`The rule “${label}” of “${section.name}” needs a reference field that points at ${from}, so it was left out.`); continue; }
+    if (!from || !saTargetOk(from) || /^sec:/.test(from)) { warn.push(`“${section.name}”的规则“${label}”未指明 OpenTick 可读取的分区，因此已被省略。`); continue; }
+    if (!ref || ref.type !== 'reference' || !ref.ref || ref.ref.to !== from) { warn.push(`“${section.name}”的规则“${label}”需要一个指向 ${from} 的引用字段，因此已被省略。`); continue; }
     const map = {}; for (const k of Object.keys(r.map && typeof r.map === 'object' ? r.map : {}).slice(0, 12)) {
       const f = (fields || []).find(x => x.key === k); if (typeof r.map[k] !== 'string') continue;
-      if (k !== 'title' && (!f || f.type === 'calculated' || f.type === 'reference')) { warn.push(`The rule “${label}” of “${section.name}” fills “${k}”, which cannot be filled that way, so that part was left out.`); continue; }
+      if (k !== 'title' && (!f || f.type === 'calculated' || f.type === 'reference')) { warn.push(`“${section.name}”的规则“${label}”填充“${k}”，但它不能以那种方式填充，因此该部分已被省略。`); continue; }
       map[k] = r.map[k].slice(0, 200);
     }
     if (!via && !map.title) map.title = '{title}';
     let ad = null; try { ad = SN[from] || null; } catch (e) { ad = null; } const known = ad ? ad.fields.map(f => f.key) : null; // (a slot is checked when it runs: it is whatever section the person chose)
-    if (known) for (const [k, t] of Object.entries(map)) { const bad = pksyToks(t).filter(x => !known.includes(x)); if (bad.length) { warn.push(`The rule “${label}” of “${section.name}” uses {${bad[0]}}, which ${ad.name} does not have, so “${k}” was left out.`); delete map[k]; } }
-    if (via && !Object.keys(map).length) { warn.push(`The rule “${label}” of “${section.name}” fills nothing, so it was left out.`); continue; } if (!via && !map.title) map.title = '{title}';
+    if (known) for (const [k, t] of Object.entries(map)) { const bad = pksyToks(t).filter(x => !known.includes(x)); if (bad.length) { warn.push(`“${section.name}”的规则“${label}”使用 {${bad[0]}}，而 ${typeof pkaZh === 'function' ? pkaZh(ad.name) : ad.name} 没有该字段，因此“${k}”已被省略。`); delete map[k]; } }
+    if (via && !Object.keys(map).length) { warn.push(`“${section.name}”的规则“${label}”不填充任何内容，因此已被省略。`); continue; } if (!via && !map.title) map.title = '{title}';
     const rule = { id, name: pkS(r.name, 40), from, ...(via ? { via: ref.key } : { into: ref.key }), map, update: via ? true : r.update !== false, auto: r.auto !== false }, miss = pksyNeeds(rule).map(([t, c]) => pkpKey(t, c)).filter(k => !asked.has(k));
-    if (miss.length) { warn.push(`The rule “${label}” of “${section.name}” needs permissions the pack does not ask for (${miss.join(', ')}), so it was left out.`); continue; }
+    if (miss.length) { warn.push(`“${section.name}”的规则“${label}”需要扩展包未申请的权限（${miss.join(', ')}），因此已被省略。`); continue; }
     seen[id] = 1; out.push(rule);
   }
   return out;
@@ -69,9 +69,9 @@ function pksyMapKeys(list, fields) { const key = id => { const f = fields.find(x
 function pksyFill(tpl, rec) { return String(tpl || '').replace(/\{([\w-]{1,24})\}/g, (m, k) => { const v = rec[k]; return Array.isArray(v) ? v.join(' ') : v == null || typeof v === 'object' ? '' : String(v); }).trim(); }
 // → { ok, added, updated, why, missing }.  o.manual: the person pressed the button (so an entry they deleted comes back, and a refusal is written down)
 function pksyDo(s, rule, o = {}) {
-  const res = { ok: false, added: 0, updated: 0, why: '' }, link = s.fields.find(f => f.id === (rule.via || rule.into)); if (!link) { res.why = 'The field that points at the source is gone.'; return res; }
+  const res = { ok: false, added: 0, updated: 0, why: '' }, link = s.fields.find(f => f.id === (rule.via || rule.into)); if (!link) { res.why = '指向来源的字段已不存在。'; return res; }
   const rt = (typeof saConcrete === 'function' ? saConcrete(s.packId, rule.from) : '') || rule.from, api = pkApi(s.packId), t = api.table(rule.from, pksyFieldsOf(rule));
-  if (!t.ok) { res.why = t.why || 'Not allowed'; res.missing = t.missing; return res; }
+  if (!t.ok) { res.why = t.why || '未允许'; res.missing = t.missing; return res; }
   const fields = new Map(s.fields.map(f => [f.id, f])), recs = new Map(t.records.map(r => [r.id, r])), now = Date.now();
   // what the source gives for each mapped field of one entry: { title, vals }
   const read = rec => { const vals = {}; let title = ''; for (const [k, tpl] of Object.entries(rule.map)) { const txt = pksyFill(tpl, rec); if (k === 'title') { title = txt; continue; } const f = fields.get(k); if (!f) continue; const v = xfdValue(f, txt); if (v !== null && v !== undefined) vals[k] = v; } return { title, vals }; };
@@ -86,17 +86,17 @@ function pksyDo(s, rule, o = {}) {
       i++; let e = byRef.get(rec.id); const got = read(rec);
       if (!e) {
         if (!o.manual && known.has(rec.id)) continue; // (you deleted it: only the button brings it back)
-        e = xeNormalise({ id: uid(), sid: s.id, title: got.title || rec.title || 'Untitled', vals: { ...got.vals, [link.id]: link.ref && link.ref.multi ? [saRefMake(rt, rec.id)] : saRefMake(rt, rec.id) }, created: now - i }); S.centries.push(e); res.added++; known.add(rec.id); continue;
+        e = xeNormalise({ id: uid(), sid: s.id, title: got.title || rec.title || '无标题', vals: { ...got.vals, [link.id]: link.ref && link.ref.multi ? [saRefMake(rt, rec.id)] : saRefMake(rt, rec.id) }, created: now - i }); S.centries.push(e); res.added++; known.add(rec.id); continue;
       }
       known.add(rec.id); if (rule.update && apply(e, got)) res.updated++;
     }
     s.syx[rule.id] = [...known].slice(-500);
   }
   res.ok = true;
-  if (res.added || res.updated || o.manual) { pkAudit({ packId: s.packId, op: 'sync', target: rt, rec: '', ok: true, cap: pkpKey(rule.from, 'view_record_summary') }); if (res.added || res.updated) { save(); if (typeof histNote === 'function') histNote('import', `${s.pack || 'A pack'}: ${pksyWords(res)} in “${s.name}” from ${pksyWord(rule)}`, 'pack'); } }
+  if (res.added || res.updated || o.manual) { pkAudit({ packId: s.packId, op: 'sync', target: rt, rec: '', ok: true, cap: pkpKey(rule.from, 'view_record_summary') }); if (res.added || res.updated) { save(); if (typeof histNote === 'function') histNote('import', `${s.pack || '扩展包'}：${pksyWords(res)}，在“${s.name}”中，来自 ${pksyWord(rule)}`, 'pack'); } }
   return res;
 }
-const pksyWords = r => [r.added && `${plural(r.added, 'entry').replace('entrys', 'entries')} added`, r.updated && `${plural(r.updated, 'entry').replace('entrys', 'entries')} refreshed`].filter(Boolean).join(', ') || 'nothing to change';
+const pksyWords = r => [r.added && `已添加 ${r.added} 个条目`, r.updated && `已刷新 ${r.updated} 个条目`].filter(Boolean).join('，') || '无可更改内容';
 
 /* ---------- when it runs by itself ---------- */
 var PKSY_T = 0, PKSY_SIG = {}, PKSY_BUSY = false;
@@ -125,10 +125,10 @@ function pksyBar(s) {
   const imp = (s.sync || []).filter(r => r.into); if (!imp.length || !s.packId) return '';
   return `<div class="pksy">${imp.map(r => {
     const ok = pksyOk(s, r), word = pksyWord(r), why = ok ? '' : (pkCan(s.packId, r.from, 'list_records').why || pkCan(s.packId, r.from, 'view_record_summary', { fields: pksyFieldsOf(r) }).why || '');
-    return `<div class="pksy-r"><span class="pksy-t">${ic('repeat', 14)} ${r.auto ? 'Kept in step with' : 'Fills from'} <b>${esc(word)}</b></span>${ok ? `<button type="button" class="btn sm" data-act="pksyrun" data-r="${esc(r.id)}">${esc(r.name || 'Update from ' + word)}</button>` : `<span class="hint">${esc(why)}</span><button type="button" class="btn sm" data-act="pksyperm">Review permissions</button>`}</div>`; }).join('')}</div>`;
+    return `<div class="pksy-r"><span class="pksy-t">${ic('repeat', 14)} ${r.auto ? '与' : '填充自'} <b>${esc(word)}</b>${r.auto ? ' 保持同步' : ''}</span>${ok ? `<button type="button" class="btn sm" data-act="pksyrun" data-r="${esc(r.id)}">${esc(r.name || '从 ' + word + ' 更新')}</button>` : `<span class="hint">${esc(why)}</span><button type="button" class="btn sm" data-act="pksyperm">查看权限</button>`}</div>`; }).join('')}</div>`;
 }
 Object.assign(XS_ACT, {
-  pksyrun: el => { const s = xsById(U.page), r = s && (s.sync || []).find(x => x.id === el.dataset.r); if (!s || !r) return; const res = pksyDo(s, r, { manual: true }); if (!res.ok) { toast(res.why || 'Not allowed'); return; } PKSY_SIG[s.id + r.id] = ''; renderMain(); toast(res.added || res.updated ? pksyWords(res) : `Already in step with ${pksyWord(r)}`); },
+  pksyrun: el => { const s = xsById(U.page), r = s && (s.sync || []).find(x => x.id === el.dataset.r); if (!s || !r) return; const res = pksyDo(s, r, { manual: true }); if (!res.ok) { toast(res.why || '未允许'); return; } PKSY_SIG[s.id + r.id] = ''; renderMain(); toast(res.added || res.updated ? pksyWords(res) : `已与 ${pksyWord(r)} 同步`); },
   pksyperm: () => { const s = xsById(U.page); if (s && typeof pkpManager === 'function') pkpManager(s.packId, () => renderMain()); },
 });
 
