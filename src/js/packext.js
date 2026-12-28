@@ -9,6 +9,7 @@
    The fields are the section fields of xfields.js (text, number, date, choice, rating, calculated, shown-when, groups …), drawn by the same code as a section's entry form.
    Function declarations only where migrate() reaches them while core.js is loading (pkxCleanPf, pkxNorm). */
 const PKX_KINDS = ['tasks', 'notes'];
+const pkxTargetZh = t => (t === 'tasks' ? '任务' : '笔记');
 
 /* ---------- cleaning (stored data, and anything that arrives from another device) ---------- */
 function pkxCleanPf(pf) {
@@ -32,7 +33,7 @@ function pkxNorm(list) {
   const out = [], keys = {};
   for (const x of (Array.isArray(list) ? list : []).slice(0, 4)) {
     if (!x || typeof x !== 'object' || (x.target !== 'tasks' && x.target !== 'notes')) continue;
-    const s = xsNormalise({ id: 'x-ext', name: String(x.name == null ? '' : x.name).trim().slice(0, 40) || 'Fields', fields: x.fields, fgroups: x.fgroups });
+    const s = xsNormalise({ id: 'x-ext', name: String(x.name == null ? '' : x.name).trim().slice(0, 40) || '字段', fields: x.fields, fgroups: x.fgroups });
     if (!s.fields.length) continue;
     let key = String(x.key == null ? '' : x.key).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24) || 'set' + (out.length + 1); while (keys[x.target + key]) key = key.slice(0, 22) + 'x' + out.length; keys[x.target + key] = 1;
     const row = [...new Set((Array.isArray(x.row) ? x.row : []).filter(k => s.fields.some(f => f.id === k && f.type !== 'note')))].slice(0, 2);
@@ -45,12 +46,12 @@ function pkxNorm(list) {
 // each "extends" entry is read by the same code as a section (so every rule about fields applies), as a section-shaped shell marked with `mark`, then taken back out
 function pkxShells(list, warn, mark) {
   const out = []; if (list == null) return out;
-  if (!Array.isArray(list)) { warn.push('“extends” should be a list, so it was ignored.'); return out; }
-  if (list.length > 4) warn.push('Only the first 4 sets of fields in “extends” were read.');
+  if (!Array.isArray(list)) { warn.push('“extends”应为列表，因此已忽略。'); return out; }
+  if (list.length > 4) warn.push('仅读取了“extends”中的前 4 组字段。');
   for (const x of list.slice(0, 4)) {
     if (!x || typeof x !== 'object') continue;
-    if (!PKX_KINDS.includes(x.target)) { warn.push(`“extends” can add fields to tasks or notes, not to “${pkS(x.target, 20)}”; that set was left out.`); continue; }
-    out.push({ name: pkS(x.name, 40) || (x.target === 'tasks' ? 'Task fields' : 'Note fields'), key: x.key, fields: x.fields, groups: x.groups, __x: mark, __t: x.target, __r: x.row });
+    if (!PKX_KINDS.includes(x.target)) { warn.push(`“extends”可以为任务或笔记添加字段，不能为“${pkS(x.target, 20)}”添加；该组已略过。`); continue; }
+    out.push({ name: pkS(x.name, 40) || (x.target === 'tasks' ? '任务字段' : '笔记字段'), key: x.key, fields: x.fields, groups: x.groups, __x: mark, __t: x.target, __r: x.row });
   }
   return out;
 }
@@ -58,9 +59,9 @@ function pkxCollect(pack, warn) {
   const ext = [];
   pack.sections = pack.sections.filter(s => {
     if (!s.x) return true;
-    if (!s.fields.length) { warn.push(`The fields for ${s.x.target} called “${s.name}” had no usable field, so they were left out.`); return false; }
+    if (!s.fields.length) { warn.push(`名为“${s.name}”的${pkxTargetZh(s.x.target)}字段没有可用字段，因此已略过。`); return false; }
     const asked = Array.isArray(s.x.row) ? s.x.row.map(k => String(k)) : [], row = [...new Set(asked.filter(k => s.fields.some(f => f.key === k && f.type !== 'note')))].slice(0, 2);
-    if (asked.length && !row.length) warn.push(`“row” of “${s.name}” names no field that fits on a task’s line (long text does not), so it was ignored.`);
+    if (asked.length && !row.length) warn.push(`“${s.name}”的“row”未指定适合任务行显示的字段（长文本不适合），因此已忽略。`);
     ext.push({ target: s.x.target, key: s.key, name: s.name, row, fields: s.fields, ...(s.groups ? { groups: s.groups } : {}) }); return false;
   });
   if (!ext.length) return;
@@ -68,7 +69,7 @@ function pkxCollect(pack, warn) {
   const p = pack.permissions || { sections: [] };
   for (const t of new Set(ext.map(x => x.target))) {
     let sec = p.sections.find(s => s.id === t); if (!sec) { sec = { id: t, reason: '', capabilities: [] }; p.sections.push(sec); }
-    if (!sec.capabilities.some(c => c.id === 'extend_fields')) sec.capabilities.push({ id: 'extend_fields', scope: {}, required: false, reason: `To show the extra fields this pack adds to your ${t}.` });
+    if (!sec.capabilities.some(c => c.id === 'extend_fields')) sec.capabilities.push({ id: 'extend_fields', scope: {}, required: false, reason: `显示此扩展包为你的${pkxTargetZh(t)}添加的额外字段。` });
   }
   pack.permissions = p;
 }
@@ -78,22 +79,22 @@ function pkxCollect(pack, warn) {
 function pkxExt(pack) {
   return pkxNorm((pack.extends || []).map(x => { const ids = {}; for (const f of x.fields) ids[f.key] = f.key; const ps = { fields: x.fields, groups: x.groups || [], templates: [] }, more = pkfInstallExtras(ps, ids); return { target: x.target, key: x.key, name: x.name, row: x.row, fields: pkfInstallFields(ps, ids), fgroups: more.fgroups }; }));
 }
-function pkxInstall(pack) { const n = (pack.extends || []).length; return n ? { extra: [...new Set(pack.extends.map(x => x.target))].map(t => `extra fields on ${t}`) } : {}; }
+function pkxInstall(pack) { const n = (pack.extends || []).length; return n ? { extra: [...new Set(pack.extends.map(x => x.target))].map(t => `${pkxTargetZh(t)}的额外字段`) } : {}; }
 const pkxList = rec => (rec && Array.isArray(rec.ext) ? rec.ext : []);
 function pkxPlan(pack) { // what an update changes about the fields (shown in the update screen)
   const out = [], old = pkxList(pksRec(pack.id)), now = pack.extends || [];
   for (const x of now) {
     const was = old.find(o => o.target === x.target && o.key === x.key), fresh = was ? x.fields.filter(f => !was.fields.some(g => g.id === f.key)).length : x.fields.length;
-    if (!was) out.push(`New: “${x.name}”, ${x.fields.length} field${x.fields.length === 1 ? '' : 's'} on your ${x.target}`); else if (fresh) out.push(`${fresh} new field${fresh === 1 ? '' : 's'} in “${x.name}” on your ${x.target}`);
+    if (!was) out.push(`新增：“${x.name}”，你的${pkxTargetZh(x.target)}上有 ${x.fields.length} 个字段`); else if (fresh) out.push(`你的${pkxTargetZh(x.target)}上的“${x.name}”中有 ${fresh} 个新字段`);
   }
-  for (const o of old) if (!now.some(x => x.target === o.target && x.key === o.key)) out.push(`“${o.name}” on your ${o.target} is not in this version any more (what you filled in stays, and comes back if it returns)`);
+  for (const o of old) if (!now.some(x => x.target === o.target && x.key === o.key)) out.push(`你的${pkxTargetZh(o.target)}上的“${o.name}”已不在此版本中（你填写的内容会保留，它返回时也会恢复）`);
   return out;
 }
 function pkxRows(pack) {
-  return (pack.extends || []).map(x => `<div class="pk-i" style="--c:var(--acc)"><span>${ic('sliders', 18)}</span><b>${esc(x.name)}</b><small>Adds ${x.fields.length} field${x.fields.length === 1 ? '' : 's'} to your ${esc(x.target)}: ${esc(x.fields.slice(0, 4).map(f => f.name).join(', '))}${x.fields.length > 4 ? '…' : ''}</small></div>`).join('');
+  return (pack.extends || []).map(x => `<div class="pk-i" style="--c:var(--acc)"><span>${ic('sliders', 18)}</span><b>${esc(x.name)}</b><small>为你的${pkxTargetZh(x.target)}添加 ${x.fields.length} 个字段： ${esc(x.fields.slice(0, 4).map(f => f.name).join(', '))}${x.fields.length > 4 ? '…' : ''}</small></div>`).join('');
 }
 // the permission: one capability on tasks and on notes (registered here because it is what this file does)
-for (const t of PKX_KINDS) { const o = PKP_TARGETS[t]; if (o && o.caps) o.caps.extend_fields = pkaCap('modify', `Add its own fields to ${t}`, () => `Show extra fields the pack defines on your ${t}, and keep what you type in them. It cannot read or change anything else about a ${t === 'tasks' ? 'task' : 'note'}.`); }
+for (const t of PKX_KINDS) { const o = PKP_TARGETS[t]; if (o && o.caps) o.caps.extend_fields = pkaCap('modify', `为${pkxTargetZh(t)}添加它自己的字段`, () => `在你的${pkxTargetZh(t)}上显示扩展包定义的额外字段，并保留你在其中输入的内容。它不能读取或更改${pkxTargetZh(t)}的其他任何内容。`); }
 // "Remove and delete its data" also clears what was typed into its fields
 function pkxPurge(packId) {
   for (const list of [S.tasks, S.notes]) for (const r of list) if (r.pf) { for (const k of Object.keys(r.pf)) if (k.startsWith(packId + ':')) delete r.pf[k]; if (!Object.keys(r.pf).length) delete r.pf; }
