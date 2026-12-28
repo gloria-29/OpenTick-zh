@@ -7,17 +7,17 @@ const xfuLimit = (f, k) => (f[k] === 'today' ? xfdToday0() : f[k]);
 function xfuControl(f, v, calc) {
   const lab = esc(f.name) + (f.req ? ' <b class="xs-rq" aria-hidden="true">*</b>' : ''), ids = [f.desc ? xfuId('xd', f) : '', xfuId('xe', f)].filter(Boolean).join(' ');
   const a = ` aria-describedby="${ids}"${f.req ? ' aria-required="true"' : ''}`, ph = f.ph ? ` placeholder="${esc(f.ph)}"` : '';
-  if (f.type === 'calculated') return `<div class="lbl"><span>${lab} <small class="xs-ro">calculated</small></span><output class="xs-co" data-xc="${f.id}" aria-live="polite"${a}>${calc ? xsShow(f, calc.v) || '<span class="xs-na">—</span>' : '<span class="xs-na">—</span>'}</output></div>`;
+  if (f.type === 'calculated') return `<div class="lbl"><span>${lab} <small class="xs-ro">计算字段</small></span><output class="xs-co" data-xc="${f.id}" aria-live="polite"${a}>${calc ? xsShow(f, calc.v) || '<span class="xs-na">—</span>' : '<span class="xs-na">—</span>'}</output></div>`;
   if (f.type === 'reference') return srefControl(f, v, a, lab); // (secref.js)
   if (f.type === 'check') return `<label class="chkl"><input type="checkbox" data-xv="${f.id}"${v ? ' checked' : ''}${a}> ${lab}</label>`;
   if (f.type === 'note') return `<label><span>${lab}</span><textarea data-xv="${f.id}" rows="3"${ph}${a}>${esc(v || '')}</textarea></label>`;
   if (f.type === 'select') return `<label><span>${lab}</span><select data-xv="${f.id}"${a}>${opts([['', '—'], ...f.opts.map(o => [o, o])], v || '')}</select></label>`;
   if (f.type === 'multiselect') {
     const sel = Array.isArray(v) ? v : [], many = f.opts.length > 8;
-    return `<fieldset class="xs-ms" data-xm="${f.id}"${a}><legend>${lab}</legend>${many ? `<input type="search" class="xs-mf" data-xms="${f.id}" placeholder="Find an option" aria-label="Find an option in ${esc(f.name)}" autocomplete="off">` : ''}<div class="xs-mo">${f.opts.map(o => `<label class="chkl" data-o="${esc(o.toLowerCase())}"><input type="checkbox" data-xmv="${f.id}" value="${esc(o)}"${sel.includes(o) ? ' checked' : ''}> ${esc(o)}</label>`).join('') || '<small class="hint">This field has no options yet.</small>'}</div><small class="xs-mc" data-xmc="${f.id}" aria-live="polite">${sel.length ? sel.length + ' selected' : 'None selected'}</small></fieldset>`;
+    return `<fieldset class="xs-ms" data-xm="${f.id}"${a}><legend>${lab}</legend>${many ? `<input type="search" class="xs-mf" data-xms="${f.id}" placeholder="查找选项" aria-label="在 ${esc(f.name)} 中查找选项" autocomplete="off">` : ''}<div class="xs-mo">${f.opts.map(o => `<label class="chkl" data-o="${esc(o.toLowerCase())}"><input type="checkbox" data-xmv="${f.id}" value="${esc(o)}"${sel.includes(o) ? ' checked' : ''}> ${esc(o)}</label>`).join('') || '<small class="hint">此字段尚无选项。</small>'}</div><small class="xs-mc" data-xmc="${f.id}" aria-live="polite">${sel.length ? '已选 ' + sel.length + ' 项' : '未选择'}</small></fieldset>`;
   }
-  if (f.type === 'rating') { const n = +v || 0; return `<div class="lbl"><span>${lab}</span><div class="xs-rate" data-xr="${f.id}" data-v="${n}" role="radiogroup" aria-label="${esc(f.name)}"${a}>${[1, 2, 3, 4, 5].map(i => `<button type="button" class="${i <= n ? 'on' : ''}" data-star="${i}" role="radio" aria-checked="${i === n}" aria-label="${i} star${i > 1 ? 's' : ''}">${ic('star', 20)}</button>`).join('')}<button type="button" class="btn sm" data-star="0">Clear</button></div></div>`; }
-  if (f.type === 'tags') return `<label><span>${lab}</span><input data-xv="${f.id}" value="${esc((Array.isArray(v) ? v : []).map(g => '#' + g).join(' '))}" placeholder="${esc(f.ph || '#one #two')}"${a}></label>`;
+  if (f.type === 'rating') { const n = +v || 0; return `<div class="lbl"><span>${lab}</span><div class="xs-rate" data-xr="${f.id}" data-v="${n}" role="radiogroup" aria-label="${esc(f.name)}"${a}>${[1, 2, 3, 4, 5].map(i => `<button type="button" class="${i <= n ? 'on' : ''}" data-star="${i}" role="radio" aria-checked="${i === n}" aria-label="${i} 星">${ic('star', 20)}</button>`).join('')}<button type="button" class="btn sm" data-star="0">清除</button></div></div>`; }
+  if (f.type === 'tags') return `<label><span>${lab}</span><input data-xv="${f.id}" value="${esc((Array.isArray(v) ? v : []).map(g => '#' + g).join(' '))}" placeholder="${esc(f.ph || '#标签一 #标签二')}"${a}></label>`;
   const lim = f.type === 'number' ? `${f.min != null ? ` min="${f.min}"` : ''}${f.max != null ? ` max="${f.max}"` : ''}` : f.type === 'date' ? `${f.min != null ? ` min="${xfuLimit(f, 'min')}"` : ''}${f.max != null ? ` max="${xfuLimit(f, 'max')}"` : ''}` : '';
   return `<label><span>${lab}</span><input id="${xfuId('xv', f)}" data-xv="${f.id}" type="${{ number: 'number', date: 'date', url: 'url' }[f.type] || 'text'}"${f.type === 'number' ? ` step="${f.int ? 1 : 'any'}" inputmode="${f.int ? 'numeric' : 'decimal'}"` : ''}${lim} value="${esc(v == null ? '' : v)}" autocomplete="off"${ph}${a}></label>`;
 }
@@ -37,11 +37,11 @@ function xfuBodyHtml(s, vals) {
 }
 function xfuCoreHtml(s, st) {
   const body = xfuBodyHtml(s, st.vals);
-  return `<label><span>${esc(s.title)}</span><input data-k="title" value="${esc(st.title)}" autocomplete="off" maxlength="200"></label>${s.checkable ? `<label class="chkl"><input type="checkbox" data-k="done"${st.done ? ' checked' : ''}> Done</label>` : ''}${body}<label><span>Notes</span><textarea data-k="notes" rows="3" placeholder="Markdown works here. Mention a person with @[Name].">${esc(st.notes)}</textarea></label>`;
+  return `<label><span>${esc(s.title)}</span><input data-k="title" value="${esc(st.title)}" autocomplete="off" maxlength="200"></label>${s.checkable ? `<label class="chkl"><input type="checkbox" data-k="done"${st.done ? ' checked' : ''}> 已完成</label>` : ''}${body}<label><span>笔记</span><textarea data-k="notes" rows="3" placeholder="此处支持 Markdown。用 @[姓名] 提及某人。">${esc(st.notes)}</textarea></label>`;
 }
 function xfuTemplatePicker(s) {
   const l = s.tpls || []; if (!l.length) return '';
-  return `<label class="xs-tp"><span>Start from a template</span><select data-xtpl aria-label="Fill this entry from a template">${opts([['', 'Choose…'], ...l.map(t => [t.id, t.name + (t.desc ? ' — ' + t.desc : '')])], '')}</select><small class="hint">Fills what is empty; what you have typed stays.</small></label>`;
+  return `<label class="xs-tp"><span>从模板开始</span><select data-xtpl aria-label="用模板填充此条目">${opts([['', '请选择…'], ...l.map(t => [t.id, t.name + (t.desc ? ' — ' + t.desc : '')])], '')}</select><small class="hint">只填充空白处；已输入的内容会保留。</small></label>`;
 }
 // the values typed so far, read from the form (a calculated field has no control; a field that is hidden is still read, and keeps its value)
 function xfuReadVals(m, s) {
@@ -64,7 +64,7 @@ function xfuRefresh(m, s, touched, all) {
     if (f.type === 'calculated') { const o = $(`[data-xc="${f.id}"]`, m), c = state.calc[f.id] || { v: null, err: '' }; if (o) o.innerHTML = c.err && !w.hidden ? `<span class="xs-cerr">${ic('alert', 13)} ${esc(c.err)}</span>` : xsShow(f, c.v) || '<span class="xs-na">—</span>'; }
     const er = $(`#${xfuId('xe', f)}`, m), p = probs.find(x => x.fid === f.id), say = p && (all || touched.has(f.id)), el = $(`[data-xv="${f.id}"], [data-xm="${f.id}"], [data-xr="${f.id}"], [data-xref="${f.id}"]`, m);
     if (er) { er.hidden = !say; er.textContent = say ? p.msg : ''; } if (el) { if (say) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid'); }
-    if (f.type === 'multiselect') { const c = $(`[data-xmc="${f.id}"]`, m), n = (vals[f.id] || []).length; if (c) c.textContent = n ? n + ' selected' : 'None selected'; }
+    if (f.type === 'multiselect') { const c = $(`[data-xmc="${f.id}"]`, m), n = (vals[f.id] || []).length; if (c) c.textContent = n ? '已选 ' + n + ' 项' : '未选择'; }
   }
   for (const g of $$('[data-fgrp]', m)) g.hidden = !$$('[data-fld]', g).some(x => !x.hidden);
   return { vals, state, probs };
@@ -84,7 +84,7 @@ function xfuInit(m, s, st) {
     const tpl = (s.tpls || []).find(t => t.id === pick.value); pick.value = ''; if (!tpl) return;
     xsReadEntry(m, s, st); const n = xfdFillEmpty(s, st, tpl), k = n.vals + (n.title ? 1 : 0) + (n.notes ? 1 : 0);
     $('#xs-core', m).innerHTML = xfuCoreHtml(s, st); xfuRefresh(m, s, touched, false);
-    toast(k ? `Filled in ${k} ${k === 1 ? 'thing' : 'things'} from “${tpl.name}”` : 'Nothing to fill in: everything already has a value');
+    toast(k ? `已从“${tpl.name}”填充 ${k} 项` : '无需填充：所有内容都已有值');
   });
   xfuRefresh(m, s, touched, false);
   return { touched, refresh: all => xfuRefresh(m, s, touched, all) };
@@ -94,5 +94,5 @@ function xfuCheck(m, s, st, ctl) {
   const probs = xfdProblems(s, st.vals); if (!probs.length) return true;
   ctl.refresh(true); const first = probs[0], w = $(`[data-fld="${first.fid}"]`, m), el = w && $('input:not([type=hidden]), select, textarea, button', w);
   if (w && w.scrollIntoView) w.scrollIntoView({ block: 'center' }); if (el && el.focus) el.focus();
-  toast(probs.length === 1 ? probs[0].msg : `${probs[0].msg} (and ${probs.length - 1} more)`); return false;
+  toast(probs.length === 1 ? probs[0].msg : `${probs[0].msg}（另有 ${probs.length - 1} 项）`); return false;
 }
