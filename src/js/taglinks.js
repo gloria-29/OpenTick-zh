@@ -9,12 +9,12 @@
      ![[tag:anna]] / {{tag:anna.count}} inside notes (live), with a toolbar button and a "/" command to insert them */
 
 const TL_KIND = {
-  task: { label: 'Tasks', one: 'task', icon: 'check-square', key: 'tasks' },
-  note: { label: 'Notes', one: 'note', icon: 'notes', key: 'notes' },
-  list: { label: 'Lists', one: 'list', icon: 'list', key: 'lists' },
-  project: { label: 'Projects', one: 'project', icon: 'layers', key: 'projects' },
-  contact: { label: 'People', one: 'person', icon: 'contact', key: 'people' },
-  countdown: { label: 'Countdowns', one: 'countdown', icon: 'hourglass', key: 'countdowns' },
+  task: { label: '任务', one: '任务', icon: 'check-square', key: 'tasks' },
+  note: { label: '笔记', one: '笔记', icon: 'notes', key: 'notes' },
+  list: { label: '清单', one: '清单', icon: 'list', key: 'lists' },
+  project: { label: '项目', one: '项目', icon: 'layers', key: 'projects' },
+  contact: { label: '联系人', one: '联系人', icon: 'contact', key: 'people' },
+  countdown: { label: '倒计时', one: '倒计时', icon: 'hourglass', key: 'countdowns' },
 };
 const TL_ORDER = Object.keys(TL_KIND);
 // what a person may write after the tag name: .tasks, .people ... (also the singular)
@@ -25,8 +25,8 @@ const tlName = g => String(g == null ? '' : g).trim().replace(/^#+/, '').toLower
 const tlParse = s => [...new Set(String(s || '').split(/[\s,]+/).map(tlName).filter(Boolean))].slice(0, 30);
 const tlTags = r => (r && Array.isArray(r.tags) ? r.tags : []);
 const tlColl = k => k === 'task' ? S.tasks.filter(t => !t.deleted && !t.log) : k === 'note' ? S.notes : k === 'list' ? S.lists : k === 'project' ? S.projects : k === 'contact' ? (S.contacts || []) : (S.countdowns || []).filter(c => !c.archived);
-const tlPlain = (k, r) => k === 'task' ? (r.title || 'Untitled') : k === 'note' ? noteTitle(r) : (r.name || 'Untitled');
-const tlLabel = (k, r) => k === 'task' ? titleHtml(r) : k === 'note' ? noteTitleHtml(r) : esc(r.name || 'Untitled');
+const tlPlain = (k, r) => k === 'task' ? (r.title || '未命名') : k === 'note' ? noteTitle(r) : (r.name || '未命名');
+const tlLabel = (k, r) => k === 'task' ? titleHtml(r) : k === 'note' ? noteTitleHtml(r) : esc(r.name || '未命名');
 const tlIco = (k, r) => k === 'list' || k === 'project' ? listIcon(r, 13) : k === 'task' ? ic(r.status === 'done' ? 'check-circle' : 'check-square', 13) : k === 'countdown' && r.icon ? iconAny(r.icon, 13, 'hourglass') : ic(TL_KIND[k].icon, 13);
 // a stable, readable order inside one kind: open tasks by date, notes by last edit, everything else by name
 function tlSort(k, rs) {
@@ -66,22 +66,22 @@ function tlGroups(rel, tags, cap = 8) {
   const by = {}; for (const x of rel) (by[x.k] = by[x.k] || []).push(x);
   return TL_ORDER.filter(k => by[k]).map(k => {
     const rows = by[k], more = rows.length - cap;
-    return `<div class="tl-g"><small>${esc(TL_KIND[k].label)}<span class="fcnt">${rows.length}</span></small><div class="lchips">${rows.slice(0, cap).map(x => tlChip(x.k, x.r, x.shared)).join('')}${more > 0 ? `<button type="button" class="btn sm" data-tlall="${esc(tags.join(','))}" data-tlkind="${k}">+${more} more</button>` : ''}</div></div>`;
+    return `<div class="tl-g"><small>${esc(TL_KIND[k].label)}<span class="fcnt">${rows.length}</span></small><div class="lchips">${rows.slice(0, cap).map(x => tlChip(x.k, x.r, x.shared)).join('')}${more > 0 ? `<button type="button" class="btn sm" data-tlall="${esc(tags.join(','))}" data-tlkind="${k}">+${more} 更多</button>` : ''}</div></div>`;
   }).join('');
 }
 // o.skip: a Set of 'kind:id' already shown somewhere else on the same screen
 function tlBlock(k0, rec, o = {}) {
   const mine = tlTags(rec), rel = tlRelated(k0, rec).filter(x => !(o.skip && o.skip.has(x.k + ':' + x.r.id)));
-  const head = `<div class="fh"><b>${ic('hash', 14)} Linked by tags</b>${rel.length ? `<span class="fcnt">${rel.length}</span>` : ''}${mine.length ? `<button type="button" class="btn sm" data-tlall="${esc(mine.join(','))}">See all</button>` : ''}</div>`;
-  if (!mine.length) return `<div class="lnks tl-card">${head}<p class="hint">Give this a tag, like #anna, and every task, note, list, project, person and countdown with the same tag shows up here.</p></div>`;
+  const head = `<div class="fh"><b>${ic('hash', 14)} 通过标签关联</b>${rel.length ? `<span class="fcnt">${rel.length}</span>` : ''}${mine.length ? `<button type="button" class="btn sm" data-tlall="${esc(mine.join(','))}">查看全部</button>` : ''}</div>`;
+  if (!mine.length) return `<div class="lnks tl-card">${head}<p class="hint">给它加一个标签，如 #anna，所有带相同标签的任务、笔记、清单、项目、联系人和倒计时都会显示在这里。</p></div>`;
   if (!rel.length) return `<div class="lnks tl-card">${head}<p class="hint">Nothing else has ${esc(mine.map(g => '#' + g).join(' '))} yet.</p></div>`;
   return `<div class="lnks tl-card">${head}${tlGroups(rel, mine)}</div>`;
 }
 // the same thing as a section of a person's profile (explicit links are listed above it, so they are not repeated)
 function tlSection(k0, rec, skip) {
   const mine = tlTags(rec), rel = tlRelated(k0, rec).filter(x => !(skip && skip.has(x.k + ':' + x.r.id)));
-  return `<section class="pe-s"><h4>${ic('hash', 15)} Linked by tags${rel.length ? `<span class="fcnt">${rel.length}</span>` : ''}${mine.length ? `<button type="button" class="btn sm" data-tlall="${esc(mine.join(','))}">See all</button>` : ''}</h4>`
-    + (!mine.length ? '<p class="hint">Edit the contact and give them a tag, like #anna. Everything else with that tag appears here, so tasks, notes, lists and projects can be tied to a person by a tag alone.</p>' : !rel.length ? `<p class="hint">Nothing else has ${esc(mine.map(g => '#' + g).join(' '))} yet.</p>` : tlGroups(rel, mine)) + '</section>';
+  return `<section class="pe-s"><h4>${ic('hash', 15)} 通过标签关联${rel.length ? `<span class="fcnt">${rel.length}</span>` : ''}${mine.length ? `<button type="button" class="btn sm" data-tlall="${esc(mine.join(','))}">查看全部</button>` : ''}</h4>`
+    + (!mine.length ? '<p class="hint">编辑联系人并给其加一个标签，如 #anna。所有带该标签的其他内容都会显示在这里，这样只需一个标签就能把任务、笔记、清单和项目与联系人关联起来。</p>' : !rel.length ? `<p class="hint">还没有其他内容带 ${esc(mine.map(g => '#' + g).join(' '))}。</p>` : tlGroups(rel, mine)) + '</section>';
 }
 
 /* ---------- opening things ---------- */
@@ -113,15 +113,15 @@ function tlDlg(tags, kind) {
   const body = () => {
     const all = tlWith(st.tag), items = st.kind ? all.filter(x => x.k === st.kind) : all;
     const counts = TL_ORDER.map(k => [k, all.filter(x => x.k === k).length]).filter(x => x[1]);
-    return `<div class="seg tl-seg" role="tablist"><button class="${st.kind ? '' : 'on'}" data-tlf="">All <span class="fcnt">${all.length}</span></button>${counts.map(([k, n]) => `<button class="${st.kind === k ? 'on' : ''}" data-tlf="${k}">${esc(TL_KIND[k].label)} <span class="fcnt">${n}</span></button>`).join('')}</div>`
-      + `<div class="lplist tl-list">${items.length ? tlRowsHtml(items) : `<p class="hint">Nothing has #${esc(st.tag)} yet. Add it to a task, note, list, project, person or countdown.</p>`}</div>`
-      + `<p class="hint">In a note, <code>![[tag:${esc(st.tag)}]]</code> shows this as a live list, and <code>{{tag:${esc(st.tag)}.count}}</code> shows how many.</p>`;
+    return `<div class="seg tl-seg" role="tablist"><button class="${st.kind ? '' : 'on'}" data-tlf="">全部 <span class="fcnt">${all.length}</span></button>${counts.map(([k, n]) => `<button class="${st.kind === k ? 'on' : ''}" data-tlf="${k}">${esc(TL_KIND[k].label)} <span class="fcnt">${n}</span></button>`).join('')}</div>`
+      + `<div class="lplist tl-list">${items.length ? tlRowsHtml(items) : `<p class="hint">还没有内容带 #${esc(st.tag)}。把它加到任务、笔记、清单、项目、联系人或倒计时上。</p>`}</div>`
+      + `<p class="hint">在笔记中，<code>![[tag:${esc(st.tag)}]]</code> 会以实时列表显示这些内容，<code>{{tag:${esc(st.tag)}.count}}</code> 显示数量。</p>`;
   };
-  openModal(`<h3>${ic('hash', 18)} Everything tagged</h3>${tags.length > 1 ? `<div class="tl-tags" id="tl-tags"></div>` : ''}<div id="tl-body"></div><div class="mact"><button data-m="copy">Copy <code>![[tag:${esc(st.tag)}]]</code></button><span class="sp"></span><button class="pri" data-m="ok">Close</button></div>`, m => {
+  openModal(`<h3>${ic('hash', 18)} 带标签的全部内容</h3>${tags.length > 1 ? `<div class="tl-tags" id="tl-tags"></div>` : ''}<div id="tl-body"></div><div class="mact"><button data-m="copy">复制 <code>![[tag:${esc(st.tag)}]]</code></button><span class="sp"></span><button class="pri" data-m="ok">关闭</button></div>`, m => {
     const paint = () => {
       const tg = $('#tl-tags', m); if (tg) tg.innerHTML = tags.map(g => `<button type="button" class="tag${g === st.tag ? ' on' : ''}" data-tlt="${esc(g)}">#${esc(g)}</button>`).join('');
       $('#tl-body', m).innerHTML = body();
-      const cp = $('[data-m=copy]', m); if (cp) cp.innerHTML = `Copy <code>![[tag:${esc(st.tag)}]]</code>`;
+      const cp = $('[data-m=copy]', m); if (cp) cp.innerHTML = `复制 <code>![[tag:${esc(st.tag)}]]</code>`;
     };
     paint();
     m.onclick = async e => {
@@ -130,7 +130,7 @@ function tlDlg(tags, kind) {
       const row = e.target.closest('[data-tlk]'); if (row) { tlOpen(row.dataset.tlk, row.dataset.tlid); return; }
       const b = e.target.closest('[data-m]'); if (!b) { if (e.target.classList.contains('mback')) closeModal(); return; }
       if (b.dataset.m === 'ok') closeModal();
-      else if (b.dataset.m === 'copy') { try { await navigator.clipboard.writeText(`![[tag:${st.tag}]]`); toast('Copied. Paste it into a note.'); } catch (x) { toast('Could not copy'); } }
+      else if (b.dataset.m === 'copy') { try { await navigator.clipboard.writeText(`![[tag:${st.tag}]]`); toast('已复制。粘贴到笔记中即可。'); } catch (x) { toast('无法复制'); } }
     };
   }, 'wide');
 }
@@ -139,20 +139,20 @@ function tlDlg(tags, kind) {
 function tlRef(ref) { // 'anna' | '#anna' | 'anna.tasks' | 'anna.count' | 'anna.open'
   const m = String(ref).trim().match(/^#?([\p{L}\p{N}_-]{1,60})(?:\.([a-z]{3,10}))?$/iu); if (!m) return null;
   const what = (m[2] || '').toLowerCase();
-  if (what && what !== 'count' && what !== 'open' && !TL_WORD[what]) return { bad: 'Unknown word after the tag: .' + what };
+  if (what && what !== 'count' && what !== 'open' && !TL_WORD[what]) return { bad: '标签后有未知词：.' + what };
   return { tag: tlName(m[1]), what, kind: TL_WORD[what] || '' };
 }
 function tlEmbed(ref) {
-  const r = tlRef(ref); if (!r || r.bad) return `<div class="embed emb-tag miss"><small>${esc(r ? r.bad : 'Not a tag reference: ' + ref)}</small></div>`;
+  const r = tlRef(ref); if (!r || r.bad) return `<div class="embed emb-tag miss"><small>${esc(r ? r.bad : '不是标签引用：' + ref)}</small></div>`;
   const items = tlWith(r.tag, r.kind ? [r.kind] : null), cap = 14, shown = items.slice(0, cap);
-  const head = `<div class="emb-h">${ic('hash', 14)}<a class="wl" data-tlall="${esc(r.tag)}"${r.kind ? ` data-tlkind="${r.kind}"` : ''} role="button" tabindex="0">#${esc(r.tag)}${r.kind ? ' · ' + esc(TL_KIND[r.kind].label.toLowerCase()) : ''}</a><small>${items.length} ${items.length === 1 ? 'item' : 'items'}</small></div>`;
-  return `<div class="embed emb-tag">${head}${shown.length ? `<div class="lplist tl-list">${tlRowsHtml(shown)}</div>` : `<p class="hint">Nothing has #${esc(r.tag)} yet.</p>`}${items.length > cap ? `<a class="wl tl-more" data-tlall="${esc(r.tag)}" role="button" tabindex="0">+${items.length - cap} more</a>` : ''}</div>`;
+  const head = `<div class="emb-h">${ic('hash', 14)}<a class="wl" data-tlall="${esc(r.tag)}"${r.kind ? ` data-tlkind="${r.kind}"` : ''} role="button" tabindex="0">#${esc(r.tag)}${r.kind ? ' · ' + esc(TL_KIND[r.kind].label) : ''}</a><small>${items.length} 项</small></div>`;
+  return `<div class="embed emb-tag">${head}${shown.length ? `<div class="lplist tl-list">${tlRowsHtml(shown)}</div>` : `<p class="hint">还没有内容带 #${esc(r.tag)}。</p>`}${items.length > cap ? `<a class="wl tl-more" data-tlall="${esc(r.tag)}" role="button" tabindex="0">+${items.length - cap} 更多</a>` : ''}</div>`;
 }
 function tlProp(ref, noLinks) {
-  const r = tlRef(ref); if (!r || r.bad) return `<span class="tprop miss" title="${esc(r ? r.bad : 'Not a tag reference')}">tag?</span>`;
+  const r = tlRef(ref); if (!r || r.bad) return `<span class="tprop miss" title="${esc(r ? r.bad : '不是标签引用')}">tag?</span>`;
   const items = tlWith(r.tag), n = !r.what ? null : r.what === 'count' ? items.length : r.what === 'open' ? items.filter(x => x.k === 'task' && x.r.status === 'open').length : items.filter(x => x.k === r.kind).length;
   const text = n == null ? '#' + r.tag : String(n);
-  return noLinks ? `<span class="tprop">${esc(text)}</span>` : `<span class="tprop" data-tlall="${esc(r.tag)}" role="button" tabindex="0" title="Everything tagged #${esc(r.tag)}">${esc(text)}</span>`;
+  return noLinks ? `<span class="tprop">${esc(text)}</span>` : `<span class="tprop" data-tlall="${esc(r.tag)}" role="button" tabindex="0" title="带 #${esc(r.tag)} 标签的全部内容">${esc(text)}</span>`;
 }
 MD_TAG = { prop: tlProp, embed: tlEmbed };
 // what a block's cached html depends on (so a tag card in the block editor follows the tag)
@@ -165,14 +165,14 @@ function tlSig(src) {
 /* ---------- the picker: pick a tag, what to show of it ---------- */
 function tagRefPick(done) {
   const tags = tlAllTags(), st = { tag: '', as: 'embed', kind: '' };
-  const row = ([g, n]) => `<button type="button" class="lprow" data-tg="${esc(g)}"><span class="lpc">${ic('hash', 14)}</span><span class="lpt">#${esc(g)}</span><small>${n} ${n === 1 ? 'item' : 'items'}</small></button>`;
-  const list = q => { q = tlName(q); return tags.filter(([g]) => !q || g.includes(q)).slice(0, 80).map(row).join('') || '<p class="hint">No tag like that yet. Type a new one below to use it anyway.</p>'; };
+  const row = ([g, n]) => `<button type="button" class="lprow" data-tg="${esc(g)}"><span class="lpc">${ic('hash', 14)}</span><span class="lpt">#${esc(g)}</span><small>${n} 项</small></button>`;
+  const list = q => { q = tlName(q); return tags.filter(([g]) => !q || g.includes(q)).slice(0, 80).map(row).join('') || '<p class="hint">还没有这样的标签。在下方输入新标签也可使用。</p>'; };
   const text = () => st.as === 'embed' ? `![[tag:${st.tag}${st.kind ? '.' + TL_KIND[st.kind].key : ''}]]` : `{{tag:${st.tag}${st.as === 'link' ? '' : '.' + (st.as === 'open' ? 'open' : st.kind ? TL_KIND[st.kind].key : 'count')}}}`;
   const stage2 = () => `<p class="hint"><b>#${esc(st.tag)}</b></p>`
-    + `<div class="seg" role="tablist"><button class="${st.as === 'embed' ? 'on' : ''}" data-tgas="embed">List</button><button class="${st.as === 'count' ? 'on' : ''}" data-tgas="count">A number</button><button class="${st.as === 'open' ? 'on' : ''}" data-tgas="open">Open tasks</button><button class="${st.as === 'link' ? 'on' : ''}" data-tgas="link">Tag link</button></div>`
-    + (st.as === 'embed' || st.as === 'count' ? `<label class="fld">Of<select data-tgk="kind">${[['', 'Everything'], ...TL_ORDER.map(k => [k, TL_KIND[k].label])].map(([v, l]) => `<option value="${v}"${st.kind === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>` : '')
-    + `<p class="hint">Preview</p><div class="md tp-pv">${md(text())}</div><code class="tp-src">${esc(text())}</code>`;
-  openModal(`<h3>Insert a tag</h3><div id="tg-1"><input id="tg-q" placeholder="Search tags, or type a new one" autocomplete="off"><div class="lplist" id="tg-l">${list('')}</div></div><div id="tg-2" hidden></div><div class="mact"><button data-m="back" id="tg-back" hidden>Back</button><span class="sp"></span><button data-m="no">Cancel</button><button class="pri" data-m="ok" id="tg-ok" disabled>Insert</button></div>`, m => {
+    + `<div class="seg" role="tablist"><button class="${st.as === 'embed' ? 'on' : ''}" data-tgas="embed">列表</button><button class="${st.as === 'count' ? 'on' : ''}" data-tgas="count">数字</button><button class="${st.as === 'open' ? 'on' : ''}" data-tgas="open">未完成任务</button><button class="${st.as === 'link' ? 'on' : ''}" data-tgas="link">标签链接</button></div>`
+    + (st.as === 'embed' || st.as === 'count' ? `<label class="fld">范围<select data-tgk="kind">${[['', '全部'], ...TL_ORDER.map(k => [k, TL_KIND[k].label])].map(([v, l]) => `<option value="${v}"${st.kind === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>` : '')
+    + `<p class="hint">预览</p><div class="md tp-pv">${md(text())}</div><code class="tp-src">${esc(text())}</code>`;
+  openModal(`<h3>插入标签</h3><div id="tg-1"><input id="tg-q" placeholder="搜索标签，或输入新标签" autocomplete="off"><div class="lplist" id="tg-l">${list('')}</div></div><div id="tg-2" hidden></div><div class="mact"><button data-m="back" id="tg-back" hidden>返回</button><span class="sp"></span><button data-m="no">取消</button><button class="pri" data-m="ok" id="tg-ok" disabled>插入</button></div>`, m => {
     const q = $('#tg-q', m), p1 = $('#tg-1', m), p2 = $('#tg-2', m), ok = $('#tg-ok', m), back = $('#tg-back', m);
     if (!narrow(820)) q.focus();
     const go = g => { st.tag = tlName(g); if (!st.tag) return; p1.hidden = true; p2.hidden = false; back.hidden = false; ok.disabled = false; p2.innerHTML = stage2(); };
@@ -192,7 +192,7 @@ function tagRefPick(done) {
 // toolbar / menu: put the reference into a textarea at the caret (a list goes on a line of its own)
 function tagRefInsert(ta) {
   tagRefPick((text, embed) => {
-    if (!ta || !document.body.contains(ta)) { toast('Nowhere to insert it'); return; }
+    if (!ta || !document.body.contains(ta)) { toast('没有可插入的位置'); return; }
     const v = ta.value, a = ta.selectionStart == null ? v.length : ta.selectionStart, b = ta.selectionEnd == null ? a : ta.selectionEnd;
     const pre = embed && a > 0 && v[a - 1] !== '\n' ? '\n' : '', post = embed ? '\n' : '', ins = pre + text + post;
     ta.value = v.slice(0, a) + ins + v.slice(b); const at = a + ins.length; ta.focus(); ta.setSelectionRange(at, at);
@@ -203,5 +203,5 @@ function tagRefInsert(ta) {
 // the line under a list's / project's tags field: how much is linked to it already
 function tlFormHint(rec) {
   const mine = tlTags(rec), k = rec.listIds ? 'project' : 'list', n = tlRelated(k, rec).length;
-  return mine.length && n ? `<p class="hint">${n} other ${n === 1 ? 'thing shares' : 'things share'} these tags. <button type="button" class="btn sm" data-tlall="${esc(mine.join(','))}">See them</button></p>` : '<p class="hint">Everything with the same tag is linked to this: tasks, notes, people, projects and lists.</p>';
+  return mine.length && n ? `<p class="hint">另有 ${n} 项内容与这些标签相同。<button type="button" class="btn sm" data-tlall="${esc(mine.join(','))}">查看</button></p>` : '<p class="hint">所有带相同标签的内容都会与此关联：任务、笔记、联系人、项目和清单。</p>';
 }
