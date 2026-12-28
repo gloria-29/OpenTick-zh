@@ -2,7 +2,7 @@
    projects, habits, countdowns, time zones, boards, timetable slots, tags, the pages themselves, commands and settings all answer from the same
    place, grouped, with the matching words marked. ↑ ↓ choose, Enter opens, Esc closes. "See all tasks" hands the words to the Tasks page's own search.
    Nothing here changes data: it only finds things and takes you to them. */
-const SRCH_SCOPES = [['all', 'Everything'], ['tasks', 'Tasks'], ['notes', 'Notes & templates'], ['items', 'Lists & more'], ['app', 'Pages & settings']];
+const SRCH_SCOPES = [['all', '全部'], ['tasks', '任务'], ['notes', '笔记与模板'], ['items', '清单等'], ['app', '页面与设置']];
 const SRCH_CAP = 7; // results per group before "see all"
 const srchWords = q => String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
 const srchHas = (hay, words) => words.every(w => hay.includes(w));
@@ -33,65 +33,65 @@ function srchGroups(q, scope) {
   const words = srchWords(q), out = [], want = s => scope === 'all' || scope === s;
   const add = (k, sc, title, icon, rows, more) => { if (rows.length && want(sc)) out.push({ k, scope: sc, title, icon, rows: rows.slice(0, more ? SRCH_CAP : 12), more }); };
   if (!words.length) { // nothing typed yet: the places you are most likely to want
-    const pages = sectionsShown().map(([k, n, i]) => ({ label: n, sub: 'Open this view', icon: i, hint: '', run: () => { closeModal(); document.body.classList.remove('drawer'); U.page = sectionTarget(k); U.sel = null; render(); } }));
-    const smart = SMART.map(([k, n, i]) => ({ label: n, sub: 'Tasks', icon: i, hint: '', run: () => { closeModal(); document.body.classList.remove('drawer'); setNav(k); } }));
-    const lists = S.lists.filter(l => l.id !== 'inbox').slice(0, 6).map(l => ({ label: listLabel(l.id), sub: 'List', icon: 'list', hint: '', run: () => { closeModal(); document.body.classList.remove('drawer'); setNav('list:' + l.id); } }));
-    out.push({ k: 'jump', scope: 'all', title: 'Go to', icon: 'right', rows: [...pages, ...smart, ...lists] });
+    const pages = sectionsShown().map(([k, n, i]) => ({ label: n, sub: '打开此视图', icon: i, hint: '', run: () => { closeModal(); document.body.classList.remove('drawer'); U.page = sectionTarget(k); U.sel = null; render(); } }));
+    const smart = SMART.map(([k, n, i]) => ({ label: n, sub: '任务', icon: i, hint: '', run: () => { closeModal(); document.body.classList.remove('drawer'); setNav(k); } }));
+    const lists = S.lists.filter(l => l.id !== 'inbox').slice(0, 6).map(l => ({ label: listLabel(l.id), sub: '清单', icon: 'list', hint: '', run: () => { closeModal(); document.body.classList.remove('drawer'); setNav('list:' + l.id); } }));
+    out.push({ k: 'jump', scope: 'all', title: '前往', icon: 'right', rows: [...pages, ...smart, ...lists] });
     return scope === 'all' || scope === 'app' ? out : [];
   }
   // tasks: open ones first, then by how well the title matches
   const tasks = S.tasks.filter(t => !t.deleted && !t.log && srchHas((t.title + ' ' + (t.notes || '') + ' ' + (t.tags || []).join(' ') + ' ' + (t.files || []).map(f => f.name).join(' ') + ' ' + (t.subtasks || []).map(s => s.title).join(' ')).toLowerCase(), words))
     .sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1) || srchRank(a.title, words) - srchRank(b.title, words) || (dueKey(a) || '').localeCompare(dueKey(b) || ''));
-  add('tasks', 'tasks', 'Tasks', 'check-circle', tasks.map(t => ({
-    label: t.title, html: srchHl(t.title, words), icon: t.status === 'done' ? 'check' : 'circle', hint: t.status === 'done' ? 'Done' : t.due ? fmtDate(t.due) : '',
+  add('tasks', 'tasks', '任务', 'check-circle', tasks.map(t => ({
+    label: t.title, html: srchHl(t.title, words), icon: t.status === 'done' ? 'check' : 'circle', hint: t.status === 'done' ? '已完成' : t.due ? fmtDate(t.due) : '',
     sub: `${listLabel(t.listId)}${t.notes && !srchHas(String(t.title).toLowerCase(), words) ? ' · ' + srchSnip(t.notes, words, 80) : ''}`, run: () => srchTask(t),
   })), tasks.length);
-  if (tasks.length > SRCH_CAP && want('tasks')) { const g = out.find(x => x.k === 'tasks'); if (g) g.all = { label: `See all ${tasks.length} tasks`, run: () => { closeModal(); document.body.classList.remove('drawer'); U.q = String(q).trim(); U.page = 'tasks'; U.sel = null; renderSide(); renderMain(); renderDetail(); } }; }
+  if (tasks.length > SRCH_CAP && want('tasks')) { const g = out.find(x => x.k === 'tasks'); if (g) g.all = { label: `查看全部 ${tasks.length} 个任务`, run: () => { closeModal(); document.body.classList.remove('drawer'); U.q = String(q).trim(); U.page = 'tasks'; U.sel = null; renderSide(); renderMain(); renderDetail(); } }; }
   const notes = S.notes.filter(n => !n.deleted && srchHas((noteTitle(n) + ' ' + (n.body || '') + ' ' + (n.tags || []).join(' ')).toLowerCase(), words)).sort((a, b) => srchRank(noteTitle(a), words) - srchRank(noteTitle(b), words) || (b.updated || b.u || 0) - (a.updated || a.u || 0));
-  add('notes', 'notes', 'Notes', 'notes', notes.map(n => ({ label: noteTitle(n), html: srchHl(noteTitle(n), words), icon: 'notes', hint: '', sub: srchSnip(mdPlain(String(n.body || '').replace(/^#.*\n?/, '')), words, 110), run: () => openNoteById(n.id) })), notes.length);
+  add('notes', 'notes', '笔记', 'notes', notes.map(n => ({ label: noteTitle(n), html: srchHl(noteTitle(n), words), icon: 'notes', hint: '', sub: srchSnip(mdPlain(String(n.body || '').replace(/^#.*\n?/, '')), words, 110), run: () => openNoteById(n.id) })), notes.length);
   const tpls = S.templates.filter(x => srchHas(((x.name || '') + ' ' + (x.body || '') + ' ' + (x.tags || []).join(' ')).toLowerCase(), words));
-  add('tpls', 'notes', 'Templates', 'copy', tpls.map(x => ({ label: x.name || 'Untitled template', html: srchHl(x.name || 'Untitled template', words), icon: 'copy', hint: 'Template', sub: srchSnip(x.body, words, 100), run: srchGo('templates', () => { U.tplSel = x.id; }) })), tpls.length);
+  add('tpls', 'notes', '模板', 'copy', tpls.map(x => ({ label: x.name || '未命名模板', html: srchHl(x.name || '未命名模板', words), icon: 'copy', hint: '模板', sub: srchSnip(x.body, words, 100), run: srchGo('templates', () => { U.tplSel = x.id; }) })), tpls.length);
   const lists = S.lists.filter(l => l.id !== 'inbox' && srchHas(listLabel(l.id).toLowerCase(), words));
-  add('lists', 'items', 'Lists', 'list', lists.map(l => ({ label: listLabel(l.id), html: srchHl(listLabel(l.id), words), icon: 'list', hint: '', sub: `${S.tasks.filter(t => !t.deleted && t.listId === l.id && t.status === 'open').length} open`, run: () => { closeModal(); document.body.classList.remove('drawer'); setNav('list:' + l.id); } })), lists.length);
+  add('lists', 'items', '清单', 'list', lists.map(l => ({ label: listLabel(l.id), html: srchHl(listLabel(l.id), words), icon: 'list', hint: '', sub: `${S.tasks.filter(t => !t.deleted && t.listId === l.id && t.status === 'open').length} 个未完成`, run: () => { closeModal(); document.body.classList.remove('drawer'); setNav('list:' + l.id); } })), lists.length);
   const projs = S.projects.filter(p => srchHas((p.name || '').toLowerCase(), words));
-  add('projs', 'items', 'Projects', 'dashboard', projs.map(p => ({ label: p.name, html: srchHl(p.name, words), icon: 'dashboard', hint: '', sub: 'Project', run: () => { closeModal(); document.body.classList.remove('drawer'); setNav('project:' + p.id); } })), projs.length);
+  add('projs', 'items', '项目', 'dashboard', projs.map(p => ({ label: p.name, html: srchHl(p.name, words), icon: 'dashboard', hint: '', sub: '项目', run: () => { closeModal(); document.body.classList.remove('drawer'); setNav('project:' + p.id); } })), projs.length);
   const tags = [...new Set(S.tasks.filter(t => !t.deleted).flatMap(t => t.tags || []))].filter(t => srchHas(t.toLowerCase(), words)).sort();
-  add('tags', 'items', 'Tags', 'tag', tags.map(t => ({ label: '#' + t, html: '#' + srchHl(t, words), icon: 'tag', hint: '', sub: 'Tasks with this tag', run: () => { closeModal(); document.body.classList.remove('drawer'); setNav('tag:' + t); } })), tags.length);
+  add('tags', 'items', '标签', 'tag', tags.map(t => ({ label: '#' + t, html: '#' + srchHl(t, words), icon: 'tag', hint: '', sub: '带此标签的任务', run: () => { closeModal(); document.body.classList.remove('drawer'); setNav('tag:' + t); } })), tags.length);
   const hab = S.habits.filter(h => !h.deleted && srchHas((h.name || '').toLowerCase(), words));
-  add('habits', 'items', 'Habits', 'activity', hab.map(h => ({ label: h.name, html: srchHl(h.name, words), icon: 'activity', hint: '', sub: 'Habit', run: srchGo('habits') })), hab.length);
+  add('habits', 'items', '习惯', 'activity', hab.map(h => ({ label: h.name, html: srchHl(h.name, words), icon: 'activity', hint: '', sub: '习惯', run: srchGo('habits') })), hab.length);
   const cds = S.countdowns.filter(c => srchHas((c.name || '').toLowerCase(), words));
-  add('cds', 'items', 'Countdowns', 'hourglass', cds.map(c => ({ label: c.name, html: srchHl(c.name, words), icon: 'hourglass', hint: fmtDate(c.date), sub: 'Countdown', run: srchGo('countdowns') })), cds.length);
+  add('cds', 'items', '倒计时', 'hourglass', cds.map(c => ({ label: c.name, html: srchHl(c.name, words), icon: 'hourglass', hint: fmtDate(c.date), sub: '倒计时', run: srchGo('countdowns') })), cds.length);
   const zs = S.zones.filter(z => srchHas(((z.name || '') + ' ' + (z.tz || '')).toLowerCase(), words));
-  add('zones', 'items', 'Time zones', 'globe', zs.map(z => ({ label: z.name || z.tz, html: srchHl(z.name || z.tz, words), icon: 'globe', hint: '', sub: z.tz, run: srchGo('zones') })), zs.length);
+  add('zones', 'items', '时区', 'globe', zs.map(z => ({ label: z.name || z.tz, html: srchHl(z.name || z.tz, words), icon: 'globe', hint: '', sub: z.tz, run: srchGo('zones') })), zs.length);
   const bds = S.boards.filter(b => srchHas((b.name || '').toLowerCase(), words));
-  add('boards', 'items', 'Boards', 'columns', bds.map(b => ({ label: b.name, html: srchHl(b.name, words), icon: 'columns', hint: '', sub: 'Board', run: srchGo('kanban', () => { S.settings.ui.board = b.id; }) })), bds.length);
+  add('boards', 'items', '看板', 'columns', bds.map(b => ({ label: b.name, html: srchHl(b.name, words), icon: 'columns', hint: '', sub: '看板', run: srchGo('kanban', () => { S.settings.ui.board = b.id; }) })), bds.length);
   const slots = S.slots.filter(s => srchHas(((s.title || '') + ' ' + (s.loc || '')).toLowerCase(), words));
-  add('slots', 'items', 'Timetable', 'table', slots.map(s => ({ label: s.title, html: srchHl(s.title, words), icon: 'table', hint: '', sub: 'Weekly slot' + (s.loc ? ' · ' + s.loc : ''), run: () => { closeModal(); document.body.classList.remove('drawer'); calGo('week'); } })), slots.length);
+  add('slots', 'items', '时间表', 'table', slots.map(s => ({ label: s.title, html: srchHl(s.title, words), icon: 'table', hint: '', sub: '每周时段' + (s.loc ? ' · ' + s.loc : ''), run: () => { closeModal(); document.body.classList.remove('drawer'); calGo('week'); } })), slots.length);
   // people, and the entries of the sections you made
   if (typeof ctMatch === 'function') {
     const people = S.contacts.filter(c => ctMatch(c, words.join(' '))).sort((a, b) => srchRank(a.name, words) - srchRank(b.name, words) || a.name.localeCompare(b.name));
-    add('people', 'items', 'People', 'contact', people.map(c => ({ label: c.name, html: srchHl(c.name, words), icon: 'contact', hint: ctSub(c) ? '' : 'Contact', sub: ctSub(c) || srchSnip((c.emails[0] || {}).v || c.notes, words, 80), run: () => { closeModal(); document.body.classList.remove('drawer'); U.page = 'contacts'; U.sel = null; render(); ctProfile(c.id); } })), people.length);
+    add('people', 'items', '联系人', 'contact', people.map(c => ({ label: c.name, html: srchHl(c.name, words), icon: 'contact', hint: ctSub(c) ? '' : '联系人', sub: ctSub(c) || srchSnip((c.emails[0] || {}).v || c.notes, words, 80), run: () => { closeModal(); document.body.classList.remove('drawer'); U.page = 'contacts'; U.sel = null; render(); ctProfile(c.id); } })), people.length);
   }
   if (typeof csecEntries === 'function') {
     const ents = [];
     for (const s of S.csections.filter(x => !pksHidden(x))) for (const e of xsEntries(s)) if (srchHas((e.title + ' ' + (e.notes || '') + ' ' + xfdSearchText(s, e)).toLowerCase(), words)) ents.push([s, e]);
     ents.sort((a, b) => srchRank(a[1].title, words) - srchRank(b[1].title, words));
-    add('entries', 'items', 'Section entries', 'layers', ents.map(([s, e]) => ({ label: e.title || 'Untitled', html: srchHl(e.title || 'Untitled', words), icon: s.icon || 'layers', hint: s.name, sub: srchSnip(e.notes, words, 80), run: () => { closeModal(); document.body.classList.remove('drawer'); U.page = s.id; U.sel = null; render(); xsEditEntry(s, e); } })), ents.length);
+    add('entries', 'items', '分区条目', 'layers', ents.map(([s, e]) => ({ label: e.title || '未命名', html: srchHl(e.title || '未命名', words), icon: s.icon || 'layers', hint: s.name, sub: srchSnip(e.notes, words, 80), run: () => { closeModal(); document.body.classList.remove('drawer'); U.page = s.id; U.sel = null; render(); xsEditEntry(s, e); } })), ents.length);
   }
   // pages, the calendar's views, and commands
   const pageRows = [
-    ...sectionsShown().map(([k, n, i]) => ({ label: n, i, run: () => { closeModal(); document.body.classList.remove('drawer'); U.page = sectionTarget(k); U.sel = null; render(); }, sub: 'View' })),
-    ...CAL_MODES.map(([v, n, i]) => ({ label: 'Calendar: ' + n, i, run: () => { closeModal(); document.body.classList.remove('drawer'); calGo(v); }, sub: 'Calendar view' })),
-    ...SMART.concat([['done', 'Completed', 'check-circle'], ['wontdo', "Won't Do", 'slash'], ['expired', 'Expired', 'hourglass'], ['trash', 'Trash', 'trash']]).map(([k, n, i]) => ({ label: n, i, run: () => { closeModal(); document.body.classList.remove('drawer'); setNav(k); }, sub: 'Tasks' })),
-    ...[['kanban', 'Board'], ['matrix', 'Matrix'], ['gantt', 'Timeline'], ['focus', 'Focus timer'], ['history', 'History']].map(([k, n]) => ({ label: n, i: (PAGES.find(p => p[0] === k) || [0, 0, 'eye'])[2], run: srchGo(k), sub: 'View' })),
+    ...sectionsShown().map(([k, n, i]) => ({ label: n, i, run: () => { closeModal(); document.body.classList.remove('drawer'); U.page = sectionTarget(k); U.sel = null; render(); }, sub: '视图' })),
+    ...CAL_MODES.map(([v, n, i]) => ({ label: '日历：' + n, i, run: () => { closeModal(); document.body.classList.remove('drawer'); calGo(v); }, sub: '日历视图' })),
+    ...SMART.concat([['done', '已完成', 'check-circle'], ['wontdo', '不做', 'slash'], ['expired', '已过期', 'hourglass'], ['trash', '回收站', 'trash']]).map(([k, n, i]) => ({ label: n, i, run: () => { closeModal(); document.body.classList.remove('drawer'); setNav(k); }, sub: '任务' })),
+    ...[['kanban', '看板'], ['matrix', '矩阵'], ['gantt', '时间线'], ['focus', '专注计时'], ['history', '历史记录']].map(([k, n]) => ({ label: n, i: (PAGES.find(p => p[0] === k) || [0, 0, 'eye'])[2], run: srchGo(k), sub: '视图' })),
   ].filter(r => srchHas(r.label.toLowerCase(), words));
-  add('pages', 'app', 'Pages & views', 'eye', pageRows.map(r => ({ label: r.label, html: srchHl(r.label, words), icon: r.i, hint: '', sub: r.sub, run: r.run })), pageRows.length);
-  const cmds = paletteItems(q).filter(i => !['View', 'Section', 'List', 'Project', 'Task', 'Note', 'Template', 'Theme', 'Contact'].includes(i.hint));
-  add('cmds', 'app', 'Commands', 'sliders', cmds.map(i => ({ label: i.label, html: srchHl(i.label, words), icon: 'chevron-right', hint: i.hint, sub: '', run: () => { closeModal(); i.run(); } })), cmds.length);
+  add('pages', 'app', '页面与视图', 'eye', pageRows.map(r => ({ label: r.label, html: srchHl(r.label, words), icon: r.i, hint: '', sub: r.sub, run: r.run })), pageRows.length);
+  const cmds = paletteItems(q).filter(i => !['View', 'Section', 'List', 'Project', 'Task', 'Note', 'Template', 'Theme', 'Contact', '视图', '分区', '清单', '项目', '任务', '笔记', '模板', '主题', '联系人'].includes(i.hint));
+  add('cmds', 'app', '命令', 'sliders', cmds.map(i => ({ label: i.label, html: srchHl(i.label, words), icon: 'chevron-right', hint: i.hint, sub: '', run: () => { closeModal(); i.run(); } })), cmds.length);
   const sets = SET_TABS.filter(([k, n]) => srchHas((n + ' ' + (SET_ALIAS[k] || '')).toLowerCase(), words));
-  const setRows = sets.map(([k, n, i]) => ({ label: n, html: srchHl(n, words), icon: i, hint: 'Settings', sub: 'Open this section of Settings', run: () => { closeModal(); openSettings(k); } }));
-  setRows.push({ label: `Search settings for “${String(q).trim()}”`, html: `Search settings for “${esc(String(q).trim())}”`, icon: 'search', hint: 'Settings', sub: 'Every setting, with what it does', run: () => { closeModal(); openSettings(); const m = $('#modal'), i = $('#setq', m); if (i) { i.value = String(q).trim(); setSearchRun(m); i.focus(); } } });
-  add('set', 'app', 'Settings', 'sliders', setRows, 0);
+  const setRows = sets.map(([k, n, i]) => ({ label: n, html: srchHl(n, words), icon: i, hint: '设置', sub: '打开设置的这一部分', run: () => { closeModal(); openSettings(k); } }));
+  setRows.push({ label: `在设置中搜索“${String(q).trim()}”`, html: `在设置中搜索“${esc(String(q).trim())}”`, icon: 'search', hint: '设置', sub: '全部设置及其说明', run: () => { closeModal(); openSettings(); const m = $('#modal'), i = $('#setq', m); if (i) { i.value = String(q).trim(); setSearchRun(m); i.focus(); } } });
+  add('set', 'app', '设置', 'sliders', setRows, 0);
   return out;
 }
 
@@ -101,15 +101,15 @@ function openSearch(prefill = '') {
     const q = $('#gs-q', m).value, groups = srchGroups(q, scope), words = srchWords(q); flat = [];
     const l = $('#gs-l', m);
     l.innerHTML = groups.length ? groups.map(g => `<div class="gs-g"><div class="gs-gh">${ic(g.icon, 14)}<span>${esc(g.title)}</span>${g.more > g.rows.length ? `<small>${g.more}</small>` : ''}</div>${g.rows.map(r => { const n = flat.push(r) - 1; return `<button class="gs-r${n === sel ? ' on' : ''}" data-n="${n}">${ic(r.icon || 'circle', 16)}<span class="gs-t"><b>${r.html || esc(r.label)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>${r.hint ? `<i class="gs-h">${esc(r.hint)}</i>` : ''}</button>`; }).join('')}${g.all ? (() => { const n = flat.push(g.all) - 1; return `<button class="gs-r gs-all${n === sel ? ' on' : ''}" data-n="${n}">${ic('right', 16)}<span class="gs-t"><b>${esc(g.all.label)}</b></span></button>`; })() : ''}</div>`).join('')
-      : `<p class="hint gs-none">${words.length ? `Nothing found for “${esc(q.trim())}”. Check the spelling, or try fewer words.` : 'Type to search.'}</p>`;
+      : `<p class="hint gs-none">${words.length ? `未找到“${esc(q.trim())}”。请检查拼写，或减少关键词。` : '输入以搜索。'}</p>`;
     if (sel >= flat.length) sel = Math.max(0, flat.length - 1);
     const on = $('.gs-r.on', m); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
   };
   const mark = m => { $$('.gs-r', m).forEach(b => b.classList.toggle('on', +b.dataset.n === sel)); const on = $('.gs-r.on', m); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' }); };
   const run = n => { const r = flat[n]; if (r) r.run(); };
-  openModal(`<div class="gs-top">${ic('search', 18)}<input id="gs-q" placeholder="Search tasks, notes, templates, settings…" aria-label="Search everything" autocomplete="off" spellcheck="false" value="${esc(prefill)}"><button class="ib sm" data-gs="close" title="Close" aria-label="Close search">${ic('x', 16)}</button></div>
-<div class="gs-chips" role="tablist" aria-label="What to search">${SRCH_SCOPES.map(([k, n]) => `<button role="tab" class="${k === scope ? 'on' : ''}" aria-selected="${k === scope}" data-gs-scope="${k}">${n}</button>`).join('')}</div>
-<div id="gs-l" class="gs-l" role="listbox"></div><div class="gs-foot"><span><kbd>↑</kbd><kbd>↓</kbd> choose</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div>`, m => {
+  openModal(`<div class="gs-top">${ic('search', 18)}<input id="gs-q" placeholder="搜索任务、笔记、模板、设置…" aria-label="搜索全部内容" autocomplete="off" spellcheck="false" value="${esc(prefill)}"><button class="ib sm" data-gs="close" title="关闭" aria-label="关闭搜索">${ic('x', 16)}</button></div>
+<div class="gs-chips" role="tablist" aria-label="搜索范围">${SRCH_SCOPES.map(([k, n]) => `<button role="tab" class="${k === scope ? 'on' : ''}" aria-selected="${k === scope}" data-gs-scope="${k}">${n}</button>`).join('')}</div>
+<div id="gs-l" class="gs-l" role="listbox"></div><div class="gs-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span></div>`, m => {
     const q = $('#gs-q', m); paint(m); q.focus(); q.select();
     let tm = 0; q.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { sel = 0; paint(m); }, 40); };
     m.onkeydown = e => {
