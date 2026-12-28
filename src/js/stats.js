@@ -6,13 +6,13 @@
    heatmap on the page and in the shared image is worked out from the same filtered rows (stEach), so they always agree.
    The shared image is an SVG drawn from the same numbers (stSvg), turned into a PNG with a canvas. */
 
-const ST_KINDS = [['task', 'Tasks'], ['note', 'Notes'], ['habit', 'Habits'], ['focus', 'Focus sessions'], ['list', 'Lists'], ['project', 'Projects'], ['slot', 'Timetable'], ['countdown', 'Countdowns'], ['contact', 'Contacts'], ['board', 'Boards'], ['template', 'Templates'], ['zone', 'Time zones'], ['section', 'Sections'], ['entry', 'Entries']];
+const ST_KINDS = [['task', '任务'], ['note', '笔记'], ['habit', '习惯'], ['focus', '专注时段'], ['list', '清单'], ['project', '项目'], ['slot', '时间表'], ['countdown', '倒计时'], ['contact', '联系人'], ['board', '看板'], ['template', '模板'], ['zone', '时区'], ['section', '分区'], ['entry', '条目']];
 const ST_ACTS = ['add', 'edit', 'done', 'reopen', 'wontdo', 'expired', 'delete', 'restore', 'purge'];
-const ST_RANGES = [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 3 months'], ['180', 'Last 6 months'], ['365', 'Last year'], ['all', 'All time'], ['custom', 'Custom dates…']];
-const ST_PANELS = [['cards', 'Key numbers'], ['heat', 'Heatmap'], ['trend', 'Over time'], ['kinds', 'By type'], ['acts', 'By action'], ['week', 'By weekday'], ['hour', 'By time of day'], ['lists', 'By list']];
+const ST_RANGES = [['7', '最近 7 天'], ['30', '最近 30 天'], ['90', '最近 3 个月'], ['180', '最近 6 个月'], ['365', '最近一年'], ['all', '全部时间'], ['custom', '自定义日期…']];
+const ST_PANELS = [['cards', '关键数字'], ['heat', '热力图'], ['trend', '随时间变化'], ['kinds', '按类型'], ['acts', '按操作'], ['week', '按星期'], ['hour', '按时段'], ['lists', '按清单']];
 const ST_KIND_NAME = Object.fromEntries(ST_KINDS);
 const ST_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const stNum = n => Number(n).toLocaleString();
+const stNum = n => Number(n).toLocaleString('zh-CN');
 const stDays = (a, b) => Math.round((pYmd(b) - pYmd(a)) / 864e5);
 
 /* ---------- the filter ---------- */
@@ -30,8 +30,8 @@ function stScopeSet(scope, sub) {
   return null;
 }
 function stScopeName(scope) {
-  if (scope.startsWith('p:')) { const p = projectOf(scope.slice(2)); return p ? p.name : 'a removed project'; }
-  if (scope.startsWith('l:')) { const id = scope.slice(2); return id === 'inbox' ? 'Inbox' : S.lists.some(l => l.id === id) ? listLabel(id) : 'a removed list'; }
+  if (scope.startsWith('p:')) { const p = projectOf(scope.slice(2)); return p ? p.name : '已删除的项目'; }
+  if (scope.startsWith('l:')) { const id = scope.slice(2); return id === 'inbox' ? '收件箱' : S.lists.some(l => l.id === id) ? listLabel(id) : '已删除的清单'; }
   return '';
 }
 // every counted row inside the filter: fn(day, kind, action, scope, hour (-1 = unknown), count, isFocusMinutes)
@@ -78,9 +78,9 @@ function stCompute(f) {
 function stTrend(f, r) {
   const step = r.span <= 45 ? 'day' : r.span <= 200 ? 'week' : 'month', ws = +S.settings.weekStart || 0, out = [], at = new Map();
   const keyOf = d => (step === 'day' ? ymd(d) : step === 'week' ? ymd(addDays(d, -((d.getDay() - ws + 7) % 7))) : ymd(d).slice(0, 7));
-  const labelOf = k => { const d = pYmd(step === 'month' ? k + '-01' : k); return step === 'month' ? MONTHS[d.getMonth()].slice(0, 3) + (d.getMonth() === 0 || !out.length ? ' ’' + String(d.getFullYear()).slice(2) : '') : d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0, 3); };
+  const labelOf = k => { const d = pYmd(step === 'month' ? k + '-01' : k); return step === 'month' ? (d.getMonth() + 1) + '月' + (d.getMonth() === 0 || !out.length ? ' ’' + String(d.getFullYear()).slice(2) : '') : (d.getMonth() + 1) + '月' + d.getDate() + '日'; };
   for (let d = pYmd(f.from), i = 0; i < r.span; d = addDays(d, 1), i++) { const k = keyOf(d); if (!at.has(k)) { const b = { k, n: 0, label: '', title: '' }; at.set(k, b); out.push(b); b.label = labelOf(k); } at.get(k).n += r.byDay[ymd(d)] || 0; }
-  out.forEach(b => { b.title = (step === 'week' ? 'Week of ' : '') + b.label + ': ' + stNum(b.n); });
+  out.forEach(b => { b.title = (step === 'week' ? b.label + '当周' : b.label) + '：' + stNum(b.n); });
   return { step, bars: out };
 }
 // the heatmap: up to 53 weeks ending at the last day, one column per week, a row per weekday (in the week-start order); level 0-4 by quartile of the busy days
@@ -96,35 +96,37 @@ function stHeat(f, r) {
       const n = r.byDay[k] || 0; col.push({ k, n, level: n ? 1 + (n > q1) + (n > q2) + (n > q3) : 0 });
     }
     cells.push(col);
-    const first = col.find(Boolean); if (first) { const m = first.k.slice(0, 7); if (!months.length || months[months.length - 1].m !== m) months.push({ c, m, label: MONTHS[+m.slice(5) - 1].slice(0, 3) }); }
+    const first = col.find(Boolean); if (first) { const m = first.k.slice(0, 7); if (!months.length || months[months.length - 1].m !== m) months.push({ c, m, label: (+m.slice(5)) + '月' }); }
   }
   return { cols, cells, months, ws };
 }
 const stWdNames = () => { const ws = +S.settings.weekStart || 0; return Array.from({ length: 7 }, (_, i) => (ws + i) % 7); };
-const stDayText = (k, year) => { const d = pYmd(k); return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}${year === false || d.getFullYear() === new Date().getFullYear() ? '' : ' ' + d.getFullYear()}`; };
+const ST_WD = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+const stDayText = (k, year) => { const d = pYmd(k); return `${year === false || d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + '年'}${d.getMonth() + 1}月${d.getDate()}日 ${ST_WD[d.getDay()]}`; };
 // the key numbers; each belongs to a kind (and maybe an action) so a filter that excludes it hides it instead of showing a misleading 0
 function stCards(f, r) {
   const all = [
-    ['Activity', stNum(r.total), null, null], ['Active days', `${stNum(r.activeDays)} of ${stNum(r.span)}`, null, null],
-    ['Current streak', r.curStreak + (r.curStreak === 1 ? ' day' : ' days'), null, null], ['Best streak', r.bestStreak + (r.bestStreak === 1 ? ' day' : ' days'), null, null],
-    ['Tasks completed', stNum(r.taskDone), 'task', 'done'], ['Tasks added', stNum(r.taskAdd), 'task', 'add'],
-    ['Notes written', stNum(r.noteAdd), 'note', 'add'], ['Notes edited', stNum(r.noteEdit), 'note', 'edit'],
-    ['Habit check-ins', stNum(r.habit), 'habit', 'done'], ['Focus time', r.focusMin ? fmtDur(r.focusMin) : '0m', 'focus', 'done'],
-    ['Per active day', r.avg ? (Math.round(r.avg * 10) / 10).toLocaleString() : '0', null, null], ['Busiest day', r.busiest ? `${stDayText(r.busiest)} · ${stNum(r.byDay[r.busiest])}` : '–', null, null],
+    ['活动量', stNum(r.total), null, null], ['活跃天数', `${stNum(r.activeDays)} / ${stNum(r.span)}`, null, null],
+    ['当前连续天数', r.curStreak + ' 天', null, null], ['最长连续天数', r.bestStreak + ' 天', null, null],
+    ['已完成任务', stNum(r.taskDone), 'task', 'done'], ['新增任务', stNum(r.taskAdd), 'task', 'add'],
+    ['新建笔记', stNum(r.noteAdd), 'note', 'add'], ['编辑笔记', stNum(r.noteEdit), 'note', 'edit'],
+    ['习惯打卡', stNum(r.habit), 'habit', 'done'], ['专注时长', r.focusMin ? fmtDur(r.focusMin) : '0 分钟', 'focus', 'done'],
+    ['每个活跃日平均', r.avg ? (Math.round(r.avg * 10) / 10).toLocaleString('zh-CN') : '0', null, null], ['最忙的一天', r.busiest ? `${stDayText(r.busiest)} · ${stNum(r.byDay[r.busiest])}` : '–', null, null],
   ];
   return all.filter(([, , k, a]) => (!k || !f.kinds.size || f.kinds.has(k)) && (!a || !f.acts.size || f.acts.has(a)));
 }
 function stListRows(r, names) {
   const rows = Object.entries(r.lists).filter(([k]) => k !== '').map(([k, n]) => [k, n]).sort((a, b) => b[1] - a[1]).slice(0, 8);
-  return rows.map(([k, n], i) => [!names ? 'List ' + (i + 1) : k.startsWith('p:') ? (projectOf(k.slice(2)) || { name: 'A removed project' }).name : S.lists.some(l => l.id === k) ? listLabel(k) : 'A removed list', n]);
+  return rows.map(([k, n], i) => [!names ? '清单 ' + (i + 1) : k.startsWith('p:') ? (projectOf(k.slice(2)) || { name: '已删除的项目' }).name : S.lists.some(l => l.id === k) ? listLabel(k) : '已删除的清单', n]);
 }
 const stBarRows = (obj, names, order) => Object.entries(obj).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || order.indexOf(a[0]) - order.indexOf(b[0])).map(([k, n]) => [names[k] || k, n]);
 
 /* ---------- the page ---------- */
 function stOffHtml(what) {
-  return `<div class="stoff">${ic('history', 44)}<h2>${what} needs History</h2><p>${what === 'Statistics' ? 'Statistics are counted while History is on, and it is off on every device of yours, so there is nothing to show yet.' : 'History is off, so OpenTick is not keeping a list of what you change.'} Turn it on to start. The list of changes stays on this device; the counts are shared, sealed, with your other devices. You can switch it off again and clear it at any time.</p><button class="btn pri" data-act="histon">Turn on history</button></div>`;
+  const name = what === 'History' || what === '历史记录' ? '历史记录' : '统计';
+  return `<div class="stoff">${ic('history', 44)}<h2>${name}需要开启历史记录</h2><p>${name === '统计' ? '统计在历史记录开启时计数，而你的所有设备上它都是关闭的，所以暂时没有可显示的内容。' : '历史记录已关闭，OpenTick 不会保留你的更改列表。'}开启后即可开始。更改列表只保存在此设备上；计数会加密后与你的其他设备共享。你可以随时再次关闭并清除。</p><button class="btn pri" data-act="histon">开启历史记录</button></div>`;
 }
-const stBars = (rows, cls = '') => { const mx = Math.max(1, ...rows.map(x => x[1])); return `<div class="stbars ${cls}">${rows.map(([l, n]) => `<div class="stbar"><span class="stl" title="${esc(l)}">${esc(l)}</span><span class="stbw"><span class="stfill" style="width:${Math.max(2, Math.round(n / mx * 100))}%"></span></span><b>${stNum(n)}</b></div>`).join('') || '<p class="hint">Nothing here for these filters.</p>'}</div>`; };
+const stBars = (rows, cls = '') => { const mx = Math.max(1, ...rows.map(x => x[1])); return `<div class="stbars ${cls}">${rows.map(([l, n]) => `<div class="stbar"><span class="stl" title="${esc(l)}">${esc(l)}</span><span class="stbw"><span class="stfill" style="width:${Math.max(2, Math.round(n / mx * 100))}%"></span></span><b>${stNum(n)}</b></div>`).join('') || '<p class="hint">这些筛选条件下没有内容。</p>'}</div>`; };
 function stCols(vals, labels, titles) {
   const mx = Math.max(1, ...vals);
   return `<div class="stcols" style="--n:${vals.length}">${vals.map((v, i) => `<div class="stcol" title="${esc(titles[i])}"><span class="stcb"><span style="height:${v ? Math.max(3, Math.round(v / mx * 100)) : 0}%"></span></span><small>${esc(labels[i])}</small></div>`).join('')}</div>`;
@@ -132,55 +134,55 @@ function stCols(vals, labels, titles) {
 function stHeatHtml(f, r) {
   const h = stHeat(f, r);
   const head = `<div class="sthm-m" style="--c:${h.cols}">${h.months.map(m => `<span style="grid-column:${m.c + 1}">${m.label}</span>`).join('')}</div>`;
-  const cells = `<div class="sthm" style="--c:${h.cols}">${h.cells.map(col => col.map(c => (c ? `<span class="stcell l${c.level}" title="${esc(stDayText(c.k) + ': ' + stNum(c.n))}"></span>` : '<span class="stcell none"></span>')).join('')).join('')}</div>`;
-  return `<div class="stheat" role="img" aria-label="Activity heatmap, ${r.activeDays} active days${r.busiest ? ', busiest day ' + esc(stDayText(r.busiest)) : ''}">${head}${cells}<div class="sthm-k"><span>Less</span>${[0, 1, 2, 3, 4].map(l => `<span class="stcell l${l}"></span>`).join('')}<span>More</span></div></div>`;
+  const cells = `<div class="sthm" style="--c:${h.cols}">${h.cells.map(col => col.map(c => (c ? `<span class="stcell l${c.level}" title="${esc(stDayText(c.k) + '：' + stNum(c.n))}"></span>` : '<span class="stcell none"></span>')).join('')).join('')}</div>`;
+  return `<div class="stheat" role="img" aria-label="活动热力图，${r.activeDays} 个活跃日${r.busiest ? '，最忙的一天 ' + esc(stDayText(r.busiest)) : ''}">${head}${cells}<div class="sthm-k"><span>少</span>${[0, 1, 2, 3, 4].map(l => `<span class="stcell l${l}"></span>`).join('')}<span>多</span></div></div>`;
 }
 const stPanel = (id, title, body, f) => (f.hide.has(id) ? '' : `<section class="stp stp-${id}"><h3>${title}</h3>${body}</section>`);
 function stScopeOptions(cur) {
   const o = (v, n) => `<option value="${esc(v)}"${cur === v ? ' selected' : ''}>${esc(n)}</option>`;
-  let h = o('', 'Everything');
-  if (S.projects.length) h += `<optgroup label="Projects">${S.projects.map(p => o('p:' + p.id, p.name)).join('')}</optgroup>`;
-  h += `<optgroup label="Lists">${o('l:inbox', 'Inbox')}${listTree().map(({ l, depth }) => o('l:' + l.id, '  '.repeat(depth) + (depth ? '↳ ' : '') + l.name)).join('')}</optgroup>`;
+  let h = o('', '全部');
+  if (S.projects.length) h += `<optgroup label="项目">${S.projects.map(p => o('p:' + p.id, p.name)).join('')}</optgroup>`;
+  h += `<optgroup label="清单">${o('l:inbox', '收件箱')}${listTree().map(({ l, depth }) => o('l:' + l.id, '  '.repeat(depth) + (depth ? '↳ ' : '') + l.name)).join('')}</optgroup>`;
   if (cur && !h.includes(` selected`)) h += o(cur, stScopeName(cur));
   return h;
 }
 function stFilterSummary(f, names = true) {
   const bits = [f.from === f.to ? stDayText(f.from) : `${stDayText(f.from)} – ${stDayText(f.to)}`];
-  if (f.scope) bits.push(names ? stScopeName(f.scope) + (f.sub && !f.scope.startsWith('p:') && S.lists.some(l => l.parent === f.scope.slice(2)) ? ' and sublists' : '') : 'one ' + (f.scope.startsWith('p:') ? 'project' : 'list'));
-  if (f.kinds.size) bits.push([...f.kinds].map(k => ST_KIND_NAME[k] || k).join(', '));
-  if (f.acts.size) bits.push([...f.acts].map(a => (HIST_ACT[a] || a).toLowerCase()).join(', '));
+  if (f.scope) bits.push(names ? stScopeName(f.scope) + (f.sub && !f.scope.startsWith('p:') && S.lists.some(l => l.parent === f.scope.slice(2)) ? '及子清单' : '') : '一个' + (f.scope.startsWith('p:') ? '项目' : '清单'));
+  if (f.kinds.size) bits.push([...f.kinds].map(k => ST_KIND_NAME[k] || k).join('、'));
+  if (f.acts.size) bits.push([...f.acts].map(a => HIST_ACT[a] || a).join('、'));
   return bits.join(' · ');
 }
 function renderStats() {
-  if (!histOn() && !S.acts.length) { $('#main').innerHTML = topHtml('Statistics') + `<div class="body stpage">${stOffHtml('Statistics')}</div>`; return; } // counts made on another device are shown even where this one does not record
+  if (!histOn() && !S.acts.length) { $('#main').innerHTML = topHtml('统计') + `<div class="body stpage">${stOffHtml('Statistics')}</div>`; return; } // counts made on another device are shown even where this one does not record
   const AD = actDays(), f = stFilter(), r = stCompute(f), st = S.settings.stats, has = Object.keys(AD).length > 0;
   const kindsPresent = ST_KINDS.filter(([k]) => Object.keys(AD).some(d => Object.keys(AD[d]).some(key => key.startsWith(k + '.')))), kinds = kindsPresent.length ? kindsPresent : ST_KINDS.slice(0, 4);
   const chip = (act, attr, on, label) => `<button class="tfc${on ? ' on' : ''}" data-act="${act}" ${attr} aria-pressed="${on}">${esc(label)}</button>`;
   const names = { ...Object.fromEntries(ST_KINDS), ...HIST_ACT };
   const wdn = stWdNames(), tr = stTrend(f, r);
   const body = [
-    stPanel('cards', 'Key numbers', `<div class="stcards">${stCards(f, r).map(([l, v]) => `<div class="stc"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>`, f),
-    stPanel('heat', 'Activity heatmap', stHeatHtml(f, r), f),
-    stPanel('trend', 'Over time' + `<small> · by ${tr.step}</small>`, stCols(tr.bars.map(b => b.n), tr.bars.map((b, i) => (tr.bars.length <= 14 || i % Math.ceil(tr.bars.length / 8) === 0 ? b.label : '')), tr.bars.map(b => b.title)), f),
-    stPanel('kinds', 'By type', stBars(stBarRows(r.kinds, ST_KIND_NAME, ST_KINDS.map(x => x[0])), names), f),
-    stPanel('acts', 'By action', stBars(stBarRows(r.acts, HIST_ACT, ST_ACTS), names), f),
-    stPanel('week', 'By weekday', stCols(wdn.map(d => r.wd[d]), wdn.map(d => DAYS[d].slice(0, 1)), wdn.map(d => FULLDAYS[d] + ': ' + stNum(r.wd[d]))), f),
-    stPanel('hour', 'By time of day', stCols(r.hr, r.hr.map((_, h) => (h % 6 === 0 ? String(h) : '')), r.hr.map((n, h) => fmtHour(h) + ': ' + stNum(n))), f),
-    stPanel('lists', 'By list', stBars(stListRows(r, true), {}), f),
+    stPanel('cards', '关键数字', `<div class="stcards">${stCards(f, r).map(([l, v]) => `<div class="stc"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>`, f),
+    stPanel('heat', '活动热力图', stHeatHtml(f, r), f),
+    stPanel('trend', '随时间变化' + `<small> · 按${{ day: '天', week: '周', month: '月' }[tr.step]}</small>`, stCols(tr.bars.map(b => b.n), tr.bars.map((b, i) => (tr.bars.length <= 14 || i % Math.ceil(tr.bars.length / 8) === 0 ? b.label : '')), tr.bars.map(b => b.title)), f),
+    stPanel('kinds', '按类型', stBars(stBarRows(r.kinds, ST_KIND_NAME, ST_KINDS.map(x => x[0])), names), f),
+    stPanel('acts', '按操作', stBars(stBarRows(r.acts, HIST_ACT, ST_ACTS), names), f),
+    stPanel('week', '按星期', stCols(wdn.map(d => r.wd[d]), wdn.map(d => '日一二三四五六'[d]), wdn.map(d => ST_WD[d] + '：' + stNum(r.wd[d]))), f),
+    stPanel('hour', '按时段', stCols(r.hr, r.hr.map((_, h) => (h % 6 === 0 ? String(h) : '')), r.hr.map((n, h) => fmtHour(h) + '：' + stNum(n))), f),
+    stPanel('lists', '按清单', stBars(stListRows(r, true), {}), f),
   ].join('');
-  $('#main').innerHTML = topHtml('Statistics', `<button class="btn" data-act="stshare" title="Make an image to share">${ic('upload', 15)} Share</button>`)
-    + `<div class="stfilters"><div class="strow"><select data-stf="range" aria-label="Period">${opts(ST_RANGES, st.range)}</select>${st.range === 'custom' ? `<input type="date" data-stf="from" value="${esc(f.from)}" aria-label="From"><input type="date" data-stf="to" value="${esc(f.to)}" aria-label="To">` : ''}<select data-stf="scope" aria-label="Project or list">${stScopeOptions(f.scope)}</select>${f.scope && !f.scope.startsWith('p:') && S.lists.some(l => l.parent === f.scope.slice(2)) || (f.scope.startsWith('p:')) ? `<label class="chkl"><input type="checkbox" data-stf="sub"${f.sub ? ' checked' : ''}> Include sublists</label>` : ''}</div>`
-    + `<div class="hchips"><span class="stlab">Type</span>${kinds.map(([k, n]) => chip('stkind', `data-k="${k}"`, f.kinds.has(k), n)).join('')}</div>`
-    + `<div class="hchips"><span class="stlab">Action</span>${ST_ACTS.map(a => chip('stact', `data-a="${a}"`, f.acts.has(a), HIST_ACT[a])).join('')}</div>`
-    + `<div class="hchips"><span class="stlab">Show</span>${ST_PANELS.map(([k, n]) => chip('stpanel', `data-p="${k}"`, !f.hide.has(k), n)).join('')}${f.kinds.size || f.acts.size || f.scope ? '<button class="btn sm" data-act="stclear">Clear filters</button>' : ''}</div></div>`
-    + `<div class="body stpage">${histOn() ? '' : `<p class="hint pad">History is off on this device, so it is not recording. These are the counts from your other devices and from before it was turned off.</p>`}${has ? '' : `<p class="hint pad">Nothing counted yet. Add, edit and finish things and they will appear here.</p>`}${body}<p class="hint pad">Counted on every device of yours that has history on, and shared between them (encrypted with the rest when you use encryption), so each shows the same numbers${S.activity.on ? '; this device since ' + esc(new Date(S.activity.on).toLocaleDateString()) : ''}${S.activity.filled ? ', starting from when your existing tasks, notes and habit check-ins were made' : ''}. Quick edits to one item are counted once. Nothing is counted on a device while its history is off. <button class="lnk" data-act="strst">Reset statistics</button></p></div>`;
+  $('#main').innerHTML = topHtml('统计', `<button class="btn" data-act="stshare" title="生成可分享的图片">${ic('upload', 15)} 分享</button>`)
+    + `<div class="stfilters"><div class="strow"><select data-stf="range" aria-label="时间范围">${opts(ST_RANGES, st.range)}</select>${st.range === 'custom' ? `<input type="date" data-stf="from" value="${esc(f.from)}" aria-label="开始日期"><input type="date" data-stf="to" value="${esc(f.to)}" aria-label="结束日期">` : ''}<select data-stf="scope" aria-label="项目或清单">${stScopeOptions(f.scope)}</select>${f.scope && !f.scope.startsWith('p:') && S.lists.some(l => l.parent === f.scope.slice(2)) || (f.scope.startsWith('p:')) ? `<label class="chkl"><input type="checkbox" data-stf="sub"${f.sub ? ' checked' : ''}> 包含子清单</label>` : ''}</div>`
+    + `<div class="hchips"><span class="stlab">类型</span>${kinds.map(([k, n]) => chip('stkind', `data-k="${k}"`, f.kinds.has(k), n)).join('')}</div>`
+    + `<div class="hchips"><span class="stlab">操作</span>${ST_ACTS.map(a => chip('stact', `data-a="${a}"`, f.acts.has(a), HIST_ACT[a])).join('')}</div>`
+    + `<div class="hchips"><span class="stlab">显示</span>${ST_PANELS.map(([k, n]) => chip('stpanel', `data-p="${k}"`, !f.hide.has(k), n)).join('')}${f.kinds.size || f.acts.size || f.scope ? '<button class="btn sm" data-act="stclear">清除筛选</button>' : ''}</div></div>`
+    + `<div class="body stpage">${histOn() ? '' : `<p class="hint pad">此设备上的历史记录已关闭，因此不会记录。以下计数来自你的其他设备，以及关闭之前的数据。</p>`}${has ? '' : `<p class="hint pad">尚未计数。添加、编辑和完成事项后，它们会出现在这里。</p>`}${body}<p class="hint pad">在你开启历史记录的每台设备上计数，并在设备间共享（使用加密时会一并加密），因此每台设备显示的数字相同${S.activity.on ? '；此设备自 ' + esc(new Date(S.activity.on).toLocaleDateString('zh-CN')) + ' 起' : ''}${S.activity.filled ? '，起点为你现有任务、笔记和习惯打卡的创建时间' : ''}。对同一事项的快速编辑只计一次。历史记录关闭的设备不会计数。<button class="lnk" data-act="strst">重置统计</button></p></div>`;
 }
 const stSet = (k, v) => { S.settings.stats[k] = v; save(); renderMain(); };
 const stToggle = (k, v) => { const a = new Set(S.settings.stats[k] || []); if (a.has(v)) a.delete(v); else a.add(v); stSet(k, [...a]); };
 const ST_ACT = {
   stkind: el => stToggle('kinds', el.dataset.k), stact: el => stToggle('acts', el.dataset.a), stpanel: el => stToggle('hide', el.dataset.p),
   stclear: () => { Object.assign(S.settings.stats, { kinds: [], acts: [], scope: '' }); save(); renderMain(); },
-  strst: async () => { if (await askConfirm('Reset Statistics? The counts are removed on all your devices once they sync. Your tasks, notes and the History list are not touched.', 'Reset')) { actClear(); S.activity = actNew(); S.activity.on = Date.now(); S.activity.filled = Date.now(); save(); renderMain(); toast('Statistics reset'); } },
+  strst: async () => { if (await askConfirm('重置统计？同步后，所有设备上的计数都会被移除。你的任务、笔记和历史记录列表不受影响。', '重置')) { actClear(); S.activity = actNew(); S.activity.on = Date.now(); S.activity.filled = Date.now(); save(); renderMain(); toast('统计已重置'); } },
   histon: () => { prefSet('history.on', true); },
   stshare: () => stShareOpen(),
 };
@@ -192,23 +194,23 @@ function stChange(el) {
 }
 // turning History on or off (Settings → Data & sync): on starts the tally from what is already stored
 function histToggled() {
-  if (histOn()) { S.activity.on = Date.now(); const n = actBackfill(); save(); toast(n ? `History is on. Statistics start with the ${stNum(n)} things already in OpenTick.` : 'History is on.'); }
-  else { save(); toast('History is off. Nothing new is recorded; what was recorded stays until you clear it.'); }
+  if (histOn()) { S.activity.on = Date.now(); const n = actBackfill(); save(); toast(n ? `历史记录已开启。统计将从 OpenTick 中已有的 ${stNum(n)} 个事项开始。` : '历史记录已开启。'); }
+  else { save(); toast('历史记录已关闭。不会再记录新内容；已记录的内容会保留，直到你清除。'); }
   if (U.page === 'stats' || U.page === 'history') renderMain();
   const d = typeof $ === 'function' ? $('#histset') : null; if (d) d.innerHTML = historySettingsInner();
 }
 function historySettingsInner() {
   const days = Object.keys(actDays()).length;
-  return `<label class="a11y-r tg"><span><b>Keep a history of changes</b><small>Lists what you add, edit, finish and delete on the History page, and counts it for Statistics. Off by default, and set per device. The History list stays on this device. The Statistics counts are shared between your devices so every one shows the same numbers; they are encrypted along with the rest when you use encryption.</small></span><input type="checkbox" data-pf="history.on"${histOn() ? ' checked' : ''}></label>
-<p class="hint">${histOn() ? 'On' : 'Off'} · ${stNum(S.history.length)} ${S.history.length === 1 ? 'entry' : 'entries'} in the history · ${stNum(days)} ${days === 1 ? 'day' : 'days'} of statistics</p>
-<div class="dgrid"><button data-m="statsopen">${ic('activity', 18)}<span><b>Open Statistics</b><small>Heatmap, charts and filters</small></span></button><button class="dz" data-m="histwipe">${ic('trash', 18)}<span><b>Delete history and statistics…</b><small>Only these two · your tasks and notes stay</small></span></button></div>`;
+  return `<label class="a11y-r tg"><span><b>保留更改历史</b><small>在历史记录页面列出你添加、编辑、完成和删除的内容，并为统计计数。默认关闭，按设备设置。历史记录列表只保存在此设备上。统计计数会在你的设备间共享，因此每台设备显示的数字相同；使用加密时会一并加密。</small></span><input type="checkbox" data-pf="history.on"${histOn() ? ' checked' : ''}></label>
+<p class="hint">${histOn() ? '已开启' : '已关闭'} · 历史记录中有 ${stNum(S.history.length)} 条 · ${stNum(days)} 天的统计数据</p>
+<div class="dgrid"><button data-m="statsopen">${ic('activity', 18)}<span><b>打开统计</b><small>热力图、图表和筛选</small></span></button><button class="dz" data-m="histwipe">${ic('trash', 18)}<span><b>删除历史记录和统计…</b><small>仅这两项 · 你的任务和笔记会保留</small></span></button></div>`;
 }
-const historySettingsHtml = () => `<h4 class="mh">History &amp; statistics</h4><div id="histset">${historySettingsInner()}</div>`;
+const historySettingsHtml = () => `<h4 class="mh">历史记录与统计</h4><div id="histset">${historySettingsInner()}</div>`;
 function statsSettingsAct(a) {
   if (a === 'statsopen') { closeModal(); U.page = 'stats'; U.sel = null; render(); return true; }
   if (a === 'histwipe') {
-    askConfirm('Delete the history list from this device and the Statistics counts from all your devices (once they sync)? Your tasks, notes and everything else stay.', 'Delete').then(ok => {
-      if (ok) { S.history = []; actClear(); S.activity = actNew(); S.activity.on = histOn() ? Date.now() : 0; S.activity.filled = Date.now(); save(); toast('History and statistics deleted'); }
+    askConfirm('从此设备删除历史记录列表，并从所有设备删除统计计数（同步后生效）？你的任务、笔记和其他所有内容都会保留。', '删除').then(ok => {
+      if (ok) { S.history = []; actClear(); S.activity = actNew(); S.activity.on = histOn() ? Date.now() : 0; S.activity.filled = Date.now(); save(); toast('历史记录和统计已删除'); }
       openSettings('integrity');
     });
     return true;
@@ -231,7 +233,7 @@ function stSvg(f, r, o = {}) {
   const head = (s) => { t(P, y + 14, s, { size: 15, weight: 700 }); y += 28; };
   const bars = (rows, x, w, label) => { const mx = Math.max(1, ...rows.map(q => q[1])); rows.slice(0, 8).forEach(([l, n], i) => { const yy = y + i * 24; t(x, yy + 14, l.length > 22 ? l.slice(0, 21) + '…' : l, { size: 12, fill: C.muted }); const bw = Math.max(3, Math.round((w - 200) * n / mx)); rect(x + 150, yy + 2, bw, 14, C.acc, 4); t(x + 156 + bw, yy + 14, stNum(n), { size: 12, weight: 700 }); }); y += Math.max(1, Math.min(8, rows.length)) * 24 + 10; };
   const cols = (vals, labels, x, w, h) => { const mx = Math.max(1, ...vals), g = 3, bw = Math.max(2, (w - g * (vals.length - 1)) / vals.length); vals.forEach((v, i) => { const bh = v ? Math.max(3, Math.round(h * v / mx)) : 0; rect(x + i * (bw + g), y + h - bh, bw, bh, C.acc, Math.min(3, bw / 2)); if (labels[i]) t(x + i * (bw + g) + bw / 2, y + h + 14, labels[i], { size: 10, fill: C.muted, anchor: 'middle' }); }); };
-  t(P, y + 22, 'My OpenTick statistics', { size: 26, weight: 800 }); y += 34;
+  t(P, y + 22, '我的 OpenTick 统计', { size: 26, weight: 800 }); y += 34;
   t(P, y + 14, stFilterSummary(f, names).slice(0, 120), { size: 13, fill: C.muted }); y += 34;
   if (!f.hide.has('cards')) {
     const cards = stCards(f, r), cw = (IW - 36) / 4;
@@ -240,36 +242,36 @@ function stSvg(f, r, o = {}) {
   }
   if (!f.hide.has('heat')) {
     const h = stHeat(f, r), cell = Math.min(15, Math.floor((IW - (h.cols - 1) * 3) / h.cols)), step = cell + 3;
-    head('Activity'); const top = y + 14; h.months.forEach(m => t(P + m.c * step, y + 8, m.label, { size: 10, fill: C.muted }));
+    head('活动'); const top = y + 14; h.months.forEach(m => t(P + m.c * step, y + 8, m.label, { size: 10, fill: C.muted }));
     h.cells.forEach((col, ci) => col.forEach((c, ri) => { if (c) rect(P + ci * step, top + ri * step, cell, cell, c.level ? C.acc : C.line, 3, c.level ? [0, 0.3, 0.52, 0.76, 1][c.level] : 0.55); }));
     y = top + 7 * step + 22;
   }
-  if (!f.hide.has('trend')) { const tr = stTrend(f, r); head('Over time · by ' + tr.step); cols(tr.bars.map(b => b.n), tr.bars.map((b, i) => (tr.bars.length <= 12 || i % Math.ceil(tr.bars.length / 8) === 0 ? b.label : '')), P, IW, 90); y += 90 + 30; }
-  const pair = [['kinds', 'By type', stBarRows(r.kinds, ST_KIND_NAME, ST_KINDS.map(x => x[0]))], ['acts', 'By action', stBarRows(r.acts, HIST_ACT, ST_ACTS)]].filter(p => !f.hide.has(p[0]));
+  if (!f.hide.has('trend')) { const tr = stTrend(f, r); head('随时间变化 · 按' + ({ day: '天', week: '周', month: '月' }[tr.step] || tr.step)); cols(tr.bars.map(b => b.n), tr.bars.map((b, i) => (tr.bars.length <= 12 || i % Math.ceil(tr.bars.length / 8) === 0 ? b.label : '')), P, IW, 90); y += 90 + 30; }
+  const pair = [['kinds', '按类型', stBarRows(r.kinds, ST_KIND_NAME, ST_KINDS.map(x => x[0]))], ['acts', '按操作', stBarRows(r.acts, HIST_ACT, ST_ACTS)]].filter(p => !f.hide.has(p[0]));
   if (pair.length) { const y0 = y; let used = 0; pair.forEach(([, title, rows], i) => { y = y0; const x = P + i * (IW / pair.length); t(x, y + 14, title, { size: 15, weight: 700 }); y += 28; bars(rows, x, IW / pair.length - 20); used = Math.max(used, y - y0); }); y = y0 + used + 8; }
-  if (!f.hide.has('lists') && Object.keys(r.lists).some(k => k)) { head(names ? 'By list' : 'By list (names hidden)'); bars(stListRows(r, names), P, IW); }
+  if (!f.hide.has('lists') && Object.keys(r.lists).some(k => k)) { head(names ? '按清单' : '按清单（隐藏名称）'); bars(stListRows(r, names), P, IW); }
   const wk = !f.hide.has('week'), hr = !f.hide.has('hour');
   if (wk || hr) {
     const y0 = y, wdn = stWdNames();
-    if (wk) { t(P, y + 14, 'By weekday', { size: 15, weight: 700 }); y += 28; cols(wdn.map(d => r.wd[d]), wdn.map(d => DAYS[d].slice(0, 1)), P, hr ? 300 : IW, 80); y = y0; }
-    if (hr) { const x = wk ? P + 330 : P; t(x, y + 14, 'By time of day', { size: 15, weight: 700 }); y += 28; cols(r.hr, r.hr.map((_, h) => (h % 6 === 0 ? String(h) : '')), x, wk ? IW - 330 : IW, 80); }
+    if (wk) { t(P, y + 14, '按星期', { size: 15, weight: 700 }); y += 28; cols(wdn.map(d => r.wd[d]), wdn.map(d => '日一二三四五六'[d]), P, hr ? 300 : IW, 80); y = y0; }
+    if (hr) { const x = wk ? P + 330 : P; t(x, y + 14, '按时段', { size: 15, weight: 700 }); y += 28; cols(r.hr, r.hr.map((_, h) => (h % 6 === 0 ? String(h) : '')), x, wk ? IW - 330 : IW, 80); }
     y = y0 + 28 + 80 + 30;
   }
-  t(P, y + 10, 'Made with OpenTick', { size: 12, fill: C.muted }); t(W - P, y + 10, new Date().toLocaleDateString(), { size: 12, fill: C.muted, anchor: 'end' }); y += 10 + P;
+  t(P, y + 10, '由 OpenTick 生成', { size: 12, fill: C.muted }); t(W - P, y + 10, new Date().toLocaleDateString('zh-CN'), { size: 12, fill: C.muted, anchor: 'end' }); y += 10 + P;
   return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${y}" viewBox="0 0 ${W} ${y}"><rect width="${W}" height="${y}" fill="${C.bg}"/>${out.join('')}</svg>`, w: W, h: y };
 }
 function stPng(pic, scale = 2) {
   return new Promise((res, rej) => {
     const img = new Image();
-    img.onload = () => { try { const c = document.createElement('canvas'); c.width = pic.w * scale; c.height = pic.h * scale; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => (b ? res(b) : rej(new Error('The image could not be made'))), 'image/png'); } catch (e) { rej(e); } };
-    img.onerror = () => rej(new Error('The image could not be drawn here'));
+    img.onload = () => { try { const c = document.createElement('canvas'); c.width = pic.w * scale; c.height = pic.h * scale; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => (b ? res(b) : rej(new Error('无法生成图片'))), 'image/png'); } catch (e) { rej(e); } };
+    img.onerror = () => rej(new Error('此处无法绘制图片'));
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pic.svg);
   });
 }
 function stShareOpen() {
   const f = stFilter(), r = stCompute(f), o = { names: false }, draw = () => stSvg(f, r, o);
   const paint = m => { const pic = draw(); m.querySelector('.stprev').innerHTML = pic.svg.replace(/ width="\d+" height="\d+"/, ' style="width:100%;height:auto"'); return pic; };
-  openModal(`<h3>Share your statistics</h3><p class="hint">An image of what the page shows now, with your filters. It is made here on your device; nothing is uploaded.</p><div class="stprev" aria-label="Preview"></div><label class="chkl"><input type="checkbox" id="stnames"> Include list and project names</label><div class="mrow"><button class="btn pri" data-m="share">Share…</button><button class="btn" data-m="png">Save PNG</button><button class="btn" data-m="copy">Copy image</button><button class="btn" data-m="svg">Save SVG</button><button class="btn" data-m="ok">Close</button></div>`, m => {
+  openModal(`<h3>分享你的统计</h3><p class="hint">一张包含当前页面内容（含筛选条件）的图片。它在此设备上生成，不会上传任何内容。</p><div class="stprev" aria-label="预览"></div><label class="chkl"><input type="checkbox" id="stnames"> 包含清单和项目名称</label><div class="mrow"><button class="btn pri" data-m="share">分享…</button><button class="btn" data-m="png">保存 PNG</button><button class="btn" data-m="copy">复制图片</button><button class="btn" data-m="svg">保存 SVG</button><button class="btn" data-m="ok">关闭</button></div>`, m => {
     paint(m);
     m.onchange = e => { if (e.target.id === 'stnames') { o.names = e.target.checked; paint(m); } };
     m.onclick = async e => {
@@ -277,15 +279,15 @@ function stShareOpen() {
       const a = b.dataset.m, pic = draw(), stamp = ymd(new Date());
       try {
         if (a === 'ok') closeModal();
-        else if (a === 'svg') { if (await saveBlob(`opentick-statistics-${stamp}.svg`, new Blob([pic.svg], { type: 'image/svg+xml' }))) toast('Image saved'); }
+        else if (a === 'svg') { if (await saveBlob(`opentick-statistics-${stamp}.svg`, new Blob([pic.svg], { type: 'image/svg+xml' }))) toast('图片已保存'); }
         else {
           const png = await stPng(pic), file = new File([png], `opentick-statistics-${stamp}.png`, { type: 'image/png' });
-          if (a === 'png') { if (await saveBlob(file.name, png)) toast('Image saved'); }
-          else if (a === 'copy') { if (navigator.clipboard && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]); toast('Image copied'); } else toast('This device cannot copy images — use Save PNG'); }
-          else if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'My OpenTick statistics' }); } catch (err) { if (err && err.name !== 'AbortError') throw err; } }
-          else if (await saveBlob(file.name, png)) toast('Image saved — attach it where you want to share it');
+          if (a === 'png') { if (await saveBlob(file.name, png)) toast('图片已保存'); }
+          else if (a === 'copy') { if (navigator.clipboard && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]); toast('图片已复制'); } else toast('此设备无法复制图片——请使用「保存 PNG」'); }
+          else if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: '我的 OpenTick 统计' }); } catch (err) { if (err && err.name !== 'AbortError') throw err; } }
+          else if (await saveBlob(file.name, png)) toast('图片已保存——在你想分享的地方附上它');
         }
-      } catch (err) { toast('Could not make the image: ' + (err.message || err)); }
+      } catch (err) { toast('无法生成图片：' + (err.message || err)); }
     };
   }, 'stshare');
 }
