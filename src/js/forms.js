@@ -13,10 +13,10 @@ function formDialog(o) {
       if (f.type === 'select') return `<label>${lab}<select data-fd="${f.k}">${opts(f.opts, f.v)}</select></label>`;
       if (f.type === 'textarea') return `<label>${lab}<textarea data-fd="${f.k}" rows="${f.rows || 3}" placeholder="${esc(f.ph || '')}">${esc(f.v || '')}</textarea></label>`;
       if (f.type === 'color') return `<div class="lbl">${lab}<div class="sw" data-fdc="${f.k}">${COLORS.map(([c, n]) => `<button type="button" style="--c:${c}" class="${c === f.v ? 'on' : ''}" data-c="${c}" title="${n}" aria-label="${n}"></button>`).join('')}</div></div>`;
-      if (f.type === 'icon') return `<div class="lbl">${lab}<button type="button" class="btn fd-ic" data-fdi="${f.k}">${f.v ? iconAny(f.v, 18) : ic('plus', 16)}<span>${f.v ? 'Change icon' : 'Choose an icon'}</span></button>${f.v ? `<button type="button" class="btn sm" data-fdx="${f.k}">Remove</button>` : ''}</div>`;
+      if (f.type === 'icon') return `<div class="lbl">${lab}<button type="button" class="btn fd-ic" data-fdi="${f.k}">${f.v ? iconAny(f.v, 18) : ic('plus', 16)}<span>${f.v ? '更换图标' : '选择图标'}</span></button>${f.v ? `<button type="button" class="btn sm" data-fdx="${f.k}">移除</button>` : ''}</div>`;
       return `<label>${lab}<input id="${id}" data-fd="${f.k}" type="${f.type || 'text'}" value="${esc(f.v ?? '')}" placeholder="${esc(f.ph || '')}" autocomplete="off"${f.min != null ? ` min="${f.min}"` : ''}${f.max != null ? ` max="${f.max}"` : ''}${f.step ? ` step="${f.step}"` : ''}></label>`;
     }).join('');
-    openModal(`<h3>${esc(o.title)}</h3><div class="form one fd">${html}</div><div class="mact">${o.del ? '<button class="danger" data-m="del">Delete</button>' : ''}<span class="sp"></span><button data-m="no">Cancel</button><button class="pri" data-m="ok">${esc(o.ok || 'Save')}</button></div>`, m => {
+    openModal(`<h3>${esc(o.title)}</h3><div class="form one fd">${html}</div><div class="mact">${o.del ? '<button class="danger" data-m="del">删除</button>' : ''}<span class="sp"></span><button data-m="no">取消</button><button class="pri" data-m="ok">${esc(o.ok || '保存')}</button></div>`, m => {
       const read = () => {
         for (const f of fields) {
           const el = $(`[data-fd="${f.k}"]`, m); if (!el) continue;
