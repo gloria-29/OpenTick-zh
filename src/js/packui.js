@@ -23,24 +23,24 @@ function pkuBuild(raw, ok, note) {
   const E = pkuEnums(), o = {}, miss = t => { if (note) note(t); }, obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), arr = v => (Array.isArray(v) ? v : []);
   const tpl = (v, n) => pkuTxt(v, n).replace(/\{([\w-]{1,24})\}/g, (m, k) => (k === 'title' ? m : ok(k) ? `{${ok(k)}}` : '')).replace(/\s+/g, ' ').trim();
   const L = obj(raw.look), look = {}, ac = pkuColor(L.accent);
-  if (ac) look.accent = ac; else if (L.accent) miss('look.accent must be a #hex colour');
-  for (const k of Object.keys(E.look)) { const v = String(L[k] == null ? '' : L[k]); if (E.look[k].includes(v)) look[k] = v; else if (v) miss(`look.${k} “${pkuTxt(v, 16)}” is not one of ${E.look[k].join(', ')}`); }
+  if (ac) look.accent = ac; else if (L.accent) miss('look.accent 必须是 #hex 颜色');
+  for (const k of Object.keys(E.look)) { const v = String(L[k] == null ? '' : L[k]); if (E.look[k].includes(v)) look[k] = v; else if (v) miss(`look.${k}“${pkuTxt(v, 16)}”不是以下之一：${E.look[k].join(', ')}`); }
   if (Object.keys(look).length) o.look = look;
-  const H = obj(raw.header), header = {}; if (pkuTxt(H.tagline, 140)) header.tagline = pkuTxt(H.tagline, 140); if (E.banner.includes(H.banner) && H.banner !== 'none') header.banner = H.banner; else if (H.banner && H.banner !== 'none') miss(`header.banner “${pkuTxt(H.banner, 16)}” is not one of ${E.banner.join(', ')}`);
+  const H = obj(raw.header), header = {}; if (pkuTxt(H.tagline, 140)) header.tagline = pkuTxt(H.tagline, 140); if (E.banner.includes(H.banner) && H.banner !== 'none') header.banner = H.banner; else if (H.banner && H.banner !== 'none') miss(`header.banner“${pkuTxt(H.banner, 16)}”不是以下之一：${E.banner.join(', ')}`);
   if (Object.keys(header).length) o.header = header;
-  const C = obj(raw.card), card = {}, one = (k, types) => { const r = C[k] ? ok(String(C[k]), types) : ''; if (r) card[k] = r; else if (C[k]) miss(`card.${k} “${pkuTxt(C[k], 24)}” is not a field of this kind`); };
+  const C = obj(raw.card), card = {}, one = (k, types) => { const r = C[k] ? ok(String(C[k]), types) : ''; if (r) card[k] = r; else if (C[k]) miss(`card.${k}“${pkuTxt(C[k], 24)}”不是此类字段`); };
   if (tpl(C.title, 120) && tpl(C.title, 120) !== '{title}') card.title = tpl(C.title, 120); if (tpl(C.subtitle, 120)) card.subtitle = tpl(C.subtitle, 120); if (tpl(C.footer, 160)) card.footer = tpl(C.footer, 160);
   one('badge'); one('meter', ['number', 'calculated']); one('stars', ['rating']);
   const meta = [...new Set(arr(C.meta).map(k => ok(String(k))).filter(Boolean))].slice(0, 4); if (meta.length) card.meta = meta;
   const A = obj(C.accent), af = A.field ? ok(String(A.field), ['select']) : '', cols = {};
-  if (af) { for (const [k, v] of Object.entries(obj(A.colors)).slice(0, 30)) { const c = pkuColor(v), kk = pkuTxt(k, 40); if (c && kk && kk !== '__proto__') cols[kk] = c; } if (Object.keys(cols).length) card.accent = { field: af, colors: cols }; } else if (A.field) miss(`card.accent.field “${pkuTxt(A.field, 24)}” is not a choice field`);
+  if (af) { for (const [k, v] of Object.entries(obj(A.colors)).slice(0, 30)) { const c = pkuColor(v), kk = pkuTxt(k, 40); if (c && kk && kk !== '__proto__') cols[kk] = c; } if (Object.keys(cols).length) card.accent = { field: af, colors: cols }; } else if (A.field) miss(`card.accent.field“${pkuTxt(A.field, 24)}”不是选择字段`);
   if (Object.keys(card).length) o.card = card;
-  const B = obj(raw.board), bf = B.field ? ok(String(B.field), ['select']) : ''; if (bf) o.board = { field: bf }; else if (B.field) miss(`board.field “${pkuTxt(B.field, 24)}” is not a choice field, so there is no board`);
+  const B = obj(raw.board), bf = B.field ? ok(String(B.field), ['select']) : ''; if (bf) o.board = { field: bf }; else if (B.field) miss(`board.field“${pkuTxt(B.field, 24)}”不是选择字段，因此没有看板`);
   const sum = [];
   for (const t of arr(raw.summary).slice(0, 6)) {
     const T = obj(t), label = pkuTxt(T.label, 30), calc = E.calc.includes(T.calc) ? T.calc : '', f = T.field ? ok(String(T.field), ['number', 'calculated', 'rating']) : '', W = obj(T.where), wf = W.field ? ok(String(W.field)) : '';
     const where = wf ? (W.filled === true ? { field: wf, filled: true } : W.notFilled === true ? { field: wf, notFilled: true } : W.equals != null && pkuTxt(W.equals, 40) ? { field: wf, equals: pkuTxt(W.equals, 40) } : null) : null;
-    if (!label || !calc || (calc !== 'count' && calc !== 'percent' && !f) || (calc === 'percent' && !where)) { miss('A summary tile needs a label, a calc, and the field (or condition) that calc works on.'); continue; }
+    if (!label || !calc || (calc !== 'count' && calc !== 'percent' && !f) || (calc === 'percent' && !where)) { miss('摘要磁贴需要标签、计算方式，以及该计算所依据的字段（或条件）。'); continue; }
     sum.push({ label, calc, ...(f && calc !== 'count' && calc !== 'percent' ? { field: f } : {}), ...(where ? { where } : {}) });
   }
   if (sum.length) o.summary = sum;
@@ -51,8 +51,8 @@ function pkuBuild(raw, ok, note) {
 // in a pack file (keys; checked against the section's own keys)
 function pkuClean(raw, fields, name, warn) {
   if (raw == null) return null; const by = Object.fromEntries(fields.map(f => [f.key, f]));
-  const ui = pkuBuild(raw, (k, types) => (by[k] && (!types || types.includes(by[k].type)) ? k : ''), t => warn.push(`The look of “${name}”: ${t}; left out.`));
-  if (!ui && raw && typeof raw === 'object') warn.push(`The look of “${name}” has nothing OpenTick could use, so it was left out.`);
+  const ui = pkuBuild(raw, (k, types) => (by[k] && (!types || types.includes(by[k].type)) ? k : ''), t => warn.push(`“${name}”的外观：${t}；已略过。`));
+  if (!ui && raw && typeof raw === 'object') warn.push(`“${name}”的外观中没有 OpenTick 可用的内容，已略过。`);
   return ui;
 }
 // installing: the pack's keys become the section's field ids (the ui was already checked)
@@ -91,7 +91,7 @@ function pkuSummary(s) {
     }
     return `<div class="lk-tile"><b>${esc(out)}</b><small>${esc(t.label)}</small></div>`;
   }).join('');
-  return `<div class="lk-sum" role="group" aria-label="Summary of ${esc(s.name)}">${tiles}</div>`;
+  return `<div class="lk-sum" role="group" aria-label="${esc(s.name)} 摘要">${tiles}</div>`;
 }
 // a template's text for one entry: {title} and {field} become what the entry has, as plain text (escaped when it is drawn)
 function pkuTpl(s, e, t, st) {
@@ -103,23 +103,23 @@ function pkuTpl(s, e, t, st) {
 const pkuCols = (s, f) => { const used = new Set(xsEntries(s).map(e => e.vals[f.id]).filter(Boolean)); return [...f.opts, ...[...used].filter(x => !f.opts.includes(x)), '']; };
 function pkuCard(s, e, tick, flag, board) {
   const u = s.ui.card || {}, st = xfdStateOf(s, e), fld = id => xsField(s, id), shown = id => { const f = fld(id); return f ? xsCell(s, e, f, st) : ''; };
-  const sub = u.subtitle ? pkuTpl(s, e, u.subtitle, st) : '', title = u.title ? pkuTpl(s, e, u.title, st) : esc(e.title || 'Untitled'), foot = u.footer ? pkuTpl(s, e, u.footer, st) : '';
+  const sub = u.subtitle ? pkuTpl(s, e, u.subtitle, st) : '', title = u.title ? pkuTpl(s, e, u.title, st) : esc(e.title || '无标题'), foot = u.footer ? pkuTpl(s, e, u.footer, st) : '';
   let ac = ''; if (u.accent) { const f = fld(u.accent.field), v = f ? xfdShown(s, e, f, st) : ''; if (Object.prototype.hasOwnProperty.call(u.accent.colors, v)) ac = `;--lk-ac:${esc(u.accent.colors[v])}`; }
   let meter = ''; if (u.meter && fld(u.meter)) { const f = fld(u.meter), n = pkuNum(xfdShown(s, e, f, st)); if (n != null) { const bar = xfdBar(f, n), p = Math.round(bar === null ? Math.max(0, Math.min(100, n)) : bar); meter = `<span class="xs-pb lk-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" aria-label="${esc(f.name)}"><i style="width:${p}%"></i></span>`; } }
   const bf = s.ui.board && s.ui.board.field, badge = u.badge ? shown(u.badge) : '', stars = u.stars ? shown(u.stars) : '', metaIds = s.ui.card ? u.meta || [] : s.fields.filter(f => f.id !== bf).slice(0, 3).map(f => f.id), meta = metaIds.map(id => [fld(id), shown(id)]).filter(x => x[0] && x[1]); // (no card template: the first few fields, as an ordinary card shows them)
-  let mv = ''; if (board) { const f = fld(s.ui.board.field), cols = pkuCols(s, f).filter((c, i, a) => c || e.vals[f.id] == null || e.vals[f.id] === ''), i = cols.indexOf(e.vals[f.id] || ''); mv = `<span class="lk-mv"><button type="button" class="ib" data-act="xsmove" data-id="${esc(e.id)}" data-to="${esc(cols[i - 1] == null ? '' : cols[i - 1])}" aria-label="Move to ${esc(cols[i - 1] || 'no ' + f.name.toLowerCase())}"${i <= 0 ? ' disabled' : ''}>${ic('left', 14)}</button><button type="button" class="ib" data-act="xsmove" data-id="${esc(e.id)}" data-to="${esc(cols[i + 1] == null ? '' : cols[i + 1])}" aria-label="Move to ${esc(cols[i + 1] || 'the end')}"${i < 0 || i >= cols.length - 1 ? ' disabled' : ''}>${ic('right', 14)}</button></span>`; }
+  let mv = ''; if (board) { const f = fld(s.ui.board.field), cols = pkuCols(s, f).filter((c, i, a) => c || e.vals[f.id] == null || e.vals[f.id] === ''), i = cols.indexOf(e.vals[f.id] || ''); mv = `<span class="lk-mv"><button type="button" class="ib" data-act="xsmove" data-id="${esc(e.id)}" data-to="${esc(cols[i - 1] == null ? '' : cols[i - 1])}" aria-label="移到 ${esc(cols[i - 1] || '无' + f.name)}"${i <= 0 ? ' disabled' : ''}>${ic('left', 14)}</button><button type="button" class="ib" data-act="xsmove" data-id="${esc(e.id)}" data-to="${esc(cols[i + 1] == null ? '' : cols[i + 1])}" aria-label="移到 ${esc(cols[i + 1] || '末尾')}"${i < 0 || i >= cols.length - 1 ? ' disabled' : ''}>${ic('right', 14)}</button></span>`; }
   return `<article class="xs-card lk-card${e.done ? ' fin' : ''}" style="--c:${esc(s.color)}${ac}" data-eid="${esc(e.id)}"${board ? ' draggable="true"' : ''}><div class="xs-ch">${tick}<button type="button" class="xs-t" data-act="xsedit" data-id="${esc(e.id)}"><b>${title}</b>${sub ? `<small class="lk-sub">${sub}</small>` : ''}</button>${flag}${typeof xsPeople === 'function' ? xsPeople(e) : ''}</div>`
     + `${badge ? `<div class="lk-badge">${badge}</div>` : ''}${stars ? `<div class="lk-stars">${stars}</div>` : ''}${meter}${meta.length ? `<dl class="xs-dl">${meta.map(([f, h]) => `<div><dt>${esc(f.name)}</dt><dd>${h}</dd></div>`).join('')}</dl>` : ''}${foot ? `<p class="lk-foot">${foot}</p>` : ''}${mv}</article>`;
 }
 function pkuBoard(s, l) {
   const f = xsField(s, s.ui.board.field); if (!f) return '';
   const cols = pkuCols(s, f), by = new Map(cols.map(c => [c, []])); for (const e of l) { const v = e.vals[f.id] || ''; (by.get(by.has(v) ? v : '') || by.get('')).push(e); }
-  const lab = c => c || 'No ' + f.name.toLowerCase();
-  return `<div class="lk-board" role="group" aria-label="${esc(s.name)} by ${esc(f.name)}">${cols.filter(c => c || by.get('').length).map(c => `<section class="lk-col" data-col="${esc(c)}" aria-label="${esc(lab(c))}"><h3 class="lk-ch">${esc(lab(c))}<span class="fcnt">${by.get(c).length}</span></h3><div class="lk-cards">${by.get(c).map(e => xsEntryHtml(s, e, true)).join('') || '<p class="lk-none">Drop here</p>'}</div></section>`).join('')}</div>`;
+  const lab = c => c || '无' + f.name;
+  return `<div class="lk-board" role="group" aria-label="${esc(s.name)}，按 ${esc(f.name)} 分组">${cols.filter(c => c || by.get('').length).map(c => `<section class="lk-col" data-col="${esc(c)}" aria-label="${esc(lab(c))}"><h3 class="lk-ch">${esc(lab(c))}<span class="fcnt">${by.get(c).length}</span></h3><div class="lk-cards">${by.get(c).map(e => xsEntryHtml(s, e, true)).join('') || '<p class="lk-none">拖放到此处</p>'}</div></section>`).join('')}</div>`;
 }
 // which views this section offers (the three that every section has, the Board when it has one, narrowed by what the pack asked for)
 function pkuViews(s) {
-  const u = pkuUi(s), all = [['list', 'List', 'list'], ['cards', 'Cards', 'grid'], ['table', 'Table', 'table'], ['board', 'Board', 'columns']].filter(v => v[0] !== 'board' || (u && u.board && xsField(s, u.board.field)));
+  const u = pkuUi(s), all = [['list', '列表', 'list'], ['cards', '卡片', 'grid'], ['table', '表格', 'table'], ['board', '看板', 'columns']].filter(v => v[0] !== 'board' || (u && u.board && xsField(s, u.board.field)));
   return u && u.views ? all.filter(v => u.views.includes(v[0])) : all;
 }
 const pkuView = s => (pkuViews(s).some(v => v[0] === s.view) ? s.view : (pkuViews(s)[0] || ['list'])[0]);
