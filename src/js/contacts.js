@@ -46,11 +46,11 @@ function ctMigrateTeachers(r) {
   for (const t of r.school) {
     if (t.k !== 'teacher' || t.contactId) continue;
     const id = 'ct-' + t.id; t.contactId = id;
-    if (!r.contacts.some(c => c.id === id) && !(r.tomb && r.tomb[id])) r.contacts.push(ctNormalise({ id, name: t.name || 'Teacher', emails: t.email ? [{ l: 'School', v: t.email }] : [], phones: t.phone ? [{ l: 'School', v: t.phone }] : [], created: now, u: now }));
+    if (!r.contacts.some(c => c.id === id) && !(r.tomb && r.tomb[id])) r.contacts.push(ctNormalise({ id, name: t.name || '教师', emails: t.email ? [{ l: '学校', v: t.email }] : [], phones: t.phone ? [{ l: '学校', v: t.phone }] : [], created: now, u: now }));
   }
 }
 
-const CT_LAB = { emails: ['Work', 'School', 'Home', 'Other'], phones: ['Mobile', 'Work', 'School', 'Home', 'Other'] };
+const CT_LAB = { emails: ['工作', '学校', '家庭', '其他'], phones: ['手机', '工作', '学校', '家庭', '其他'] };
 const ctById = id => S.contacts.find(c => c.id === id) || null;
 const ctKey = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const ctByName = name => { const k = ctKey(name); return k ? S.contacts.find(c => ctKey(c.name) === k) || null : null; };
@@ -80,11 +80,11 @@ function ctAvail(c, now = Date.now()) {
   for (let off = 0; off < 8; off++) { const d = (dow + off) % 7; for (const [s] of c.avail.days[d] || []) if (off > 0 || ctMin(s) > min) return { state: 'off', next: { off, dow: d, start: s } }; }
   return { state: 'off' };
 }
-const ctDayWord = n => (n.off === 0 ? 'today' : n.off === 1 ? 'tomorrow' : DAYS[n.dow]);
+const ctDayWord = n => (n.off === 0 ? '今天' : n.off === 1 ? '明天' : DAYS[n.dow]);
 function ctAvailText(c, now = Date.now()) {
   const a = ctAvail(c, now); if (a.state === 'none') return '';
-  if (a.state === 'on') return 'Available now · until ' + fmtTime(a.until);
-  return a.next ? 'Free ' + ctDayWord(a.next) + ' from ' + fmtTime(a.next.start) : 'Not available';
+  if (a.state === 'on') return '现在有空 · 直到 ' + fmtTime(a.until);
+  return a.next ? ctDayWord(a.next) + ' ' + fmtTime(a.next.start) + ' 起有空' : '暂无空闲时间';
 }
 const ctDayHours = (c, d) => (c.avail.days[d] || []).map(([s, e]) => fmtRange(s, e)).join(', ');
 const ctWeek = () => { const ws = S.settings.weekStart || 0; return [0, 1, 2, 3, 4, 5, 6].map(i => (ws + i) % 7); };
@@ -104,7 +104,7 @@ function ctClasses(c) {
   const tids = new Set(ctTeacherRecs(c).map(t => t.id)), les = scOf('lesson'), out = [];
   for (const s of scOf('subject')) {
     const teaches = (s.teacherId && tids.has(s.teacherId)) || les.some(l => l.subjectId === s.id && l.teacherId && tids.has(l.teacherId)), linked = (s.contactIds || []).includes(c.id);
-    if (teaches || linked) out.push({ s, role: teaches ? 'Teacher' : 'Class contact' });
+    if (teaches || linked) out.push({ s, role: teaches ? '教师' : '课程联系人' });
   }
   return out.sort((a, b) => a.s.name.localeCompare(b.s.name));
 }
@@ -137,10 +137,10 @@ function ctCleanRefs(id) {
 // the teacher record changed in Classes (rec is about to be saved): make or update its contact
 function ctTeacherPush(rec) {
   let c = rec.contactId && ctById(rec.contactId);
-  if (!c) { if (rec.contactId && !ctById(rec.contactId) && S.tomb[rec.contactId]) return; c = ctNormalise({ id: rec.contactId || 'ct-' + rec.id, name: rec.name || 'Teacher', created: Date.now() }); S.contacts.push(c); rec.contactId = c.id; }
+  if (!c) { if (rec.contactId && !ctById(rec.contactId) && S.tomb[rec.contactId]) return; c = ctNormalise({ id: rec.contactId || 'ct-' + rec.id, name: rec.name || '教师', created: Date.now() }); S.contacts.push(c); rec.contactId = c.id; }
   c.name = ctStr(rec.name, 120).replace(/[[\]]/g, '') || c.name;
   const put = (key, v, lab) => { const l = (c[key] || []).slice(); if (v) { if (l.length) l[0] = { ...l[0], v }; else l.push({ l: lab, v }); } else if (l.length) l.shift(); c[key] = l; };
-  put('emails', rec.email || '', 'School'); put('phones', rec.phone || '', 'School'); ctNormalise(c);
+  put('emails', rec.email || '', '学校'); put('phones', rec.phone || '', '学校'); ctNormalise(c);
 }
 // the contact changed: its teacher records follow (the timetable shows the teacher's own name, email and phone)
 function ctTeacherPull(c) {
@@ -148,11 +148,11 @@ function ctTeacherPull(c) {
 }
 
 /* ---------- the page ---------- */
-const CT_SORTS = [['name', 'Name'], ['org', 'Organisation'], ['added', 'Newest added'], ['free', 'Available first']];
+const CT_SORTS = [['name', '名称'], ['org', '组织'], ['added', '最新添加'], ['free', '有空的在前']];
 function ctFilters() {
-  const f = S.settings.ct, out = [['all', 'Everyone', 'contact'], ['fav', 'Favourites', 'star']];
-  if (S.contacts.some(ctIsClass)) out.push(['class', 'Class contacts', 'teacher']);
-  if (S.contacts.some(ctHasHours)) out.push(['now', 'Available now', 'clock']);
+  const f = S.settings.ct, out = [['all', '所有人', 'contact'], ['fav', '收藏', 'star']];
+  if (S.contacts.some(ctIsClass)) out.push(['class', '课程联系人', 'teacher']);
+  if (S.contacts.some(ctHasHours)) out.push(['now', '现在有空', 'clock']);
   const tags = [...new Set(S.contacts.flatMap(c => c.tags))].sort(); for (const g of tags.slice(0, 12)) out.push(['tag:' + g, '#' + g, 'tag']);
   return out.some(x => x[0] === f.filter) ? out : out.concat(f.filter === 'all' ? [] : [[f.filter, f.filter, 'tag']]);
 }
@@ -170,27 +170,27 @@ function ctVisible(now = Date.now()) {
 }
 function ctCard(c, now) {
   const av = ctAvail(c, now), n = ctCounts(c), cls = ctClasses(c), mail = c.emails[0], tel = c.phones[0];
-  const badge = av.state === 'none' ? '' : `<span class="pe-free ${av.state}" title="${esc(c.tz ? 'In ' + tzCity(c.tz) + ' time' : 'In your time')}"><i></i>${esc(ctAvailText(c, now))}</span>`;
+  const badge = av.state === 'none' ? '' : `<span class="pe-free ${av.state}" title="${esc(c.tz ? '按 ' + tzCity(c.tz) + ' 时间' : '按你的时间')}"><i></i>${esc(ctAvailText(c, now))}</span>`;
   return `<article class="pe-card" style="--c:${esc(ctColor(c))}" data-ctid="${esc(c.id)}">`
-    + `<button class="pe-main" data-act="ctopen" data-id="${esc(c.id)}" aria-label="Open ${esc(c.name)}">${ctAvatar(c, 44)}<span class="pe-nm"><b class="mq">${esc(c.name)}</b><small class="mq">${esc(ctSub(c) || 'No role or organisation')}</small></span>${c.fav ? `<span class="pe-fav" title="Favourite">${ic('star', 14)}</span>` : ''}</button>`
+    + `<button class="pe-main" data-act="ctopen" data-id="${esc(c.id)}" aria-label="打开 ${esc(c.name)}">${ctAvatar(c, 44)}<span class="pe-nm"><b class="mq">${esc(c.name)}</b><small class="mq">${esc(ctSub(c) || '未填写角色或组织')}</small></span>${c.fav ? `<span class="pe-fav" title="收藏">${ic('star', 14)}</span>` : ''}</button>`
     + (badge ? `<div class="pe-row">${badge}</div>` : '')
     + (cls.length ? `<div class="pe-row pe-cls">${cls.slice(0, 3).map(x => `<span class="pe-cl" style="--c:${esc(x.s.color || 'var(--acc)')}" title="${esc(x.role)}">${x.s.icon ? iconAny(x.s.icon, 12) : ic('book', 12)}<span>${esc(x.s.name)}</span></span>`).join('')}${cls.length > 3 ? `<small class="hint">+${cls.length - 3}</small>` : ''}</div>` : '')
-    + `<div class="pe-row pe-q">${mail ? `<a class="btn sm" href="mailto:${esc(mail.v)}" title="Email ${esc(mail.v)}" aria-label="Email ${esc(c.name)}">${ic('mail', 14)}</a>` : ''}${tel ? `<a class="btn sm" href="tel:${esc(tel.v.replace(/[^\d+]/g, ''))}" title="Call ${esc(tel.v)}" aria-label="Call ${esc(c.name)}">${ic('phone', 14)}</a>` : ''}`
-    + `<span class="pe-n">${n.tasks ? `<span title="Open tasks">${ic('check-square', 12)} ${n.tasks}</span>` : ''}${n.notes ? `<span title="Notes">${ic('notes', 12)} ${n.notes}</span>` : ''}${n.classes ? `<span title="Classes">${ic('book', 12)} ${n.classes}</span>` : ''}</span></div></article>`;
+    + `<div class="pe-row pe-q">${mail ? `<a class="btn sm" href="mailto:${esc(mail.v)}" title="发邮件到 ${esc(mail.v)}" aria-label="给 ${esc(c.name)} 发邮件">${ic('mail', 14)}</a>` : ''}${tel ? `<a class="btn sm" href="tel:${esc(tel.v.replace(/[^\d+]/g, ''))}" title="拨打 ${esc(tel.v)}" aria-label="给 ${esc(c.name)} 打电话">${ic('phone', 14)}</a>` : ''}`
+    + `<span class="pe-n">${n.tasks ? `<span title="未完成任务">${ic('check-square', 12)} ${n.tasks}</span>` : ''}${n.notes ? `<span title="笔记">${ic('notes', 12)} ${n.notes}</span>` : ''}${n.classes ? `<span title="课程">${ic('book', 12)} ${n.classes}</span>` : ''}</span></div></article>`;
 }
 function ctListHtml() {
   const now = Date.now(), l = ctVisible(now), f = S.settings.ct;
-  if (!l.length) return `<div class="empty">${ic('contact', 40)}<p>${S.contacts.length ? 'Nobody matches this search or filter.' : 'Keep the people you work and study with in one place: their details, when they are free, and what you have with them.'}</p>${S.contacts.length ? '<button class="btn" data-act="ctreset">Show everyone</button>' : `<button class="btn pri" data-act="ctadd">${ic('plus', 15)} New contact</button>`}</div>`;
+  if (!l.length) return `<div class="empty">${ic('contact', 40)}<p>${S.contacts.length ? '没有符合此搜索或筛选条件的人。' : '把一起工作和学习的人集中放在一处：他们的资料、空闲时间，以及你们之间的关联事项。'}</p>${S.contacts.length ? '<button class="btn" data-act="ctreset">显示所有人</button>' : `<button class="btn pri" data-act="ctadd">${ic('plus', 15)} 新建联系人</button>`}</div>`;
   const grid = a => `<div class="pe-grid">${a.map(c => ctCard(c, now)).join('')}</div>`;
   if (f.filter !== 'all' || f.sort !== 'name' || (U.ctQ || '').trim()) return grid(l);
   const fav = l.filter(c => c.fav), cls = l.filter(c => !c.fav && ctIsClass(c)), rest = l.filter(c => !c.fav && !ctIsClass(c));
   const sec = (title, ico, a, hint = '') => (a.length ? `<h3 class="hh pe-h">${ic(ico, 16)} ${esc(title)}<span class="fcnt">${a.length}</span>${hint ? `<small class="hint">${esc(hint)}</small>` : ''}</h3>${grid(a)}` : '');
-  return (fav.length || cls.length ? sec('Favourites', 'star', fav) + sec('Class contacts', 'teacher', cls, 'Teachers and others from your classes') + sec('Everyone else', 'contact', rest) : grid(rest));
+  return (fav.length || cls.length ? sec('收藏', 'star', fav) + sec('课程联系人', 'teacher', cls, '来自你课程的教师和其他人') + sec('其他所有人', 'contact', rest) : grid(rest));
 }
 function renderContacts() {
-  const f = S.settings.ct, tools = `<select data-ctf="sort" title="Sort" aria-label="Sort">${opts(CT_SORTS, f.sort)}</select><button class="btn pri" data-act="ctadd">${ic('plus', 16)}<span class="hide-m"> Contact</span></button>`;
-  $('#main').innerHTML = topHtml('Contacts', tools)
-    + `<div class="body pe-body"><div class="pe-filters"><div class="search hs">${ic('search', 16)}<input id="ct-q" placeholder="Search people, organisations, emails…" autocomplete="off" value="${esc(U.ctQ || '')}"></div><div class="hchips">${ctFilters().map(([k, n, i]) => `<button class="tfc${f.filter === k ? ' on' : ''}" data-act="ctfilter" data-f="${esc(k)}" aria-pressed="${f.filter === k}">${ic(i, 13)} ${esc(n)}</button>`).join('')}</div></div><div id="ct-list">${ctListHtml()}</div></div>`;
+  const f = S.settings.ct, tools = `<select data-ctf="sort" title="排序" aria-label="排序">${opts(CT_SORTS, f.sort)}</select><button class="btn pri" data-act="ctadd">${ic('plus', 16)}<span class="hide-m"> 联系人</span></button>`;
+  $('#main').innerHTML = topHtml('联系人', tools)
+    + `<div class="body pe-body"><div class="pe-filters"><div class="search hs">${ic('search', 16)}<input id="ct-q" placeholder="搜索人物、组织、邮箱…" autocomplete="off" value="${esc(U.ctQ || '')}"></div><div class="hchips">${ctFilters().map(([k, n, i]) => `<button class="tfc${f.filter === k ? ' on' : ''}" data-act="ctfilter" data-f="${esc(k)}" aria-pressed="${f.filter === k}">${ic(i, 13)} ${esc(n)}</button>`).join('')}</div></div><div id="ct-list">${ctListHtml()}</div></div>`;
 }
 const ctRepaintList = () => { const l = $('#ct-list'); if (l) l.innerHTML = ctListHtml(); };
 document.addEventListener('input', e => { if (e.target && e.target.id === 'ct-q') { U.ctQ = e.target.value; ctRepaintList(); } });
@@ -203,24 +203,24 @@ document.addEventListener('change', e => {
 // a website is only ever an http(s) link: "javascript:" and the like are shown as text, not made clickable
 function ctWebHref(u) { const x = /^[a-z][a-z0-9+.-]*:/i.test(String(u)) ? String(u) : 'https://' + u; return /^https?:\/\//i.test(x) ? x : ''; }
 const ctLink = (kind, v) => (kind === 'emails' ? `<a href="mailto:${esc(v)}">${esc(v)}</a>` : kind === 'phones' ? `<a href="tel:${esc(v.replace(/[^\d+]/g, ''))}">${esc(v)}</a>` : esc(v));
-function ctDetailRow(ico, label, html, copy) { return `<div class="pe-d"><span class="pe-di">${ic(ico, 15)}</span><div class="pe-dv"><small>${esc(label)}</small><span>${html}</span></div>${copy ? `<button type="button" class="ib sm" data-m="copy" data-v="${esc(copy)}" title="Copy" aria-label="Copy ${esc(label)}">${ic('copy', 14)}</button>` : ''}</div>`; }
+function ctDetailRow(ico, label, html, copy) { return `<div class="pe-d"><span class="pe-di">${ic(ico, 15)}</span><div class="pe-dv"><small>${esc(label)}</small><span>${html}</span></div>${copy ? `<button type="button" class="ib sm" data-m="copy" data-v="${esc(copy)}" title="复制" aria-label="复制 ${esc(label)}">${ic('copy', 14)}</button>` : ''}</div>`; }
 function ctProfileHtml(c) {
-  const now = Date.now(), av = ctAvail(c, now), tasks = ctTasks(c), notes = ctNotes(c), cls = ctClasses(c), z = c.tz ? ` · ${esc(tzCity(c.tz))} time` : '';
+  const now = Date.now(), av = ctAvail(c, now), tasks = ctTasks(c), notes = ctNotes(c), cls = ctClasses(c), z = c.tz ? ` · ${esc(tzCity(c.tz))} 时间` : '';
   const week = ctWeek().map(d => `<div class="pe-wd${(c.avail.days[d] || []).length ? ' on' : ''}${ctNowIn(c, now).dow === d ? ' today' : ''}"><b>${DAYS[d]}</b><span>${esc(ctDayHours(c, d) || '—')}</span></div>`).join('');
-  const bd = c.bday ? (() => { const d = pYmd(c.bday); return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; })() : '';
+  const bd = c.bday ? (() => { const d = pYmd(c.bday); return `${d.getFullYear()}年${MONTHS[d.getMonth()]}${d.getDate()}日`; })() : '';
   const li = (items, empty, kind) => (items.length ? `<div class="pe-ls">${items.join('')}</div>` : `<p class="hint">${empty}</p>`);
-  return `<div class="pe-prof" style="--c:${esc(ctColor(c))}"><div class="pe-ph">${ctAvatar(c, 64)}<div class="pe-pt"><h3>${esc(c.name)}${c.nick ? ` <small>“${esc(c.nick)}”</small>` : ''}</h3><p>${esc(ctSub(c) || 'No role or organisation yet')}</p>${c.tags.length ? `<div class="pe-tags">${c.tags.map(g => `<span class="tag">#${esc(g)}</span>`).join('')}</div>` : ''}</div><button type="button" class="ib${c.fav ? ' on' : ''}" data-m="fav" title="${c.fav ? 'Remove from favourites' : 'Add to favourites'}" aria-label="Favourite" aria-pressed="${c.fav}">${ic('star', 18)}</button></div>`
-    + `<div class="pe-acts">${c.emails[0] ? `<a class="btn" href="mailto:${esc(c.emails[0].v)}">${ic('mail', 15)} Email</a>` : ''}${c.phones[0] ? `<a class="btn" href="tel:${esc(c.phones[0].v.replace(/[^\d+]/g, ''))}">${ic('phone', 15)} Call</a>` : ''}<button type="button" class="btn" data-m="edit">${ic('pencil', 15)} Edit</button></div>`
-    + `<section class="pe-s"><h4>${ic('clock', 15)} Available hours${z}</h4>${ctHasHours(c) ? `<p class="pe-now ${av.state}"><i></i>${esc(ctAvailText(c, now))}</p><div class="pe-week">${week}</div>` : '<p class="hint">No hours set. Edit the contact to add when they are free.</p>'}${c.avail.note ? `<p class="pe-an">${esc(c.avail.note)}</p>` : ''}</section>`
-    + `<section class="pe-s"><h4>${ic('user', 15)} Details</h4>${[...c.emails.map(x => ctDetailRow('mail', x.l || 'Email', ctLink('emails', x.v), x.v)), ...c.phones.map(x => ctDetailRow('phone', x.l || 'Phone', ctLink('phones', x.v), x.v)), c.web ? ctDetailRow('link', 'Website', ctWebHref(c.web) ? `<a href="${esc(ctWebHref(c.web))}" target="_blank" rel="noopener noreferrer">${esc(c.web)}</a>` : esc(c.web)) : '', c.addr ? ctDetailRow('pin', 'Address', esc(c.addr), c.addr) : '', bd ? ctDetailRow('gift', 'Birthday', esc(bd)) : '', ...c.extra.map(x => ctDetailRow('info', x.l || 'Other', esc(x.v)))].join('') || '<p class="hint">No details yet.</p>'}${c.notes ? `<div class="pe-notes md">${typeof md === 'function' ? md(c.notes) : esc(c.notes)}</div>` : ''}</section>`
+  return `<div class="pe-prof" style="--c:${esc(ctColor(c))}"><div class="pe-ph">${ctAvatar(c, 64)}<div class="pe-pt"><h3>${esc(c.name)}${c.nick ? ` <small>“${esc(c.nick)}”</small>` : ''}</h3><p>${esc(ctSub(c) || '尚未填写角色或组织')}</p>${c.tags.length ? `<div class="pe-tags">${c.tags.map(g => `<span class="tag">#${esc(g)}</span>`).join('')}</div>` : ''}</div><button type="button" class="ib${c.fav ? ' on' : ''}" data-m="fav" title="${c.fav ? '取消收藏' : '加入收藏'}" aria-label="收藏" aria-pressed="${c.fav}">${ic('star', 18)}</button></div>`
+    + `<div class="pe-acts">${c.emails[0] ? `<a class="btn" href="mailto:${esc(c.emails[0].v)}">${ic('mail', 15)} 发邮件</a>` : ''}${c.phones[0] ? `<a class="btn" href="tel:${esc(c.phones[0].v.replace(/[^\d+]/g, ''))}">${ic('phone', 15)} 打电话</a>` : ''}<button type="button" class="btn" data-m="edit">${ic('pencil', 15)} 编辑</button></div>`
+    + `<section class="pe-s"><h4>${ic('clock', 15)} 可联系时间${z}</h4>${ctHasHours(c) ? `<p class="pe-now ${av.state}"><i></i>${esc(ctAvailText(c, now))}</p><div class="pe-week">${week}</div>` : '<p class="hint">未设置时间。编辑联系人以添加其空闲时间。</p>'}${c.avail.note ? `<p class="pe-an">${esc(c.avail.note)}</p>` : ''}</section>`
+    + `<section class="pe-s"><h4>${ic('user', 15)} 详情</h4>${[...c.emails.map(x => ctDetailRow('mail', x.l || '邮箱', ctLink('emails', x.v), x.v)), ...c.phones.map(x => ctDetailRow('phone', x.l || '电话', ctLink('phones', x.v), x.v)), c.web ? ctDetailRow('link', '网站', ctWebHref(c.web) ? `<a href="${esc(ctWebHref(c.web))}" target="_blank" rel="noopener noreferrer">${esc(c.web)}</a>` : esc(c.web)) : '', c.addr ? ctDetailRow('pin', '地址', esc(c.addr), c.addr) : '', bd ? ctDetailRow('gift', '生日', esc(bd)) : '', ...c.extra.map(x => ctDetailRow('info', x.l || '其他', esc(x.v)))].join('') || '<p class="hint">暂无详情。</p>'}${c.notes ? `<div class="pe-notes md">${typeof md === 'function' ? md(c.notes) : esc(c.notes)}</div>` : ''}</section>`
     + (typeof cfShowHtml === 'function' ? cfShowHtml('contacts', c) : '')
-    + `<section class="pe-s"><h4>${ic('book', 15)} Classes${cls.length ? `<span class="fcnt">${cls.length}</span>` : ''}<button type="button" class="btn sm" data-m="lk-class">${ic('plus', 13)} Link</button></h4>${li(cls.map(x => `<span class="lchip"><button type="button" class="lc-b" data-m="goclass" data-id="${esc(x.s.id)}" title="${esc(x.role)}">${x.s.icon ? iconAny(x.s.icon, 13) : ic('book', 13)}<span>${esc(x.s.name)}</span><small>${esc(x.role)}</small></button></span>`), typeof scOf === 'function' ? 'Not linked to a class. Teachers you add in Classes appear here by themselves; link anyone else with Link.' : '', 'class')}</section>`
-    + `<section class="pe-s"><h4>${ic('check-square', 15)} Tasks${tasks.length ? `<span class="fcnt">${tasks.length}</span>` : ''}<button type="button" class="btn sm" data-m="lk-task">${ic('plus', 13)} Link</button><button type="button" class="btn sm" data-m="new-task">${ic('plus', 13)} New</button></h4>${li(tasks.slice(0, 30).map(t => `<span class="lchip${t.status !== 'open' ? ' fin' : ''}"><button type="button" class="lc-b" data-m="gotask" data-id="${esc(t.id)}">${ic(t.status === 'done' ? 'check-circle' : 'check-square', 13)}<span>${titleHtml(t)}</span>${t.due ? `<small>${esc(dueLabel(t))}</small>` : ''}</button></span>`), 'No tasks yet. Link one, or add +' + esc((c.nick || c.name.split(/\s+/)[0] || 'name').toLowerCase()) + ' to a task when you type it.', 'task')}</section>`
-    + `<section class="pe-s"><h4>${ic('notes', 15)} Notes${notes.length ? `<span class="fcnt">${notes.length}</span>` : ''}<button type="button" class="btn sm" data-m="lk-note">${ic('plus', 13)} Link</button><button type="button" class="btn sm" data-m="new-note">${ic('plus', 13)} New</button></h4>${li(notes.slice(0, 30).map(n => `<span class="lchip"><button type="button" class="lc-b" data-m="gonote" data-id="${esc(n.id)}">${ic('notes', 13)}<span>${noteTitleHtml(n)}</span></button></span>`), 'No notes yet. Mention them in any note with @[' + esc(c.name) + '].', 'note')}</section>${typeof tlSection === 'function' ? tlSection('contact', c, new Set([...tasks.map(t => 'task:' + t.id), ...notes.map(n => 'note:' + n.id)])) : ''}</div>`
-    + `<div class="mact"><button type="button" class="danger" data-m="del">Delete</button><span class="sp"></span><button type="button" class="pri" data-m="ok">Done</button></div>`;
+    + `<section class="pe-s"><h4>${ic('book', 15)} 课程${cls.length ? `<span class="fcnt">${cls.length}</span>` : ''}<button type="button" class="btn sm" data-m="lk-class">${ic('plus', 13)} 关联</button></h4>${li(cls.map(x => `<span class="lchip"><button type="button" class="lc-b" data-m="goclass" data-id="${esc(x.s.id)}" title="${esc(x.role)}">${x.s.icon ? iconAny(x.s.icon, 13) : ic('book', 13)}<span>${esc(x.s.name)}</span><small>${esc(x.role)}</small></button></span>`), typeof scOf === 'function' ? '未关联课程。在课程表中添加的教师会自动出现在这里；其他人可用“关联”添加。' : '', 'class')}</section>`
+    + `<section class="pe-s"><h4>${ic('check-square', 15)} 任务${tasks.length ? `<span class="fcnt">${tasks.length}</span>` : ''}<button type="button" class="btn sm" data-m="lk-task">${ic('plus', 13)} 关联</button><button type="button" class="btn sm" data-m="new-task">${ic('plus', 13)} 新建</button></h4>${li(tasks.slice(0, 30).map(t => `<span class="lchip${t.status !== 'open' ? ' fin' : ''}"><button type="button" class="lc-b" data-m="gotask" data-id="${esc(t.id)}">${ic(t.status === 'done' ? 'check-circle' : 'check-square', 13)}<span>${titleHtml(t)}</span>${t.due ? `<small>${esc(dueLabel(t))}</small>` : ''}</button></span>`), '暂无任务。关联一个，或在输入任务时加上 +' + esc((c.nick || c.name.split(/\s+/)[0] || '姓名').toLowerCase()) + '。', 'task')}</section>`
+    + `<section class="pe-s"><h4>${ic('notes', 15)} 笔记${notes.length ? `<span class="fcnt">${notes.length}</span>` : ''}<button type="button" class="btn sm" data-m="lk-note">${ic('plus', 13)} 关联</button><button type="button" class="btn sm" data-m="new-note">${ic('plus', 13)} 新建</button></h4>${li(notes.slice(0, 30).map(n => `<span class="lchip"><button type="button" class="lc-b" data-m="gonote" data-id="${esc(n.id)}">${ic('notes', 13)}<span>${noteTitleHtml(n)}</span></button></span>`), '暂无笔记。在任意笔记中用 @[' + esc(c.name) + '] 提及他们。', 'note')}</section>${typeof tlSection === 'function' ? tlSection('contact', c, new Set([...tasks.map(t => 'task:' + t.id), ...notes.map(n => 'note:' + n.id)])) : ''}</div>`
+    + `<div class="mact"><button type="button" class="danger" data-m="del">删除</button><span class="sp"></span><button type="button" class="pri" data-m="ok">完成</button></div>`;
 }
 function ctProfile(id) {
-  const c = ctById(id); if (!c) { toast('That contact was deleted'); return; }
+  const c = ctById(id); if (!c) { toast('该联系人已被删除'); return; }
   const m0 = $('#modal'), keep = m0 && m0.classList.contains('on') && $('.mbox', m0) ? $('.mbox', m0).scrollTop : 0;
   openModal(ctProfileHtml(c), m => {
     const box = $('.mbox', m); if (box && keep) box.scrollTop = keep;
@@ -230,30 +230,30 @@ function ctProfile(id) {
       if (k === 'ok') { closeModal(); afterContactChange(); }
       else if (k === 'edit') ctEditForm(c);
       else if (k === 'fav') { c.fav = !c.fav; save(); sfx('tick'); again(); }
-      else if (k === 'copy') { try { await navigator.clipboard.writeText(b.dataset.v); toast('Copied'); } catch (err) { toast('Could not copy'); } }
-      else if (k === 'del') { if (await askConfirm('Delete ' + c.name + '? Tasks and notes that point at them stay, just without the link.', 'Delete')) { ctDelete(c); } else again(); }
+      else if (k === 'copy') { try { await navigator.clipboard.writeText(b.dataset.v); toast('已复制'); } catch (err) { toast('无法复制'); } }
+      else if (k === 'del') { if (await askConfirm('删除 ' + c.name + '？指向他们的任务和笔记会保留，只是去掉关联。', '删除')) { ctDelete(c); } else again(); }
       else if (k === 'gotask') { closeModal(); openTaskById(b.dataset.id); }
       else if (k === 'gonote') { closeModal(); openNoteById(b.dataset.id); }
       else if (k === 'goclass') { closeModal(); S.settings.tt.mode = 'school'; U.scTab = 'subj'; U.page = 'timetable'; U.pinKey = null; render(); }
       else if (k === 'lk-task') ctPickFor(c, 'task', again);
       else if (k === 'lk-note') ctPickFor(c, 'note', again);
       else if (k === 'lk-class') ctPickFor(c, 'class', again);
-      else if (k === 'new-task') { closeModal(); const t = await askText('New task for ' + c.name, '', 'e.g. Send the report tomorrow 5pm'); if (t) { quickAdd(t, { contactIds: [c.id] }); renderSide(); renderMain(); toast('Task added'); } ctProfile(id); }
-      else if (k === 'new-note') { const n = newNote({ title: 'Notes on ' + c.name, contactIds: [c.id] }); S.notes.push(n); sfx('add'); closeModal(); openNoteById(n.id); }
+      else if (k === 'new-task') { closeModal(); const t = await askText('为 ' + c.name + ' 新建任务', '', '例如：明天下午 5 点发送报告'); if (t) { quickAdd(t, { contactIds: [c.id] }); renderSide(); renderMain(); toast('任务已添加'); } ctProfile(id); }
+      else if (k === 'new-note') { const n = newNote({ title: '关于 ' + c.name + ' 的笔记', contactIds: [c.id] }); S.notes.push(n); sfx('add'); closeModal(); openNoteById(n.id); }
     };
   }, 'wide pe-modal');
 }
 function afterContactChange() { if (U.page === 'contacts') renderMain(); else if (U.page === 'timetable' && typeof schoolOn === 'function' && schoolOn()) renderMain(); else if (U.page === 'tasks') renderDetail(); }
 function ctDelete(c) {
-  S.contacts = S.contacts.filter(x => x !== c); ctCleanRefs(c.id); save(); closeModal(); sfx('undo'); toast('Contact deleted'); afterContactChange(); if (typeof renderDetail === 'function') renderDetail();
+  S.contacts = S.contacts.filter(x => x !== c); ctCleanRefs(c.id); save(); closeModal(); sfx('undo'); toast('联系人已删除'); afterContactChange(); if (typeof renderDetail === 'function') renderDetail();
 }
 
 /* ---------- pickers ---------- */
 // a list with a search box, where tapping a row toggles it. o: { title, ph, items(q) -> [{ id, html, sub, on }], toggle(id), newLabel, onNew, done, empty }
 function ctPickList(o) {
   const row = x => `<button type="button" class="lprow${x.on ? ' on' : ''}" data-lid="${esc(x.id)}"><span class="lpc">${x.on ? ic('check', 14) : ''}</span><span class="lpt">${x.html}</span><small>${esc(x.sub || '')}</small></button>`;
-  openModal(`<h3>${esc(o.title)}</h3><input id="lp-q" placeholder="${esc(o.ph || 'Search')}" autocomplete="off"><div class="lplist" id="lp-l"></div><div class="mact">${o.newLabel ? `<button type="button" data-m="new">${ic('plus', 14)} ${esc(o.newLabel)}</button>` : ''}<span class="sp"></span><button type="button" class="pri" data-m="ok">Done</button></div>`, m => {
-    const q = $('#lp-q', m), paint = () => { $('#lp-l', m).innerHTML = o.items(q.value.trim().toLowerCase()).map(row).join('') || `<p class="hint">${esc(o.empty || 'Nothing matches.')}</p>`; };
+  openModal(`<h3>${esc(o.title)}</h3><input id="lp-q" placeholder="${esc(o.ph || '搜索')}" autocomplete="off"><div class="lplist" id="lp-l"></div><div class="mact">${o.newLabel ? `<button type="button" data-m="new">${ic('plus', 14)} ${esc(o.newLabel)}</button>` : ''}<span class="sp"></span><button type="button" class="pri" data-m="ok">完成</button></div>`, m => {
+    const q = $('#lp-q', m), paint = () => { $('#lp-l', m).innerHTML = o.items(q.value.trim().toLowerCase()).map(row).join('') || `<p class="hint">${esc(o.empty || '没有匹配项。')}</p>`; };
     paint(); if (!narrow(820)) q.focus();
     m.oninput = e => { if (e.target.id === 'lp-q') paint(); };
     const finish = () => { closeModal(); if (o.done) o.done(); };
@@ -269,10 +269,10 @@ function ctPickPeople(kind, id) {
   const rec = kind === 'task' ? getT(id) : kind === 'note' ? noteById(id) : typeof scGet === 'function' ? scGet(id) : null; if (!rec) return;
   const on = c => ctIds(rec.contactIds).includes(c.id), name = kind === 'task' ? rec.title : kind === 'note' ? noteTitle(rec) : rec.name;
   ctPickList({
-    title: 'People on “' + String(name || '').slice(0, 40) + '”', ph: 'Search people',
+    title: '“' + String(name || '').slice(0, 40) + '”关联的人', ph: '搜索人物',
     items: q => S.contacts.filter(c => ctMatch(c, q)).sort((a, b) => (on(b) ? 1 : 0) - (on(a) ? 1 : 0) || a.name.localeCompare(b.name)).map(c => ({ id: c.id, html: `<span class="pe-pk">${ctAvatar(c, 22)}${esc(c.name)}</span>`, sub: ctSub(c), on: on(c) })),
     toggle: cid => ctSetLink(rec, cid, !ctIds(rec.contactIds).includes(cid)),
-    empty: 'No contacts yet. Create one below.', newLabel: 'New contact', onNew: async () => { const c = await ctEditForm(null, {}, true); if (c) ctSetLink(rec, c.id, true); ctPickPeople(kind, id); },
+    empty: '还没有联系人。在下方创建一个。', newLabel: '新建联系人', onNew: async () => { const c = await ctEditForm(null, {}, true); if (c) ctSetLink(rec, c.id, true); ctPickPeople(kind, id); },
     done: () => ctRefreshOwner(kind, id),
   });
 }
@@ -285,39 +285,39 @@ function ctRefreshOwner(kind, id) {
 function ctPickFor(c, kind, back) {
   const mk = { task: () => S.tasks.filter(t => ctTaskLive(t) && t.status !== 'wontdo'), note: () => S.notes.slice(), class: () => (typeof scOf === 'function' ? scOf('subject') : []) }[kind];
   const label = { task: x => titleHtml(x), note: x => noteTitleHtml(x), class: x => esc(x.name) }[kind], text = { task: x => x.title + ' ' + x.notes, note: x => noteTitle(x) + ' ' + x.body, class: x => x.name }[kind];
-  const hold = x => (kind === 'class' ? ctClasses(c).find(y => y.s.id === x.id) && ctClasses(c).find(y => y.s.id === x.id).role === 'Teacher' : false);
+  const hold = x => (kind === 'class' ? ctClasses(c).find(y => y.s.id === x.id) && ctClasses(c).find(y => y.s.id === x.id).role === '教师' : false);
   const on = x => (x.contactIds || []).includes(c.id) || hold(x);
   ctPickList({
-    title: { task: 'Link tasks to ', note: 'Link notes to ', class: 'Link classes to ' }[kind] + c.name, ph: 'Search',
+    title: { task: '为 ', note: '为 ', class: '为 ' }[kind] + c.name + { task: ' 关联任务', note: ' 关联笔记', class: ' 关联课程' }[kind], ph: '搜索',
     items: q => mk().filter(x => !q || text[kind] && text[kind](x).toLowerCase().includes(q)).sort((a, b) => (on(b) ? 1 : 0) - (on(a) ? 1 : 0) || (kind === 'task' ? (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1) : kind === 'note' ? (b.updated || 0) - (a.updated || 0) : a.name.localeCompare(b.name))).slice(0, 80)
-      .map(x => ({ id: x.id, html: label(x), sub: kind === 'task' ? (x.due ? dueLabel(x) : listOf(x.listId).name) : kind === 'note' ? noteWhen(x.updated) : hold(x) ? 'Teacher' : '', on: on(x) })),
-    toggle: id => { const rec = kind === 'task' ? getT(id) : kind === 'note' ? noteById(id) : scGet(id); if (!rec) return; if (hold(rec)) { toast('Set the teacher in Classes → Teachers'); return; } ctSetLink(rec, c.id, !(rec.contactIds || []).includes(c.id)); },
-    empty: 'Nothing to link yet.', done: back,
+      .map(x => ({ id: x.id, html: label(x), sub: kind === 'task' ? (x.due ? dueLabel(x) : listOf(x.listId).name) : kind === 'note' ? noteWhen(x.updated) : hold(x) ? '教师' : '', on: on(x) })),
+    toggle: id => { const rec = kind === 'task' ? getT(id) : kind === 'note' ? noteById(id) : scGet(id); if (!rec) return; if (hold(rec)) { toast('请在课程表 → 教师中设置教师'); return; } ctSetLink(rec, c.id, !(rec.contactIds || []).includes(c.id)); },
+    empty: '暂无可关联的内容。', done: back,
   });
 }
 
 /* ---------- the form ---------- */
 function ctRowsHtml(key, list) {
   const labs = CT_LAB[key];
-  return list.map((x, i) => `<div class="pe-r" data-li="${key}"><select data-l aria-label="Label">${opts(labs.concat(x.l && !labs.includes(x.l) ? [x.l] : []).map(v => [v, v]), x.l || labs[0])}</select><input data-v type="${key === 'emails' ? 'email' : 'tel'}" value="${esc(x.v)}" placeholder="${key === 'emails' ? 'name@example.com' : '+44 7700 900123'}" autocomplete="off" aria-label="${key === 'emails' ? 'Email' : 'Phone number'}"><button type="button" class="ib sm" data-m="rm" data-li="${key}" data-i="${i}" title="Remove" aria-label="Remove">${ic('x', 14)}</button></div>`).join('');
+  return list.map((x, i) => `<div class="pe-r" data-li="${key}"><select data-l aria-label="标签">${opts(labs.concat(x.l && !labs.includes(x.l) ? [x.l] : []).map(v => [v, v]), x.l || labs[0])}</select><input data-v type="${key === 'emails' ? 'email' : 'tel'}" value="${esc(x.v)}" placeholder="${key === 'emails' ? 'name@example.com' : '+86 138 0000 0000'}" autocomplete="off" aria-label="${key === 'emails' ? '邮箱' : '电话号码'}"><button type="button" class="ib sm" data-m="rm" data-li="${key}" data-i="${i}" title="移除" aria-label="移除">${ic('x', 14)}</button></div>`).join('');
 }
-const ctExtraHtml = list => list.map((x, i) => `<div class="pe-r" data-li="extra"><input data-l value="${esc(x.l)}" placeholder="Label (e.g. Office)" maxlength="24" aria-label="Label"><input data-v value="${esc(x.v)}" placeholder="Value" aria-label="Value"><button type="button" class="ib sm" data-m="rm" data-li="extra" data-i="${i}" title="Remove" aria-label="Remove">${ic('x', 14)}</button></div>`).join('');
-const ctAvailHtml = avail => ctWeek().map(d => { const r = avail.days[d] || []; return `<div class="pe-ad"><b>${DAYS[d]}</b><div class="pe-rg">${r.map(([s, e], i) => `<span class="pe-rr" data-ar="${d}"><input type="time" data-s value="${s}" aria-label="${DAYS[d]} from"><i>–</i><input type="time" data-e value="${e}" aria-label="${DAYS[d]} to"><button type="button" class="ib sm" data-m="rmr" data-d="${d}" data-i="${i}" title="Remove" aria-label="Remove">${ic('x', 13)}</button></span>`).join('')}${r.length < 4 ? `<button type="button" class="btn sm" data-m="addr" data-d="${d}">${ic('plus', 12)}${r.length ? '' : ' Add hours'}</button>` : ''}</div></div>`; }).join('');
+const ctExtraHtml = list => list.map((x, i) => `<div class="pe-r" data-li="extra"><input data-l value="${esc(x.l)}" placeholder="标签（例如：办公室）" maxlength="24" aria-label="标签"><input data-v value="${esc(x.v)}" placeholder="值" aria-label="值"><button type="button" class="ib sm" data-m="rm" data-li="extra" data-i="${i}" title="移除" aria-label="移除">${ic('x', 14)}</button></div>`).join('');
+const ctAvailHtml = avail => ctWeek().map(d => { const r = avail.days[d] || []; return `<div class="pe-ad"><b>${DAYS[d]}</b><div class="pe-rg">${r.map(([s, e], i) => `<span class="pe-rr" data-ar="${d}"><input type="time" data-s value="${s}" aria-label="${DAYS[d]} 起"><i>–</i><input type="time" data-e value="${e}" aria-label="${DAYS[d]} 止"><button type="button" class="ib sm" data-m="rmr" data-d="${d}" data-i="${i}" title="移除" aria-label="移除">${ic('x', 13)}</button></span>`).join('')}${r.length < 4 ? `<button type="button" class="btn sm" data-m="addr" data-d="${d}">${ic('plus', 12)}${r.length ? '' : ' 添加时间'}</button>` : ''}</div></div>`; }).join('');
 function ctFormBody(st) {
   const z = typeof tzOptions === 'function' ? tzOptions(st.tz) : [];
-  return `<div class="form one pe-form"><label>Name<input data-k="name" value="${esc(st.name)}" placeholder="Anna Smith" autocomplete="off" maxlength="120"></label>`
-    + `<div class="pe-two"><label>Role<input data-k="role" value="${esc(st.role)}" placeholder="Maths teacher" maxlength="80"></label><label>Organisation<input data-k="org" value="${esc(st.org)}" placeholder="Northfield School" maxlength="80"></label></div>`
-    + `<label>Nickname<input data-k="nick" value="${esc(st.nick)}" placeholder="Short word for +quick-add, e.g. anna" maxlength="40"></label>`
-    + `<div class="pe-sec"><b>Email</b><div id="pe-emails">${ctRowsHtml('emails', st.emails)}</div><button type="button" class="btn sm" data-m="add" data-li="emails">${ic('plus', 13)} Add an email</button></div>`
-    + `<div class="pe-sec"><b>Phone</b><div id="pe-phones">${ctRowsHtml('phones', st.phones)}</div><button type="button" class="btn sm" data-m="add" data-li="phones">${ic('plus', 13)} Add a number</button></div>`
-    + `<div class="pe-two"><label>Website<input data-k="web" value="${esc(st.web)}" placeholder="example.com" maxlength="300"></label><label>Birthday<input data-k="bday" type="date" value="${esc(st.bday)}"></label></div>`
-    + `<label>Address<input data-k="addr" value="${esc(st.addr)}" maxlength="300"></label>`
-    + `<div class="pe-sec"><b>Available hours</b><small class="hint">When they can be reached. Several stretches a day are fine.</small><div class="pe-presets"><button type="button" class="btn sm" data-m="preset" data-p="work">Mon–Fri 9–5</button><button type="button" class="btn sm" data-m="preset" data-p="copy">Copy the first day to the weekdays</button><button type="button" class="btn sm" data-m="preset" data-p="clear">Clear</button></div><div id="pe-avail">${ctAvailHtml(st.avail)}</div>`
-    + `<label>Their time zone<select data-k="tz">${opts([['', 'My own time'], ...z], st.tz)}</select></label><label>About their availability<input data-k="availNote" value="${esc(st.avail.note)}" placeholder="Best by email; no calls after 4" maxlength="200"></label></div>`
-    + `<div class="pe-sec"><b>More details</b><div id="pe-extra">${ctExtraHtml(st.extra)}</div><button type="button" class="btn sm" data-m="add" data-li="extra">${ic('plus', 13)} Add a detail</button></div>`
+  return `<div class="form one pe-form"><label>姓名<input data-k="name" value="${esc(st.name)}" placeholder="张三" autocomplete="off" maxlength="120"></label>`
+    + `<div class="pe-two"><label>角色<input data-k="role" value="${esc(st.role)}" placeholder="数学老师" maxlength="80"></label><label>组织<input data-k="org" value="${esc(st.org)}" placeholder="阳光中学" maxlength="80"></label></div>`
+    + `<label>昵称<input data-k="nick" value="${esc(st.nick)}" placeholder="用于 +快速添加的短词，例如 zhangsan" maxlength="40"></label>`
+    + `<div class="pe-sec"><b>邮箱</b><div id="pe-emails">${ctRowsHtml('emails', st.emails)}</div><button type="button" class="btn sm" data-m="add" data-li="emails">${ic('plus', 13)} 添加邮箱</button></div>`
+    + `<div class="pe-sec"><b>电话</b><div id="pe-phones">${ctRowsHtml('phones', st.phones)}</div><button type="button" class="btn sm" data-m="add" data-li="phones">${ic('plus', 13)} 添加号码</button></div>`
+    + `<div class="pe-two"><label>网站<input data-k="web" value="${esc(st.web)}" placeholder="example.com" maxlength="300"></label><label>生日<input data-k="bday" type="date" value="${esc(st.bday)}"></label></div>`
+    + `<label>地址<input data-k="addr" value="${esc(st.addr)}" maxlength="300"></label>`
+    + `<div class="pe-sec"><b>可联系时间</b><small class="hint">他们何时能联系上。一天可以有多段时间。</small><div class="pe-presets"><button type="button" class="btn sm" data-m="preset" data-p="work">周一至周五 9–17 点</button><button type="button" class="btn sm" data-m="preset" data-p="copy">将第一天复制到工作日</button><button type="button" class="btn sm" data-m="preset" data-p="clear">清除</button></div><div id="pe-avail">${ctAvailHtml(st.avail)}</div>`
+    + `<label>对方的时区<select data-k="tz">${opts([['', '我的本地时间'], ...z], st.tz)}</select></label><label>关于其空闲时间的说明<input data-k="availNote" value="${esc(st.avail.note)}" placeholder="最好发邮件；下午 4 点后不要打电话" maxlength="200"></label></div>`
+    + `<div class="pe-sec"><b>更多详情</b><div id="pe-extra">${ctExtraHtml(st.extra)}</div><button type="button" class="btn sm" data-m="add" data-li="extra">${ic('plus', 13)} 添加详情</button></div>`
     + (typeof cfFormHtml === 'function' ? cfFormHtml('contacts', st.pf) : '')
-    + `<label>Tags<input data-k="tags" value="${esc(st.tags.map(g => '#' + g).join(' '))}" placeholder="#client #family"></label><label>Notes<textarea data-k="notes" rows="3">${esc(st.notes)}</textarea></label>`
-    + `<div class="lbl"><span>Colour</span><div class="sw" data-sw><button type="button" class="${!st.color ? 'on' : ''}" data-c="" title="Automatic" aria-label="Automatic" style="--c:var(--line)"></button>${COLORS.map(([c, n]) => `<button type="button" style="--c:${c}" class="${c === st.color ? 'on' : ''}" data-c="${c}" title="${n}" aria-label="${n}"></button>`).join('')}</div></div></div>`;
+    + `<label>标签<input data-k="tags" value="${esc(st.tags.map(g => '#' + g).join(' '))}" placeholder="#客户 #家人"></label><label>备注<textarea data-k="notes" rows="3">${esc(st.notes)}</textarea></label>`
+    + `<div class="lbl"><span>颜色</span><div class="sw" data-sw><button type="button" class="${!st.color ? 'on' : ''}" data-c="" title="自动" aria-label="自动" style="--c:var(--line)"></button>${COLORS.map(([c, n]) => `<button type="button" style="--c:${c}" class="${c === st.color ? 'on' : ''}" data-c="${c}" title="${n}" aria-label="${n}"></button>`).join('')}</div></div></div>`;
 }
 // reads the open form back into st (before it is redrawn, and when it is saved)
 function ctFormRead(m, st) {
@@ -333,7 +333,7 @@ function ctEditForm(c, preset = {}, quiet = false) {
     const isNew = !c, old = c ? c.name : '', st = JSON.parse(JSON.stringify(c || ctNormalise({ id: uid(), name: '', ...preset }))); st.avail = ctAvailNorm(st.avail);
     const paint = m => { $('.pe-fw', m).innerHTML = ctFormBody(st); };
     const done = v => { closeModal(); res(v); }, cancel = () => { done(null); if (!isNew && !quiet) ctProfile(c.id); };
-    openModal(`<h3>${isNew ? 'New contact' : 'Edit contact'}</h3><div class="pe-fw">${ctFormBody(st)}</div><div class="mact"><span class="sp"></span><button type="button" data-m="no">Cancel</button><button type="button" class="pri" data-m="save">${isNew ? 'Add' : 'Save'}</button></div>`, m => {
+    openModal(`<h3>${isNew ? '新建联系人' : '编辑联系人'}</h3><div class="pe-fw">${ctFormBody(st)}</div><div class="mact"><span class="sp"></span><button type="button" data-m="no">取消</button><button type="button" class="pri" data-m="save">${isNew ? '添加' : '保存'}</button></div>`, m => {
       const first = $('[data-k=name]', m); if (first && !narrow(700)) first.focus();
       m.onkeydown = e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.dataset.k && e.target.type !== 'date') { e.preventDefault(); $('[data-m=save]', m).click(); } };
       m.onclick = e => {
@@ -350,12 +350,12 @@ function ctEditForm(c, preset = {}, quiet = false) {
           const p = b.dataset.p, w = ctWeek(), first = st.avail.days[w[0]] || [];
           if (p === 'clear') for (const d of w) st.avail.days[d] = [];
           else if (p === 'work') for (const d of [1, 2, 3, 4, 5]) st.avail.days[d] = [['09:00', '17:00']];
-          else if (p === 'copy') { if (!first.length) { toast('Add hours to ' + DAYS[w[0]] + ' first'); return; } for (const d of [1, 2, 3, 4, 5]) st.avail.days[d] = first.map(x => x.slice()); }
+          else if (p === 'copy') { if (!first.length) { toast('请先为' + DAYS[w[0]] + '添加时间'); return; } for (const d of [1, 2, 3, 4, 5]) st.avail.days[d] = first.map(x => x.slice()); }
           paint(m);
         }
         else if (k === 'save') {
-          if (!st.name.trim()) { toast('Give them a name'); return; }
-          if (Object.values(st.avail.days).some(r => r.some(([s, e]) => ctHM(s) && ctHM(e) && ctMin(s) >= ctMin(e)))) { toast('Each available stretch must end after it starts'); return; }
+          if (!st.name.trim()) { toast('请填写姓名'); return; }
+          if (Object.values(st.avail.days).some(r => r.some(([s, e]) => ctHM(s) && ctHM(e) && ctMin(s) >= ctMin(e)))) { toast('每段可联系时间的结束时间必须晚于开始时间'); return; }
           const next = ctNormalise({ ...st, name: st.name.trim() });
           let rec; if (isNew) { S.contacts.push(next); rec = next; } else { Object.assign(c, next); rec = c; if (old && old !== rec.name) ctRenameRefs(old, rec.name); }
           ctTeacherPull(rec); save(); sfx(isNew ? 'add' : 'tick'); done(rec);
@@ -367,25 +367,25 @@ function ctEditForm(c, preset = {}, quiet = false) {
 }
 
 /* ---------- chips on tasks, notes and classes ---------- */
-const ctChip = (c, rm, kind, id, ment) => `<span class="lchip pe-chip${ment ? ' ment' : ''}"><button type="button" class="lc-b" data-act="ctopen" data-id="${esc(c.id)}" title="${ment ? 'Mentioned in the text. ' : ''}Open ${esc(c.name)}">${ctAvatar(c, 18)}<span>${esc(c.name)}</span></button>${rm ? `<button type="button" class="lc-x" data-act="ctunlink" data-k="${kind}" data-id="${esc(id)}" data-cid="${esc(c.id)}" title="Remove" aria-label="Remove ${esc(c.name)}">${ic('x', 12)}</button>` : ''}</span>`;
+const ctChip = (c, rm, kind, id, ment) => `<span class="lchip pe-chip${ment ? ' ment' : ''}"><button type="button" class="lc-b" data-act="ctopen" data-id="${esc(c.id)}" title="${ment ? '在文本中被提及。' : ''}打开 ${esc(c.name)}">${ctAvatar(c, 18)}<span>${esc(c.name)}</span></button>${rm ? `<button type="button" class="lc-x" data-act="ctunlink" data-k="${kind}" data-id="${esc(id)}" data-cid="${esc(c.id)}" title="移除" aria-label="移除 ${esc(c.name)}">${ic('x', 12)}</button>` : ''}</span>`;
 // the "People" block of the task panel
 function ctPeopleHtml(kind, rec) {
   const ps = ctPeople(kind, rec);
-  return `<div class="lnks pe-people"><div class="fh"><b>${ic('contact', 14)} People</b>${ps.length ? `<span class="fcnt">${ps.length}</span>` : ''}<button type="button" class="btn sm" data-act="ctpick" data-k="${kind}" data-id="${esc(rec.id)}">${ic('plus', 13)} ${ps.length ? 'Add' : 'Add a person'}</button></div>`
-    + (ps.length ? `<div class="lchips">${ps.map(x => ctChip(x.c, x.link, kind, rec.id, !x.link)).join('')}</div>` : '<p class="hint">Link the people this is about. Type +name when you add a task, or @[Name] in the notes.</p>') + '</div>';
+  return `<div class="lnks pe-people"><div class="fh"><b>${ic('contact', 14)} 人物</b>${ps.length ? `<span class="fcnt">${ps.length}</span>` : ''}<button type="button" class="btn sm" data-act="ctpick" data-k="${kind}" data-id="${esc(rec.id)}">${ic('plus', 13)} ${ps.length ? '添加' : '添加人物'}</button></div>`
+    + (ps.length ? `<div class="lchips">${ps.map(x => ctChip(x.c, x.link, kind, rec.id, !x.link)).join('')}</div>` : '<p class="hint">关联与此相关的人。添加任务时输入 +姓名，或在笔记中输入 @[姓名]。</p>') + '</div>';
 }
 // the inline row in a note's details
 function ctNoteRowHtml(n) {
   const ps = ctPeople('note', n);
-  return `<span class="ne-lh">${ic('contact', 14)} People</span>${ps.map(x => ctChip(x.c, x.link, 'note', n.id, !x.link)).join('')}<button type="button" class="btn sm" data-act="ctpick" data-k="note" data-id="${esc(n.id)}">${ic('plus', 13)} ${ps.length ? 'Add' : 'Add a person'}</button>`;
+  return `<span class="ne-lh">${ic('contact', 14)} 人物</span>${ps.map(x => ctChip(x.c, x.link, 'note', n.id, !x.link)).join('')}<button type="button" class="btn sm" data-act="ctpick" data-k="note" data-id="${esc(n.id)}">${ic('plus', 13)} ${ps.length ? '添加' : '添加人物'}</button>`;
 }
 // Mention button of the notes toolbar: pick a person, put @[Name] at the caret
 function ctMentionPick(ta) {
   const a = ta.selectionStart, b = ta.selectionEnd, put = name => {
     const v = ta.value, pre = a > 0 && /[^\s([{>"']/.test(v[a - 1]) ? ' ' : '', txt = pre + '@[' + name + ']'; ta.value = v.slice(0, a) + txt + v.slice(b); const p = a + txt.length; ta.focus(); ta.setSelectionRange(p, p); ta.dispatchEvent(new Event('input', { bubbles: true }));
   };
-  if (!S.contacts.length) { put('Name'); ta.setSelectionRange(a + 2, a + 6); return; }
-  ctPickList({ title: 'Mention a person', ph: 'Search people', items: q => S.contacts.filter(c => ctMatch(c, q)).sort((x, y) => x.name.localeCompare(y.name)).slice(0, 60).map(c => ({ id: c.id, html: `<span class="pe-pk">${ctAvatar(c, 22)}${esc(c.name)}</span>`, sub: ctSub(c), on: false })), toggle: id => { const c = ctById(id); if (c) { closeModal(); put(c.name); } }, empty: 'No contacts yet.', newLabel: 'New contact', onNew: async () => { const c = await ctEditForm(null, {}, true); if (c) put(c.name); else ta.focus(); } });
+  if (!S.contacts.length) { put('姓名'); ta.setSelectionRange(a + 2, a + 4); return; }
+  ctPickList({ title: '提及某人', ph: '搜索人物', items: q => S.contacts.filter(c => ctMatch(c, q)).sort((x, y) => x.name.localeCompare(y.name)).slice(0, 60).map(c => ({ id: c.id, html: `<span class="pe-pk">${ctAvatar(c, 22)}${esc(c.name)}</span>`, sub: ctSub(c), on: false })), toggle: id => { const c = ctById(id); if (c) { closeModal(); put(c.name); } }, empty: '还没有联系人。', newLabel: '新建联系人', onNew: async () => { const c = await ctEditForm(null, {}, true); if (c) put(c.name); else ta.focus(); } });
 }
 
 /* ---------- mentions in rendered text ---------- */
