@@ -6,9 +6,9 @@
 
 // the variables every theme is expected to define (the rest of the app is built from these)
 const THEME_VARS = [
-  ['--bg', 'Page background'], ['--side', 'Sidebar and panels'], ['--text', 'Main text'], ['--muted', 'Secondary text'], ['--line', 'Borders'],
-  ['--hover', 'Hover background'], ['--sel', 'Selected row'], ['--acc', 'Accent colour'], ['--on-acc', 'Text on the accent'], ['--red', 'Overdue / danger'],
-  ['--p1', 'Low priority'], ['--p2', 'Medium priority'], ['--p3', 'High priority'], ['--card', 'Cards and blocks'], ['--shadow', 'Shadow of dialogs'],
+  ['--bg', '页面背景'], ['--side', '侧边栏和面板'], ['--text', '主要文字'], ['--muted', '次要文字'], ['--line', '边框'],
+  ['--hover', '悬停背景'], ['--sel', '选中行'], ['--acc', '强调色'], ['--on-acc', '强调色上的文字'], ['--red', '已过期 / 危险'],
+  ['--p1', '低优先级'], ['--p2', '中优先级'], ['--p3', '高优先级'], ['--card', '卡片和块'], ['--shadow', '对话框阴影'],
 ];
 const THEME_MAX = 200 * 1024;
 const themeSlug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'theme';
@@ -80,11 +80,11 @@ function themeScope(css, id) {
 // a bare list of declarations ("--bg: #000; --text: #fff") or a JSON theme becomes ordinary CSS
 function themeNormalise(text, fileName) {
   let t = String(text || '').replace(/^\uFEFF/, '').trim();
-  if (!t) throw new Error('The file is empty.');
-  if (t.length > THEME_MAX) throw new Error('That file is too large for a theme (limit 200 KB).');
+  if (!t) throw new Error('文件为空。');
+  if (t.length > THEME_MAX) throw new Error('该文件作为主题太大了（上限 200 KB）。');
   let meta = {};
   if (/^\s*\{/.test(t) && /"\s*:/.test(t)) { // JSON: { "name", "base", "vars": { "--bg": "#…" }, "css": "…" }
-    let j; try { j = JSON.parse(t); } catch (e) { throw new Error('This looks like JSON but could not be read: ' + e.message); }
+    let j; try { j = JSON.parse(t); } catch (e) { throw new Error('这看起来像 JSON，但无法读取：' + e.message); }
     meta = { name: j.name, base: j.base, options: themeOptClean(j.options), look: typeof plookClean === 'function' ? plookClean(j, null, j.name) : null };
     const vars = j.vars || j.variables || j.colors || {};
     t = `:root{${Object.entries(vars).map(([k, v]) => `${String(k).startsWith('--') ? k : '--' + k}:${v};`).join('')}}\n${j.css || ''}`;
@@ -94,9 +94,9 @@ function themeNormalise(text, fileName) {
   const options = [...(meta.options || []), ...themeOptParse(t)].filter((o, i, a) => a.findIndex(x => x.id === o.id) === i).slice(0, 12);
   let css = themeClean(t);
   if (!css.includes('{') && /--[\w-]+\s*:/.test(css)) css = `:root{${css}}`;
-  if (!css.trim()) throw new Error('No CSS found in that file.');
-  if (!/--[\w-]+\s*:/.test(css) && !css.includes('{')) throw new Error('No theme variables found. Add colours such as --bg, --text and --acc.');
-  const name = String(meta.name || (fileName || '').replace(/\.[^.]+$/, '') || 'My theme').trim().slice(0, 40) || 'My theme';
+  if (!css.trim()) throw new Error('该文件中没有找到 CSS。');
+  if (!/--[\w-]+\s*:/.test(css) && !css.includes('{')) throw new Error('没有找到主题变量。请添加 --bg、--text 和 --acc 等颜色。');
+  const name = String(meta.name || (fileName || '').replace(/\.[^.]+$/, '') || '我的主题').trim().slice(0, 40) || '我的主题';
   return { name, base: meta.base, css: css.replace(/\/\*[\s\S]*?\*\//g, '').trim(), options, ...(meta.look ? { look: meta.look } : {}) };
 }
 // Theme options (0.10): a theme can offer controls, which Settings draws and which reach the CSS as variables --opt-<id> (and as the attribute data-opt-<id> on <html>).
@@ -150,7 +150,7 @@ function themeImport(text, fileName, select = true, packId = '') { // select fal
   const list = (S.settings.customThemes = customThemes()), i = list.findIndex(c => c.id === id);
   if (i >= 0) list[i] = rec; else list.push(rec);
   if (select) S.settings.theme = id; save(); applyTheme();
-  if (!packId && typeof histNote === 'function') histNote('import', `Theme “${t.name}” ${i >= 0 ? 'replaced' : 'imported'}${fileName ? ' from ' + String(fileName).slice(0, 60) : ''}`, 'theme'); // (a pack's themes are told by the pack's own line)
+  if (!packId && typeof histNote === 'function') histNote('import', `主题“${t.name}”${i >= 0 ? '已替换' : '已导入'}${fileName ? '，来自 ' + String(fileName).slice(0, 60) : ''}`, 'theme'); // (a pack's themes are told by the pack's own line)
   return { rec, replaced: i >= 0 };
 }
 function themeRemove(id) {
@@ -183,40 +183,40 @@ function themeTemplate() {
   const cs = typeof getComputedStyle === 'function' && document.documentElement.style ? getComputedStyle(document.documentElement) : null;
   const cur = THEMES.find(t => t[0] === (document.documentElement.dataset.theme || DEFAULT_THEME)) || THEMES[0];
   const val = v => (cs && cs.getPropertyValue(v).trim()) || '';
-  return `/* @name: My theme */
+  return `/* @name: 我的主题 */
 /* @base: ${customTheme(S.settings.theme) ? customTheme(S.settings.theme).base : S.settings.theme === 'auto' ? 'gruvbox-dark' : cur[0]} */
 
-/* Import this file in Settings → Appearance → Import theme.
-   Change the colours below. Any variable you leave out keeps the value of the @base theme
-   (gruvbox-dark, gruvbox-light, light, dark, nord, solarized-dark or dracula).
-   Extra CSS rules are allowed too; they apply only while this theme is selected. */
+/* 在“设置 → 外观 → 导入主题”中导入此文件。
+   修改下面的颜色。任何省略的变量都会保留 @base 主题的值
+   (gruvbox-dark, gruvbox-light, light, dark, nord, solarized-dark 或 dracula)。
+   也可以添加额外的 CSS 规则；它们仅在此主题被选中时生效。 */
 :root {
 ${THEME_VARS.map(([v, d]) => `  ${v}: ${val(v) || '#888888'}; /* ${d} */`).join('\n')}
 }
 
-/* Example of an extra rule:
+/* 额外规则示例：
 .task { border-radius: 12px; } */
 
-/* Example of a setting the person can change (Settings → Appearance), read here as var(--opt-glow):
-   @option glow: range 0 100 40 | Glow strength   (also: toggle on | choice a,b,c a | color #ff8800) */
+/* 用户可更改的设置示例（设置 → 外观），在此处以 var(--opt-glow) 读取：
+   @option glow: range 0 100 40 | 光晕强度   （另有：toggle on | choice a,b,c a | color #ff8800） */
 `;
 }
 
 /* ---------- settings: the part of the Appearance section that deals with custom themes ---------- */
 function themeSettingsHtml() {
   const cts = customThemes();
-  return `<div class="ct"><div class="ct-acts"><button type="button" class="btn sm" data-m="themeimp">${ic('upload', 14)} Import theme…</button><button type="button" class="btn sm" data-m="themepaste">${ic('file-text', 14)} Paste CSS…</button><button type="button" class="btn sm" data-m="themetpl">${ic('download', 14)} Template</button></div>`
-    + (cts.length ? `<div class="ct-list">${cts.map(c => `<div class="ct-row${S.settings.theme === c.id ? ' on' : ''}"><button type="button" class="ct-sel" data-th="${esc(c.id)}"><i class="ct-sw" style="background:${esc(themeVar(c.css, '--bg') || '#282828')}"><u style="background:${esc(themeVar(c.css, '--acc') || '#fabd2f')}"></u></i><span>${esc(c.name)}</span></button><button type="button" class="ib sm" data-m="themeexp" data-id="${esc(c.id)}" title="Save this theme as a file" aria-label="Export ${esc(c.name)}">${ic('download', 14)}</button><button type="button" class="ib sm" data-m="themedel" data-id="${esc(c.id)}" title="Remove this theme" aria-label="Remove ${esc(c.name)}">${ic('trash', 14)}</button></div>`).join('')}</div>` : '')
-    + `<p class="hint">A theme is a CSS file that sets variables like <code>--bg</code>, <code>--text</code> and <code>--acc</code>. Use <b>Template</b> to get a starting point.</p></div>`;
+  return `<div class="ct"><div class="ct-acts"><button type="button" class="btn sm" data-m="themeimp">${ic('upload', 14)} 导入主题…</button><button type="button" class="btn sm" data-m="themepaste">${ic('file-text', 14)} 粘贴 CSS…</button><button type="button" class="btn sm" data-m="themetpl">${ic('download', 14)} 模板</button></div>`
+    + (cts.length ? `<div class="ct-list">${cts.map(c => `<div class="ct-row${S.settings.theme === c.id ? ' on' : ''}"><button type="button" class="ct-sel" data-th="${esc(c.id)}"><i class="ct-sw" style="background:${esc(themeVar(c.css, '--bg') || '#282828')}"><u style="background:${esc(themeVar(c.css, '--acc') || '#fabd2f')}"></u></i><span>${esc(c.name)}</span></button><button type="button" class="ib sm" data-m="themeexp" data-id="${esc(c.id)}" title="将此主题保存为文件" aria-label="导出 ${esc(c.name)}">${ic('download', 14)}</button><button type="button" class="ib sm" data-m="themedel" data-id="${esc(c.id)}" title="移除此主题" aria-label="移除 ${esc(c.name)}">${ic('trash', 14)}</button></div>`).join('')}</div>` : '')
+    + `<p class="hint">主题是一个设置 <code>--bg</code>、<code>--text</code> 和 <code>--acc</code> 等变量的 CSS 文件。使用<b>模板</b>作为起点。</p></div>`;
 }
 const themeSectionHtml = () => `<div class="themes">${themeList().map(([k, n, b, t, a]) => `<button class="thm${S.settings.theme === k ? ' on' : ''}" data-th="${esc(k)}" style="--b:${esc(b)};--t:${esc(t)};--a:${esc(a)}" title="${esc(n)}"><i></i><span>${esc(n)}</span></button>`).join('')}</div>${themeSettingsHtml()}`;
 const themeFile = c => `/* @name: ${c.name} */\n/* @base: ${c.base || DEFAULT_THEME} */\n${(c.opts || []).map(themeOptLine).join('\n')}${c.opts && c.opts.length ? '\n' : ''}${c.css}\n`;
 function themePasteDialog(done) {
-  openModal(`<h3>Paste a theme</h3><p class="hint">CSS with variables such as <code>:root{--bg:#101820;--text:#e8eef5;--acc:#4cc9f0}</code>. Optional first line: <code>/* @name: Ocean */</code></p><textarea id="th-css" class="th-ta" spellcheck="false" placeholder=":root {\n  --bg: #101820;\n  --text: #e8eef5;\n  --acc: #4cc9f0;\n}"></textarea><div class="mact"><button data-m="no">Cancel</button><button class="pri" data-m="ok">Add theme</button></div>`, m => {
+  openModal(`<h3>粘贴主题</h3><p class="hint">带变量的 CSS，如 <code>:root{--bg:#101820;--text:#e8eef5;--acc:#4cc9f0}</code>。可选的第一行：<code>/* @name: 海洋 */</code></p><textarea id="th-css" class="th-ta" spellcheck="false" placeholder=":root {\n  --bg: #101820;\n  --text: #e8eef5;\n  --acc: #4cc9f0;\n}"></textarea><div class="mact"><button data-m="no">取消</button><button class="pri" data-m="ok">添加主题</button></div>`, m => {
     const ta = $('#th-css', m); ta.focus();
     m.onclick = e => {
       const b = e.target.closest('[data-m]'); if (!b) { if (e.target.classList.contains('mback')) { closeModal(); done(); } return; }
-      if (b.dataset.m === 'ok') { try { const r = themeImport(ta.value, 'Pasted theme'); closeModal(); toast(r.replaced ? `Updated “${r.rec.name}”` : `Added “${r.rec.name}”`); done(); } catch (err) { toast(err.message); } } else { closeModal(); done(); }
+      if (b.dataset.m === 'ok') { try { const r = themeImport(ta.value, '粘贴的主题'); closeModal(); toast(r.replaced ? `已更新“${r.rec.name}”` : `已添加“${r.rec.name}”`); done(); } catch (err) { toast(err.message); } } else { closeModal(); done(); }
     };
   }, 'wide');
 }
