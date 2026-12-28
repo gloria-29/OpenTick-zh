@@ -10,17 +10,17 @@ const pYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const todayStr = () => ymd(new Date());
 const dayDiff = (a, b) => Math.round((pYmd(a) - pYmd(b)) / 864e5);
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const PRIO = ['None', 'Low', 'Medium', 'High'];
-const COLORS = [['#4772fa', 'Blue'], ['#e5484d', 'Red'], ['#f4a62a', 'Orange'], ['#34b36b', 'Green'], ['#8e5cf7', 'Purple'], ['#12a9c7', 'Teal'], ['#e255a1', 'Pink'], ['#7c828d', 'Gray'], ['#d79921', 'Yellow'], ['#98971a', 'Olive'], ['#b16286', 'Plum'], ['#458588', 'Steel']];
+const DAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+const MONTHS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+const PRIO = ['无', '低', '中', '高'];
+const COLORS = [['#4772fa', '蓝色'], ['#e5484d', '红色'], ['#f4a62a', '橙色'], ['#34b36b', '绿色'], ['#8e5cf7', '紫色'], ['#12a9c7', '青色'], ['#e255a1', '粉色'], ['#7c828d', '灰色'], ['#d79921', '黄色'], ['#98971a', '橄榄绿'], ['#b16286', '梅子色'], ['#458588', '钢蓝色']];
 // [id, name, preview background, preview text, preview accent]; the real palettes live in styles.css
 const THEMES = [
-  ['gruvbox-dark', 'Gruvbox Dark', '#282828', '#ebdbb2', '#fabd2f'], ['gruvbox-light', 'Gruvbox Light', '#fbf1c7', '#3c3836', '#b57614'],
-  ['light', 'Light', '#ffffff', '#202328', '#4772fa'], ['dark', 'Dark', '#1b1d21', '#e8eaee', '#4772fa'],
-  ['nord', 'Nord', '#2e3440', '#eceff4', '#88c0d0'], ['solarized-dark', 'Solarized Dark', '#002b36', '#93a1a1', '#268bd2'],
-  ['dracula', 'Dracula', '#282a36', '#f8f8f2', '#bd93f9'], ['glass', 'Glass', 'linear-gradient(135deg,#a8c8ff,#f1b9ff 55%,#8df0d6)', '#14171f', '#2e5be0'], ['glass-dark', 'Glass Dark', 'linear-gradient(135deg,#3a56c8,#8a3fbf 55%,#117c78)', '#eef1fb', '#8fb0ff'],
-  ['auto', 'Match system', 'linear-gradient(135deg,#fbf1c7 50%,#282828 50%)', '#3c3836', '#b57614'],
+  ['gruvbox-dark', 'Gruvbox 深色', '#282828', '#ebdbb2', '#fabd2f'], ['gruvbox-light', 'Gruvbox 浅色', '#fbf1c7', '#3c3836', '#b57614'],
+  ['light', '浅色', '#ffffff', '#202328', '#4772fa'], ['dark', '深色', '#1b1d21', '#e8eaee', '#4772fa'],
+  ['nord', 'Nord', '#2e3440', '#eceff4', '#88c0d0'], ['solarized-dark', 'Solarized 深色', '#002b36', '#93a1a1', '#268bd2'],
+  ['dracula', 'Dracula', '#282a36', '#f8f8f2', '#bd93f9'], ['glass', '玻璃', 'linear-gradient(135deg,#a8c8ff,#f1b9ff 55%,#8df0d6)', '#14171f', '#2e5be0'], ['glass-dark', '深色玻璃', 'linear-gradient(135deg,#3a56c8,#8a3fbf 55%,#117c78)', '#eef1fb', '#8fb0ff'],
+  ['auto', '跟随系统', 'linear-gradient(135deg,#fbf1c7 50%,#282828 50%)', '#3c3836', '#b57614'],
 ];
 const DEFAULT_THEME = 'gruvbox-dark';
 // build metadata injected by build-app.mjs (window.OT); a raw, unbuilt src/index.html still works
@@ -31,14 +31,14 @@ const APP_LOGO = OTMETA.logo || 'icon.svg';
 /* ---------- dates & repeat ---------- */
 function fmtDate(s) {
   const d = pYmd(s), diff = dayDiff(s, todayStr());
-  if (diff === 0) return 'Today';
-  if (diff === 1) return 'Tomorrow';
-  if (diff === -1) return 'Yesterday';
+  if (diff === 0) return '今天';
+  if (diff === 1) return '明天';
+  if (diff === -1) return '昨天';
   if (diff > 1 && diff < 7) return DAYS[d.getDay()];
   const fm = typeof S !== 'undefined' && S && S.settings && S.settings.dateFmt, yr = d.getFullYear() !== new Date().getFullYear();
   if (fm === 'iso') return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  if (fm === 'dmy') return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}` + (yr ? ` ${d.getFullYear()}` : '');
-  return `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}` + (yr ? `, ${d.getFullYear()}` : '');
+  if (fm === 'dmy') return `${d.getDate()}日${MONTHS[d.getMonth()]}` + (yr ? ` ${d.getFullYear()}年` : '');
+  return (yr ? `${d.getFullYear()}年` : '') + `${MONTHS[d.getMonth()]}${d.getDate()}日`;
 }
 /* A repeating task is one record whose `due` moves forward. Two optional extras belong to it:
      task.until  'YYYY-MM-DD'  the last day it may happen on (after it, finishing the task finishes it for good)
@@ -70,8 +70,8 @@ function repeatKey(r) {
 }
 function repeatLabel(r) {
   if (!r) return '';
-  if (r.unit === 'week' && r.days && r.days.length) return 'Weekly on ' + r.days.map(d => DAYS[d]).join(', ');
-  return r.every === 1 ? { day: 'Daily', week: 'Weekly', month: 'Monthly', year: 'Yearly' }[r.unit] : `Every ${r.every} ${r.unit}s`;
+  if (r.unit === 'week' && r.days && r.days.length) return '每周' + r.days.map(d => DAYS[d]).join('、');
+  return r.every === 1 ? { day: '每天', week: '每周', month: '每月', year: '每年' }[r.unit] : `每 ${r.every} ${{ day: '天', week: '周', month: '个月', year: '年' }[r.unit] || r.unit}`;
 }
 function nextDue(t) {
   const r = t.repeat; let d = pYmd(t.due);
@@ -118,10 +118,10 @@ function occSettle(t) {
   return null;
 }
 // "Weekly on Mon, Wed until 31 Dec"
-const repeatFull = t => (t && t.repeat ? repeatLabel(t.repeat) + (t.until ? ' until ' + fmtDate(t.until) : '') : '');
+const repeatFull = t => (t && t.repeat ? repeatLabel(t.repeat) + (t.until ? '，截至 ' + fmtDate(t.until) : '') : '');
 const excList = t => Object.keys((t && t.exc) || {}).filter(k => /^\d{4}-\d\d-\d\d$/.test(k) && t.exc[k] && typeof t.exc[k] === 'object').sort();
 // a short description of one exception: "Mon 2 Nov: 10:30" / "…: skipped"
-function excText(t, k) { const e = (t.exc || {})[k] || {}, d = pYmd(k); return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}${d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : ''}: ` + (e.skip ? 'skipped' : [validHM(e.time) ? fmtTime(e.time) : '', e.dur > 0 ? fmtDur(e.dur) : ''].filter(Boolean).join(' · ') || 'no change'); }
+function excText(t, k) { const e = (t.exc || {})[k] || {}, d = pYmd(k); return `${DAYS[d.getDay()]} ${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '年' : ''}${MONTHS[d.getMonth()]}${d.getDate()}日：` + (e.skip ? '已跳过' : [validHM(e.time) ? fmtTime(e.time) : '', e.dur > 0 ? fmtDur(e.dur) : ''].filter(Boolean).join(' · ') || '无变化'); }
 
 /* ---------- quick-add parser: "Pay rent every month 9am !high #bills ~Personal" ---------- */
 const WD = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
@@ -152,7 +152,7 @@ function parseQuick(text, lists, base = new Date(), ctx = {}, kwWords) {
   };
   const setD = d => { o.due = ymd(d); };
   if (typeof kwTake === 'function') kwTake(take, o, base, ctx, lists, kwWords); // the person's own keywords first, so they win over a built-in word they overlap
-  take(/\s#([\w-]+)(?=\s)/g, m => { o.tags.push(m[1].toLowerCase()); }, 'tag');
+  take(/\s#([\p{L}\p{N}_-]+)(?=\s|$)/gu, m => { o.tags.push(m[1].toLowerCase()); }, 'tag');
   take(/\s~(\S+)(?=\s)/g, m => {
     const k = m[1].toLowerCase(), l = lists.find(x => x.name.toLowerCase().replace(/\s+/g, '') === k);
     if (!l) return false; o.listId = l.id;
@@ -160,8 +160,8 @@ function parseQuick(text, lists, base = new Date(), ctx = {}, kwWords) {
   // +anna: a person from Contacts (taken out of the title only when it names one person)
   take(/\s\+([^\s+]+)(?=\s)/g, m => { const c = typeof ctByToken === 'function' ? ctByToken(ctx.contacts, m[1]) : null; if (!c) return false; if (!o.contactIds.includes(c.id)) o.contactIds.push(c.id); }, 'contact');
   take(/\s@([^\s@]+)(?=\s)/g, m => { const c = classByToken(ctx.subjects, m[1]); if (!c) return false; o.subjectId = c.id; }, 'class');
-  take(/\s\/(exam|test|homework|hw)(?=\s)/gi, m => { o.kind = /^(exam|test)$/i.test(m[1]) ? 'exam' : 'homework'; }, 'kind');
-  take(/\s!(high|medium|med|low)(?=\s)/gi, m => { o.priority = { low: 1, med: 2, medium: 2, high: 3 }[m[1].toLowerCase()]; }, 'prio');
+  take(/\s\/(exam|test|homework|hw|考试|测验|作业)(?=\s|$)/gi, m => { o.kind = /^(exam|test|考试|测验)$/i.test(m[1]) ? 'exam' : 'homework'; }, 'kind');
+  take(/\s!(high|medium|med|low|高|中|低)(?=\s|$)/gi, m => { o.priority = { low: 1, med: 2, medium: 2, high: 3, '低': 1, '中': 2, '高': 3 }[m[1].toLowerCase()]; }, 'prio');
   take(/\sfor\s+(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours|m|min|mins|minute|minutes)(?=\s)/i, m => {
     const n = Math.round(parseFloat(m[1]) * (/^h/i.test(m[2]) ? 60 : 1)); if (n < 1 || n > 1440) return false; o.dur = n;
   }, 'dur');
@@ -179,6 +179,62 @@ function parseQuick(text, lists, base = new Date(), ctx = {}, kwWords) {
     if (!m[3] && ymd(d) < bd) d = new Date(base.getFullYear() + 1, d.getMonth(), day);
     o.until = ymd(d);
   }, 'repeat');
+
+  // Chinese quick-add words (in addition to the English ones above and below; no spaces needed around them)
+  const ZWD = { '日': 0, '天': 0, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6 };
+  take(/(?:截至|截止到|到)\s*(?:(\d{4})年)?(\d{1,2})月(\d{1,2})日/, m => {
+    const day = +m[3], mo = +m[2]; if (mo < 1 || mo > 12 || day < 1 || day > 31) return false;
+    let d = new Date(m[1] ? +m[1] : base.getFullYear(), mo - 1, day);
+    if (!m[1] && ymd(d) < bd) d = new Date(base.getFullYear() + 1, mo - 1, day);
+    o.until = ymd(d);
+  }, 'repeat');
+  take(/(?:每个工作日|工作日)/, () => { o.repeat = { every: 1, unit: 'week', days: [1, 2, 3, 4, 5] }; }, 'repeat');
+  take(/每周([一二三四五六日天](?:[、,，和\s]*[一二三四五六日天])*)/, m => {
+    const d = [...new Set([...m[1]].filter(c => c in ZWD).map(c => ZWD[c]))].sort();
+    if (!d.length) return false; o.repeat = { every: 1, unit: 'week', days: d };
+  }, 'repeat');
+  take(/每(\d+)\s*(天|周|个月|月|年)/, m => { o.repeat = { every: +m[1], unit: { '天': 'day', '周': 'week', '个月': 'month', '月': 'month', '年': 'year' }[m[2]] }; }, 'repeat');
+  take(/每年(\d{1,2})月(\d{1,2})日/, m => {
+    const mo = +m[1], day = +m[2]; if (mo < 1 || mo > 12 || day < 1 || day > 31) return false;
+    o.repeat = { every: 1, unit: 'year' };
+    let d = new Date(base.getFullYear(), mo - 1, day); if (ymd(d) < bd) d = new Date(base.getFullYear() + 1, mo - 1, day);
+    setD(d);
+  }, 'repeat');
+  take(/每月(\d{1,2})日/, m => {
+    const day = +m[1]; if (day < 1 || day > 31) return false;
+    o.repeat = { every: 1, unit: 'month' };
+    let d = new Date(base.getFullYear(), base.getMonth(), day); if (ymd(d) < bd) d = new Date(base.getFullYear(), base.getMonth() + 1, day);
+    setD(d);
+  }, 'repeat');
+  take(/每(天|周|月|年)/, m => { o.repeat = { every: 1, unit: { '天': 'day', '周': 'week', '月': 'month', '年': 'year' }[m[1]] }; }, 'repeat');
+  take(/(\d+(?:\.\d+)?)\s*(小时|分钟)/, m => {
+    const n = Math.round(parseFloat(m[1]) * (m[2] === '小时' ? 60 : 1)); if (n < 1 || n > 1440) return false; o.dur = n;
+  }, 'dur');
+  take(/(?<!第)(上午|早上|中午|下午|晚上|夜里|凌晨)?\s*(\d{1,2})点钟?(半|(\d{1,2})分?)?/, m => {
+    let h = +m[2]; const mi = m[3] === '半' ? 30 : m[4] != null ? +m[4] : 0; if (mi > 59) return false;
+    if (m[1] === '下午' || m[1] === '晚上' || m[1] === '夜里') { if (h < 12) h += 12; }
+    else if (m[1] === '中午') { if (h < 11) h += 12; }
+    else if ((m[1] === '上午' || m[1] === '早上' || m[1] === '凌晨') && h === 12) h = 0;
+    if (h > 23) return false;
+    o.time = `${pad(h)}:${pad(mi)}`;
+  }, 'time');
+  take(/(?:(\d{4})年)?(\d{1,2})月(\d{1,2})日/, m => {
+    const day = +m[3], mo = +m[2]; if (mo < 1 || mo > 12 || day < 1 || day > 31) return false;
+    let d = new Date(m[1] ? +m[1] : base.getFullYear(), mo - 1, day);
+    if (!m[1] && ymd(d) < bd) d = new Date(base.getFullYear() + 1, mo - 1, day);
+    setD(d);
+  }, 'date');
+  take(/后天(?![的])/, () => setD(addDays(base, 2)), 'date');
+  take(/明天(?![的])/, () => setD(addDays(base, 1)), 'date');
+  take(/今天(?![的])/, () => setD(base), 'date');
+  take(/下(?:周|星期|礼拜)([一二三四五六日天])/, m => {
+    setD(addDays(base, ((ZWD[m[1]] - base.getDay() + 7) % 7) + 7));
+  }, 'date');
+  take(/下(?:周|星期|礼拜)/, () => setD(addDays(base, ((8 - base.getDay()) % 7) || 7)), 'date');
+  take(/(?:本|这|下)?(?:周|星期|礼拜)([一二三四五六日天])/, m => {
+    let n = (ZWD[m[1]] - base.getDay() + 7) % 7; if (n === 0) n = 7;
+    setD(addDays(base, n));
+  }, 'date');
   // repeats
   take(/\s(?:every\s+weekday|weekdays)(?=\s)/i, () => { o.repeat = { every: 1, unit: 'week', days: [1, 2, 3, 4, 5] }; }, 'repeat');
   take(new RegExp('\\severy\\s+((?:' + WDRE + '(?:\\s*(?:,|and|&)\\s*)?)+)(?=\\s)', 'i'), m => {
@@ -229,7 +285,7 @@ function parseQuick(text, lists, base = new Date(), ctx = {}, kwWords) {
 /* ---------- store ---------- */
 const KEY = 'opentick.v1';
 function localWeekStart() {
-  try { const l = new Intl.Locale(navigator.language), w = l.getWeekInfo ? l.getWeekInfo() : l.weekInfo; return w.firstDay % 7; } catch (e) { return 1; }
+  try { const l = new Intl.Locale('zh-CN'), w = l.getWeekInfo ? l.getWeekInfo() : l.weekInfo; return w.firstDay % 7; } catch (e) { return 1; }
 }
 /* Exams and homework used to be records of their own inside the classes timetable. They are ordinary tasks now, so a list, a project, the
    calendar and the matrix all see them. Each old record becomes the task "sx-<id>" exactly once: the record is dropped and its id is
@@ -242,7 +298,7 @@ function migrateClasses(r) {
   let listId = 'inbox', top = Math.min(0, ...r.tasks.map(x => x.order || 0));
   const mkList = () => {
     if (r.tomb['list-classes'] && !r.lists.some(l => l.id === 'list-classes')) return 'inbox'; // it was deleted on purpose
-    if (!r.lists.some(l => l.id === 'list-classes')) r.lists.push({ id: 'list-classes', name: (cfg && cfg.name) || 'Classes', color: '#8e5cf7', sections: [], u: now });
+    if (!r.lists.some(l => l.id === 'list-classes')) r.lists.push({ id: 'list-classes', name: (cfg && cfg.name) || '课程', color: '#8e5cf7', sections: [], u: now });
     return 'list-classes';
   };
   for (const x of old) {
@@ -250,7 +306,7 @@ function migrateClasses(r) {
     if (!have.has(id) && !r.tomb[id]) {
       if (listId === 'inbox') listId = mkList();
       const exam = x.k === 'exam', due = (exam ? x.date : x.due) || null, done = exam ? !!(due && due < td) : !!x.done;
-      const t = { id, title: x.title || (exam ? 'Exam' : 'Homework'), notes: x.notes || '', listId, due, time: exam && x.time ? x.time : null, ...(exam && x.time ? { dur: 60 } : {}), priority: 0, tags: [], subtasks: [], repeat: null, reminder: null, status: done ? 'done' : 'open', ...(done ? { doneAt: now } : {}), section: null, created: now, order: (top -= 1000), kind: x.k, ...(x.subjectId ? { subjectId: x.subjectId } : {}), ...(exam && x.room ? { room: x.room } : {}), u: now };
+      const t = { id, title: x.title || (exam ? '考试' : '作业'), notes: x.notes || '', listId, due, time: exam && x.time ? x.time : null, ...(exam && x.time ? { dur: 60 } : {}), priority: 0, tags: [], subtasks: [], repeat: null, reminder: null, status: done ? 'done' : 'open', ...(done ? { doneAt: now } : {}), section: null, created: now, order: (top -= 1000), kind: x.k, ...(x.subjectId ? { subjectId: x.subjectId } : {}), ...(exam && x.room ? { room: x.room } : {}), u: now };
       r.tasks.push(t); have.add(id);
     }
     r.tomb[x.id] = Math.max(r.tomb[x.id] || 0, now);
@@ -278,7 +334,8 @@ const PREF_DEF = {
 };
 function migrate(r) {
   r.lists = r.lists || [];
-  if (!r.lists.some(l => l.id === 'inbox')) r.lists.unshift({ id: 'inbox', name: 'Inbox', color: '#4772fa', sections: [] });
+  if (!r.lists.some(l => l.id === 'inbox')) r.lists.unshift({ id: 'inbox', name: '收件箱', color: '#4772fa', sections: [] });
+  r.lists.forEach(l => { if (l.id === 'inbox' && l.name === 'Inbox') l.name = '收件箱'; });
   r.lists.forEach(l => { l.sections = l.sections || []; });
   r.tasks.forEach(t => { t.tags = t.tags || []; t.subtasks = t.subtasks || []; t.notes = t.notes || ''; t.status = t.status || 'open'; if (t.links && !Array.isArray(t.links)) t.links = []; });
   r.habits = r.habits || []; r.pomo = r.pomo || []; r.fired = r.fired || {}; r.tomb = r.tomb || {};
@@ -340,7 +397,7 @@ function migrate(r) {
   r.history = Array.isArray(r.history) ? r.history : []; // this device's log of changes (never synced)
   r.activity = actNormalise(r.activity); // and its per-day tally for Statistics (never synced either)
   r.settings.cal = { view: 'month', ...(r.settings.cal || {}) };
-  r.settings.clock = { on: true, h24: false, sec: false, ...(r.settings.clock || {}) };
+  r.settings.clock = { on: true, h24: true, sec: false, ...(r.settings.clock || {}) };
   r.settings.sound = { on: true, vol: 0.7, haptic: true, custom: null, ...(r.settings.sound || {}) };
   { const c = r.settings.sound.custom; r.settings.sound.custom = c && typeof c === 'object' && typeof c.name === 'string' && c.name ? { name: c.name.slice(0, 120), type: String(c.type || '').slice(0, 60), size: Math.max(0, +c.size || 0), at: +c.at || 0 } : null; } // the chosen reminder sound: a name and a size here, the audio itself only in this device's IndexedDB (csound.js)
   { const u = r.settings.upd && typeof r.settings.upd === 'object' ? r.settings.upd : {}, ver = v => (typeof v === 'string' && /^[0-9A-Za-z.+-]{1,30}$/.test(v) ? v : ''); // the update check (update.js): off unless the person turned it on
@@ -362,35 +419,35 @@ function seed() {
   const td = todayStr(), tm = ymd(addDays(new Date(), 1)), pid = 'personal', wid = 'work';
   const mk = (id, title, o = {}) => ({ id: 'seed-' + id, title, notes: '', listId: 'inbox', due: null, time: null, priority: 0, tags: [], subtasks: [], repeat: null, reminder: null, status: 'open', section: null, created: Date.now(), order: 0, ...o });
   const tasks = [
-    mk('welcome', 'Welcome to OpenTick 👋 Tap a task to edit it', { due: td, priority: 2, notes: '**Your data lives on this device.** Use *Settings → Sync* to keep your devices in step, or *Export* to back up.\n\nNotes support **Markdown**: `code`, [links](https://example.com), lists and checklists.\n\n- [ ] Click a checkbox to tick it off\n- [ ] Switch to *Write* to edit this note' }),
-    mk('quick', 'Quick add understands text: “Call mum tomorrow 5pm !high #family”', { due: td }),
-    mk('tabs', 'Try the Calendar, Matrix, Habit and Focus tabs', { due: tm }),
-    mk('plants', 'Water the plants every 3 days', { due: td, listId: pid, repeat: { every: 3, unit: 'day' } }),
-    mk('sprint', 'Plan the sprint', { listId: wid, section: 'To Do', priority: 3, subtasks: [{ id: 'seed-s1', title: 'Collect tickets', done: true }, { id: 'seed-s2', title: 'Estimate', done: false }] }),
-    mk('prs', 'Review pull requests', { listId: wid, section: 'Doing', due: tm }),
+    mk('welcome', '欢迎使用 OpenTick 👋 点按任务即可编辑', { due: td, priority: 2, notes: '**你的数据保存在这台设备上。** 使用*设置 → 同步*让多台设备保持一致，或用*导出*做备份。\n\n笔记支持 **Markdown**：`代码`、[链接](https://example.com)、列表和清单。\n\n- [ ] 点按复选框即可勾选完成\n- [ ] 切换到*编辑*来修改这条笔记' }),
+    mk('quick', '快速添加能看懂文字：“明天17点给妈妈打电话 !高 #家人”', { due: td }),
+    mk('tabs', '试试日历、矩阵、习惯和专注标签页', { due: tm }),
+    mk('plants', '每3天给植物浇水', { due: td, listId: pid, repeat: { every: 3, unit: 'day' } }),
+    mk('sprint', '规划本轮迭代', { listId: wid, section: '待办', priority: 3, subtasks: [{ id: 'seed-s1', title: '收集工单', done: true }, { id: 'seed-s2', title: '估算工作量', done: false }] }),
+    mk('prs', '审查拉取请求', { listId: wid, section: '进行中', due: tm }),
   ];
   tasks.forEach((t, i) => { t.order = i * 1000; });
   return migrate({
     v: 1, tasks,
-    lists: [{ id: 'inbox', name: 'Inbox', color: '#4772fa', sections: [] }, { id: pid, name: 'Personal', color: '#f4a62a', sections: [] }, { id: wid, name: 'Work', color: '#34b36b', sections: ['To Do', 'Doing', 'Done'], view: 'kanban' }],
-    habits: [{ id: 'seed-water', name: 'Drink water', icon: '💧', color: '#12a9c7', log: {} }],
-    notes: [{ id: 'seed-note-md', title: 'Notes: a Markdown cheat sheet', pinned: true, tags: ['welcome'], created: Date.now(), updated: Date.now(), body: [
-      '# Welcome to Notes', '', 'Everything here is **Markdown**. Use the toolbar, or just type. Switch between *Write*, *Split* and *Preview* above.', '',
-      '## Text', '', '**bold**, *italic*, ~~strike~~, ==highlight==, `inline code`, H~2~O and x^2^ — and a [link](https://example.com).', '',
-      '## Lists', '', '- [x] Checklists can be ticked in the preview', '- [ ] Like this one', '  - nested items work too', '', '1. Numbered', '2. Lists', '',
-      '## Quote, code and table', '', '> A quote for the road.', '', '```js', 'const answer = 42; // fenced code, with colours', '```', '',
-      '| Feature | Works |', '|---|:-:|', '| Tables | yes |', '| Footnotes | yes[^1] |', '',
-      '## Linking', '', 'Link notes together with double brackets: [[Notes: a Markdown cheat sheet]]. Images use `![alt](https://…)`.', '',
-      '[^1]: Footnotes appear at the bottom of the note.'].join('\n') }],
+    lists: [{ id: 'inbox', name: '收件箱', color: '#4772fa', sections: [] }, { id: pid, name: '个人', color: '#f4a62a', sections: [] }, { id: wid, name: '工作', color: '#34b36b', sections: ['待办', '进行中', '已完成'], view: 'kanban' }],
+    habits: [{ id: 'seed-water', name: '喝水', icon: '💧', color: '#12a9c7', log: {} }],
+    notes: [{ id: 'seed-note-md', title: '笔记：Markdown 速查表', pinned: true, tags: ['欢迎'], created: Date.now(), updated: Date.now(), body: [
+      '# 欢迎使用笔记', '', '这里的一切都是 **Markdown**。可以用工具栏，也可以直接输入。在上方切换*编辑*、*分屏*和*预览*。', '',
+      '## 文本', '', '**粗体**、*斜体*、~~删除线~~、==高亮==、`行内代码`、H~2~O 和 x^2^ —— 还有一个[链接](https://example.com)。', '',
+      '## 列表', '', '- [x] 清单可以在预览中勾选', '- [ ] 就像这一项', '  - 嵌套项也可以', '', '1. 编号', '2. 列表', '',
+      '## 引用、代码和表格', '', '> 一句送给路上的话。', '', '```js', 'const answer = 42; // 代码块，带语法着色', '```', '',
+      '| 功能 | 支持 |', '|---|:-:|', '| 表格 | 是 |', '| 脚注 | 是[^1] |', '',
+      '## 链接', '', '用双括号把笔记连起来：[[笔记：Markdown 速查表]]。图片用 `![说明](https://…)`。', '',
+      '[^1]: 脚注会出现在笔记底部。'].join('\n') }],
   });
 }
 function load() {
   if (Vault.locked) return vaultPlaceholder(); // encrypted and not unlocked yet: an empty stand-in that is never written anywhere
   try {
     const raw = localStorage.getItem(KEY), r = JSON.parse(raw);
-    if (r && r.v && Array.isArray(r.tasks) && !r.enc) { logD('storage', 'data loaded', { version: r.v, tasks: r.tasks.length, notes: (r.notes || []).length }); return migrate(r); }
-    if (raw && raw !== VAULT_STUB) logW('storage', 'the saved data is not in a known shape; starting from the sample data', { bytes: raw.length });
-  } catch (e) { logE('storage', 'the saved data could not be read; starting from the sample data', { err: e }); }
+    if (r && r.v && Array.isArray(r.tasks) && !r.enc) { logD('storage', '数据已加载', { version: r.v, tasks: r.tasks.length, notes: (r.notes || []).length }); return migrate(r); }
+    if (raw && raw !== VAULT_STUB) logW('storage', '已保存的数据格式无法识别；将从示例数据开始', { bytes: raw.length });
+  } catch (e) { logE('storage', '无法读取已保存的数据；将从示例数据开始', { err: e }); }
   return seed();
 }
 /* ---------- change tracking for sync ----------
@@ -467,10 +524,10 @@ function stamp() {
    not logged. Quick successive edits of one record (typing a title) are folded into one entry. */
 const HIST_MAX = 2000, HIST_MERGE = 90000;
 const HIST_KIND = { tasks: 'task', lists: 'list', habits: 'habit', notes: 'note', slots: 'slot', projects: 'project', templates: 'template', countdowns: 'countdown', zones: 'zone', boards: 'board', contacts: 'contact', csections: 'section', centries: 'entry', drawings: 'drawing' };
-const HIST_ACT = { add: 'Added', edit: 'Edited', done: 'Completed', reopen: 'Reopened', wontdo: "Won't do", expired: 'Expired', delete: 'Deleted', restore: 'Restored', purge: 'Deleted forever', import: 'Imported' };
+const HIST_ACT = { add: '已添加', edit: '已编辑', done: '已完成', reopen: '已重新打开', wontdo: '不做', expired: '已过期', delete: '已删除', restore: '已恢复', purge: '已永久删除', import: '已导入' };
 const HIST_IGN = new Set(['u', 'id', 'order', 'updated', 'created', 'doneAt', 'logU', 'deleted', 'log', 'pinned', 'expired']);
 const HIST_FLAG = new Set(['notes', 'body', 'subtasks', 'log', 'banner', 'exc', 'rems', 'vars']); // changes shown as "edited", without values
-const histName = (k, o) => String((k === 'task' ? o.title : k === 'list' || k === 'habit' || k === 'project' || k === 'template' || k === 'countdown' || k === 'zone' || k === 'board' || k === 'contact' || k === 'section' || k === 'drawing' ? o.name : k === 'note' ? noteTitle(o) : o.title) || '').trim().slice(0, 90) || 'Untitled';
+const histName = (k, o) => String((k === 'task' ? o.title : k === 'list' || k === 'habit' || k === 'project' || k === 'template' || k === 'countdown' || k === 'zone' || k === 'board' || k === 'contact' || k === 'section' || k === 'drawing' ? o.name : k === 'note' ? noteTitle(o) : o.title) || '').trim().slice(0, 90) || '未命名';
 function histChange(k, o, n) {
   if (k === 'task') {
     if (!o.deleted && n.deleted) return { a: 'delete' };
@@ -483,7 +540,7 @@ function histChange(k, o, n) {
     const on = [], off = [];
     for (const d of Object.keys(n.log || {})) if (n.log[d] && !(o.log || {})[d]) on.push(d);
     for (const d of Object.keys(o.log || {})) if (o.log[d] && !(n.log || {})[d]) off.push(d);
-    if (on.length || off.length) { const e = { a: on.length ? 'done' : 'reopen', d: (on.length ? 'Checked in ' : 'Unchecked ') + (on.length ? on : off).sort().join(', ') }; if ((on.length || off.length) > 1) e.c = on.length || off.length; return e; }
+    if (on.length || off.length) { const e = { a: on.length ? 'done' : 'reopen', d: (on.length ? '已打卡 ' : '取消打卡 ') + (on.length ? on : off).sort().join(', ') }; if ((on.length || off.length) > 1) e.c = on.length || off.length; return e; }
   }
   const f = {};
   for (const key of new Set([...Object.keys(o), ...Object.keys(n)])) {
@@ -499,7 +556,7 @@ function histRecord(seen, now) {
   for (const [c, prevJson, cur] of seen) {
     const k = HIST_KIND[c]; if (!k) continue;
     const o = prevJson ? JSON.parse(prevJson) : null, s = actScope(c, cur || o); // s: where it is filed, for the Statistics tally (dropped before the entry is stored)
-    if (!o && cur) { out.push(cur.log && cur.status === 'done' ? { k, a: 'done', id: cur.id, n: histName(k, cur), d: 'Repeating task: this occurrence', s } : { k, a: 'add', id: cur.id, n: histName(k, cur), s }); continue; }
+    if (!o && cur) { out.push(cur.log && cur.status === 'done' ? { k, a: 'done', id: cur.id, n: histName(k, cur), d: '重复任务：本次', s } : { k, a: 'add', id: cur.id, n: histName(k, cur), s }); continue; }
     if (o && !cur) { out.push({ k, a: k === 'task' ? 'purge' : 'delete', id: o.id, n: histName(k, o), s }); continue; }
     if (!o || !cur) continue;
     const ch = histChange(k, o, JSON.parse(hashOf(cur)));
@@ -804,7 +861,7 @@ function fmtMin(min, o) { // minutes after midnight (1440 = the end of the day)
   if (!Number.isFinite(min)) return '';
   const m = ((Math.round(min) % 1440) + 1440) % 1440, h = Math.floor(m / 60), mm = m % 60;
   if (clock24()) return pad(h) + ':' + pad(mm);
-  return (h % 12 || 12) + ':' + pad(mm) + (o && o.noAp ? '' : '\u00a0' + (h < 12 ? 'AM' : 'PM'));
+  return (h % 12 || 12) + ':' + pad(mm) + (o && o.noAp ? '' : '\u00a0' + (h < 12 ? '上午' : '下午'));
 }
 const fmtTime = hm => (validHM(hm) ? fmtMin(toMin(hm)) : '');
 // "9:00–10:30 AM" when both ends are on the same side of noon, "11:30 AM–1:00 PM" otherwise; a missing or backwards end shows just the start
@@ -815,8 +872,8 @@ function fmtRange(a, b) {
   const same = !clock24() && Math.floor((a % 1440) / 720) === Math.floor((b % 1440) / 720);
   return fmtMin(a, { noAp: same }) + '–' + fmtMin(b);
 }
-const fmtHour = h => (clock24() ? pad(h % 24) + ':00' : ((h % 12) || 12) + '\u00a0' + (h % 24 < 12 ? 'AM' : 'PM'));
-const fmtDur = m => (m % 60 === 0 ? `${m / 60}h` : m > 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`);
+const fmtHour = h => (clock24() ? pad(h % 24) + ':00' : ((h % 12) || 12) + '\u00a0' + (h % 24 < 12 ? '上午' : '下午'));
+const fmtDur = m => (m % 60 === 0 ? `${m / 60}小时` : m > 60 ? `${Math.floor(m / 60)}小时${m % 60}分钟` : `${m}分钟`);
 const listOf = id => S.lists.find(l => l.id === id) || S.lists[0];
 /* ---------- sublists and projects ----------
    A list may sit inside another (list.parent) to any depth; a list's view includes its sublists. A project links any
@@ -859,8 +916,8 @@ function toggleDone(t) {
         if (t.exc) { for (const k of Object.keys(t.exc)) if (k < nx) delete t.exc[k]; if (!Object.keys(t.exc).length) delete t.exc; } // exceptions that are behind us are done with
         if (Array.isArray(t.rems)) t.rems = t.rems.filter(r => typeof r === 'number'); // a one-off reminder at a fixed time does not come round again
         if (t.notes) t.notes = t.notes.replace(/^(\s*(?:[-*+]|\d{1,9}[.)])\s+\[)[xX](\])/gm, '$1 $2');
-        toast('Done — next: ' + dueLabel(t)); sfx('done');
-      } else { t.status = 'done'; t.doneAt = Date.now(); toast('Done — that was the last one'); sfx('done'); } // the end date has passed: it is finished for good
+        toast('已完成 — 下一次：' + dueLabel(t)); sfx('done');
+      } else { t.status = 'done'; t.doneAt = Date.now(); toast('已完成 — 这是最后一次'); sfx('done'); } // the end date has passed: it is finished for good
     } else { t.status = 'done'; t.doneAt = Date.now(); sfx('done'); }
   } else { t.status = 'open'; delete t.doneAt; sfx('undo'); }
   save();
@@ -874,7 +931,7 @@ function toggleDone(t) {
    kept as a record, like a completed one, and the series carries on with its next date) or all of it. Reopening clears both. */
 const taskEnded = t => t.status === 'wontdo';
 const endKind = t => t.status === 'wontdo' ? (t.expired ? 'expired' : 'wontdo') : '';
-const END_NAME = { wontdo: "Won't do", expired: 'Expired' };
+const END_NAME = { wontdo: '不做', expired: '已过期' };
 function endTask(t, kind, scope) {
   if (kind !== 'wontdo' && kind !== 'expired') return false;
   const expired = kind === 'expired';
@@ -889,20 +946,20 @@ function endTask(t, kind, scope) {
       if (t.exc) { for (const k of Object.keys(t.exc)) if (k < nx) delete t.exc[k]; if (!Object.keys(t.exc).length) delete t.exc; }
       if (Array.isArray(t.rems)) t.rems = t.rems.filter(r => typeof r === 'number');
       if (t.notes) t.notes = t.notes.replace(/^(\s*(?:[-*+]|\d{1,9}[.)])\s+\[)[xX](\])/gm, '$1 $2');
-      save(); toast(`${END_NAME[kind]} this time — next: ${dueLabel(t)}`); sfx('undo');
+      save(); toast(`${END_NAME[kind]}（本次）— 下一次：${dueLabel(t)}`); sfx('undo');
       return true;
     }
   }
   t.status = 'wontdo'; if (expired) t.expired = true; else delete t.expired; delete t.doneAt;
-  save(); toast(`Marked as ${END_NAME[kind].toLowerCase()}${t.repeat ? ' — the whole series' : ''}`); sfx('undo');
+  save(); toast(`已标记为${END_NAME[kind]}${t.repeat ? '（整个系列）' : ''}`); sfx('undo');
   return true;
 }
 function reopenTask(t) { t.status = 'open'; delete t.expired; delete t.doneAt; save(); sfx('undo'); }
 // asks "just this time, or the whole series?" for a task that repeats (any other task is ended straight away); resolves to 'once' | 'all' | null
 const askEndScope = (t, kind) => new Promise(res => {
   if (!(t.repeat && t.due)) return res('all');
-  openModal(`<h3>${esc(END_NAME[kind])}: ${esc(t.title || 'this task')}</h3><p>This task repeats. ${kind === 'expired' ? 'Has only this time run out, or the whole series?' : 'Skip only this time, or stop the whole series?'}</p>
-<div class="mact" style="flex-wrap:wrap"><button data-m="no">Cancel</button><button data-m="all">The whole series</button><button class="pri" data-m="once">Just this time</button></div>`, m => {
+  openModal(`<h3>${esc(END_NAME[kind])}：${esc(t.title || '此任务')}</h3><p>这是一个重复任务。${kind === 'expired' ? '是仅本次已过期，还是整个系列都已过期？' : '是仅跳过本次，还是停止整个系列？'}</p>
+<div class="mact" style="flex-wrap:wrap"><button data-m="no">取消</button><button data-m="all">整个系列</button><button class="pri" data-m="once">仅本次</button></div>`, m => {
     const done = v => { closeModal(); res(v); };
     m.onclick = e => { const b = e.target.closest('[data-m]'); if (b) done(b.dataset.m === 'no' ? null : b.dataset.m); else if (e.target.classList.contains('mback')) done(null); };
   });
@@ -913,10 +970,10 @@ const noteById = id => S.notes.find(n => n.id === id);
 // A note's title as it is written (markdown and all): the title field, else the first line of the text without its block marker.
 // Only the marker is removed (#, >, -, 1., [ ]), so **bold** or `code` at the start of a line survives and can be rendered.
 const NOTE_MARK = /^(?:#{1,6}\s+|>\s*|[-*+]\s+(?:\[[ xX]\]\s+)?|\d{1,9}[.)]\s+|\[[ xX]\]\s+)+/;
-const noteTitleSrc = n => (n.title && n.title.trim()) || (String(n.body || '').split('\n').map(l => l.trim().replace(NOTE_MARK, '').replace(/\s+#+\s*$/, '').trim()).find(Boolean) || 'Untitled note');
+const noteTitleSrc = n => (n.title && n.title.trim()) || (String(n.body || '').split('\n').map(l => l.trim().replace(NOTE_MARK, '').replace(/\s+#+\s*$/, '').trim()).find(Boolean) || '未命名笔记');
 // The same title as plain text (for menus, history, wiki links): the markup is rendered and then the tags are dropped.
 const mdPlain = s => String(mdInline(String(s || ''), true)).replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
-const noteTitle = n => mdPlain(noteTitleSrc(n)).trim().slice(0, 80) || 'Untitled note';
+const noteTitle = n => mdPlain(noteTitleSrc(n)).trim().slice(0, 80) || '未命名笔记';
 const noteTitleHtml = n => mdInline(noteTitleSrc(n), true) || esc(noteTitle(n));
 function newNote(o = {}) { const now = Date.now(); return { id: uid(), title: '', body: '', tags: [], pinned: false, created: now, updated: now, ...o }; }
 const noteByTitle = name => { const k = String(name || '').trim().toLowerCase(); return k ? S.notes.find(n => noteTitle(n).toLowerCase() === k || noteTitleSrc(n).toLowerCase() === k) || null : null; };
