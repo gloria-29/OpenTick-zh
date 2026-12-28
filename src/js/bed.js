@@ -6,19 +6,19 @@
 const BE = { cur: null };
 const BED_CMDS = [
   ...BK_TURN.map(([id, label, hint, words]) => ({ id, label, hint, words, turn: true })),
-  { id: 'hr', label: 'Divider', hint: 'A horizontal line', words: 'divider line rule hr ---' },
-  { id: 'table', label: 'Table', hint: 'Rows and columns', words: 'table grid columns' },
-  { id: 'image', label: 'Image', hint: 'Attach a picture and show it here', words: 'image picture photo upload' },
-  { id: 'file', label: 'File', hint: 'Attach a PDF, document…', words: 'file attach pdf document upload' },
-  { id: 'drawing', label: 'Drawing', hint: 'Sketch with a pen: shapes, colours, an eraser', words: 'drawing draw sketch pen pencil paint shapes diagram handwriting' },
-  { id: 'embed', label: 'Embed', hint: 'A video, audio, PDF or music player from a link', words: 'embed video youtube vimeo spotify audio pdf player iframe' },
-  { id: 'notebed', label: 'Embed a note', hint: 'Show another note right here', words: 'embed note include transclude show ![[' },
-  { id: 'mention', label: 'Mention a person', hint: 'Link someone from Contacts', words: 'mention person people contact @', needs: () => S.contacts.length > 0 },
-  { id: 'note', label: 'Link to a note', hint: 'A [[link]] to another note', words: 'link note wiki mention [[' },
-  { id: 'task', label: 'Link a task', hint: 'Connect a task to this note', words: 'link task connect', only: 'n' },
-  { id: 'taskref', label: 'Show a task', hint: 'A live task card, or one of its properties', words: 'task embed card property due date priority show insert occurrence repeat' },
-  { id: 'tagref', label: 'Show a tag', hint: 'Everything with a tag: tasks, notes, people and more', words: 'tag tagged hash link related everything count' },
-  { id: 'date', label: "Today's date", hint: 'Type the date', words: 'date today' },
+  { id: 'hr', label: '分隔线', hint: '一条水平线', words: 'divider line rule hr --- 分隔线 分割线 横线' },
+  { id: 'table', label: '表格', hint: '行与列', words: 'table grid columns 表格 行列' },
+  { id: 'image', label: '图片', hint: '附加一张图片并在此显示', words: 'image picture photo upload 图片 照片 上传' },
+  { id: 'file', label: '文件', hint: '附加 PDF、文档…', words: 'file attach pdf document upload 文件 附件 文档 上传' },
+  { id: 'drawing', label: '绘图', hint: '用笔涂鸦：形状、颜色、橡皮擦', words: 'drawing draw sketch pen pencil paint shapes diagram handwriting 绘图 画图 涂鸦 手写' },
+  { id: 'embed', label: '嵌入', hint: '通过链接嵌入视频、音频、PDF 或音乐播放器', words: 'embed video youtube vimeo spotify audio pdf player iframe 嵌入 视频 音频 播放器' },
+  { id: 'notebed', label: '嵌入笔记', hint: '在此处显示另一篇笔记', words: 'embed note include transclude show ![[ 嵌入 笔记' },
+  { id: 'mention', label: '提及某人', hint: '链接联系人中的某个人', words: 'mention person people contact @ 提及 联系人 人物', needs: () => S.contacts.length > 0 },
+  { id: 'note', label: '链接到笔记', hint: '指向另一篇笔记的 [[链接]]', words: 'link note wiki mention [[ 链接 笔记' },
+  { id: 'task', label: '关联任务', hint: '将任务与这篇笔记关联', words: 'link task connect 关联 任务 链接', only: 'n' },
+  { id: 'taskref', label: '显示任务', hint: '实时任务卡片，或它的某个属性', words: 'task embed card property due date priority show insert occurrence repeat 任务 卡片 属性 截止日期 优先级 显示 插入 重复' },
+  { id: 'tagref', label: '显示标签', hint: '带该标签的全部内容：任务、笔记、人物等', words: 'tag tagged hash link related everything count 标签 相关 全部' },
+  { id: 'date', label: '今天的日期', hint: '插入日期', words: 'date today 日期 今天' },
 ];
 const bedHead = b => (b.kind === 'h' ? Math.min(6, (b.pre.match(/#/g) || []).length) : 0);
 const bedOwner = inst => (inst.o.pre === 'n' ? ['note', U.noteSel] : ['task', U.xTask]);
@@ -32,24 +32,24 @@ function bedView(inst, b) {
   const src = blkSrc(b), key = inst.defs + '\u0001' + src + '\u0001' + tpSig(src) + tlSig(src);
   if (b._k !== key) { try { b._h = md(inst.defs + src); } catch (e) { b._h = '<p>' + esc(src) + '</p>'; } b._k = key; }
   let h = b._h;
-  if (!String(h).trim()) h = b.kind === 'raw' && src.trim() ? `<div class="bk-def">${esc(src)}</div>` : inst.doc.blocks.length === 1 ? `<p class="bk-ph">${esc(inst.o.ph || "Type '/' for blocks…")}</p>` : '<p class="bk-gap">&nbsp;</p>';
+  if (!String(h).trim()) h = b.kind === 'raw' && src.trim() ? `<div class="bk-def">${esc(src)}</div>` : inst.doc.blocks.length === 1 ? `<p class="bk-ph">${esc(inst.o.ph || "输入 '/' 插入块…")}</p>` : '<p class="bk-gap">&nbsp;</p>';
   return `<div class="md bk-r">${h}</div>`;
 }
 function bedMarker(b) {
   if (b.kind !== 'li') return ''; const i = liInfo(b); if (!i) return '';
-  if (i.box) return `<button type="button" class="bk-m bk-cb${i.checked ? ' on' : ''}" data-bk="cb" tabindex="-1" aria-label="${i.checked ? 'Untick' : 'Tick'}">${i.checked ? ic('check', 12) : ''}</button>`;
+  if (i.box) return `<button type="button" class="bk-m bk-cb${i.checked ? ' on' : ''}" data-bk="cb" tabindex="-1" aria-label="${i.checked ? '取消勾选' : '勾选'}">${i.checked ? ic('check', 12) : ''}</button>`;
   return `<span class="bk-m">${i.num != null ? i.num + i.delim : '•'}</span>`;
 }
 function bedEdit(inst, b) {
   const code = b.kind === 'code', lang = code ? (b.pre.match(/^\s*(?:`{3,}|~{3,})\s*(.*?)\s*\n?$/) || [, ''])[1] : '';
   const val = b.kind === 'raw' || b.kind === 'table' ? blkSrc(b) : b.text;
-  const ph = b.kind === 'p' && !b.text ? (inst.doc.blocks.length === 1 ? inst.o.ph || "Type '/' for blocks…" : "Type '/' for blocks…") : b.kind === 'h' ? 'Heading' : '';
-  return (code ? `<div class="bk-lang">${ic('code', 13)}<input data-bk="lang" value="${esc(lang)}" placeholder="language" autocomplete="off" spellcheck="false" aria-label="Code language"></div>` : '')
-    + `<div class="bk-e">${bedMarker(b)}<textarea class="bk-t" data-bk-ta data-bk="${inst.o.pre}" rows="1" spellcheck="${code || b.kind === 'table' || b.kind === 'raw' ? 'false' : 'true'}" placeholder="${esc(ph)}" aria-label="Block text">${esc(val)}</textarea></div>`;
+  const ph = b.kind === 'p' && !b.text ? (inst.doc.blocks.length === 1 ? inst.o.ph || "输入 '/' 插入块…" : "Type '/' for blocks…") : b.kind === 'h' ? '标题' : '';
+  return (code ? `<div class="bk-lang">${ic('code', 13)}<input data-bk="lang" value="${esc(lang)}" placeholder="语言" autocomplete="off" spellcheck="false" aria-label="代码语言"></div>` : '')
+    + `<div class="bk-e">${bedMarker(b)}<textarea class="bk-t" data-bk-ta data-bk="${inst.o.pre}" rows="1" spellcheck="${code || b.kind === 'table' || b.kind === 'raw' ? 'false' : 'true'}" placeholder="${esc(ph)}" aria-label="块文本">${esc(val)}</textarea></div>`;
 }
 function bedBlockEl(inst, b, i) {
   const on = i === inst.act, h = bedHead(b);
-  return `<div class="bk bk-${b.kind}${h ? ' bk-h' + h : ''}${on ? ' on' : ''}" data-b="${b.id}" style="--lv:${b.kind === 'li' ? liLevel(b) : 0}"><div class="bk-g"><button type="button" class="bk-plus" data-bk="plus" tabindex="-1" title="Add a block below" aria-label="Add a block below">${ic('plus', 14)}</button><button type="button" class="bk-grip" data-bk="grip" draggable="true" tabindex="-1" title="Drag to move · click for options" aria-label="Block options">${ic('grip', 14)}</button></div><div class="bk-c">${on ? bedEdit(inst, b) : bedView(inst, b)}</div></div>`;
+  return `<div class="bk bk-${b.kind}${h ? ' bk-h' + h : ''}${on ? ' on' : ''}" data-b="${b.id}" style="--lv:${b.kind === 'li' ? liLevel(b) : 0}"><div class="bk-g"><button type="button" class="bk-plus" data-bk="plus" tabindex="-1" title="在下方添加块" aria-label="在下方添加块">${ic('plus', 14)}</button><button type="button" class="bk-grip" data-bk="grip" draggable="true" tabindex="-1" title="拖动移动 · 点击查看选项" aria-label="块选项">${ic('grip', 14)}</button></div><div class="bk-c">${on ? bedEdit(inst, b) : bedView(inst, b)}</div></div>`;
 }
 function bedPaint(inst, focus) {
   const inn = inst.host.querySelector('.bed-in'); if (!inn) return;
@@ -119,7 +119,7 @@ function bedPlace(inst, el, below) { // under (or above) the active block
 }
 function bedMenuHtml(inst) {
   const m = inst.menu; if (!m) return '';
-  return `<div class="bed-pop bed-menu" role="listbox">${m.items.map((c, n) => `<button type="button" class="bm-i${n === m.sel ? ' on' : ''}" data-bm="${n}" role="option"><b>${esc(c.label)}</b><small>${esc(c.hint || '')}</small></button>`).join('') || '<p class="hint">Nothing matches.</p>'}</div>`;
+  return `<div class="bed-pop bed-menu" role="listbox">${m.items.map((c, n) => `<button type="button" class="bm-i${n === m.sel ? ' on' : ''}" data-bm="${n}" role="option"><b>${esc(c.label)}</b><small>${esc(c.hint || '')}</small></button>`).join('') || '<p class="hint">没有匹配项。</p>'}</div>`;
 }
 function bedShowMenu(inst) {
   const p = bedPop(inst); if (!p) return; p.innerHTML = bedMenuHtml(inst); const el = p.firstChild; if (!el) return;
@@ -160,7 +160,7 @@ async function bedPickMenu(inst, n) {
   if (type === 'turn') { blkTurn(b, c.id); bedPaint(inst, { pos: Infinity }); bedCommit(inst); return; }
   if (c.turn) { blkTurn(b, c.id); bedPaint(inst, { pos: Math.min(start, b.text.length) }); bedCommit(inst); return; }
   if (c.id === 'hr') { const f = blkInsertAfter(inst.doc, i, 'raw', '---'); inst.act = f.i; bedPaint(inst, { pos: 0 }); bedCommit(inst); return; }
-  if (c.id === 'table') { const f = blkInsertAfter(inst.doc, i, 'table', '| Column | Column |\n|---|---|\n|  |  |'); inst.act = f.i; bedPaint(inst, { pos: 0 }); bedCommit(inst); return; }
+  if (c.id === 'table') { const f = blkInsertAfter(inst.doc, i, 'table', '| 列 | 列 |\n|---|---|\n|  |  |'); inst.act = f.i; bedPaint(inst, { pos: 0 }); bedCommit(inst); return; }
   if (c.id === 'date') { const d = new Date(), ins = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; b.text = b.text.slice(0, start) + ins + b.text.slice(start); bedPaint(inst, { pos: start + ins.length }); bedCommit(inst); return; }
   if (c.id === 'drawing') { bedPaint(inst, { pos: start }); bedCommit(inst); const at = Math.max(0, inst.doc.blocks.findIndex(x => x.id === b.id)); await bedDrawing(inst, at); return; }
   if (c.id === 'embed') { const f = blkInsertAfter(inst.doc, i, 'p', '![](https://)'); inst.act = f.i; bedPaint(inst, { pos: 4 }); bedCommit(inst); return; }
@@ -186,12 +186,12 @@ function bedBar(inst) {
   if (!ta || ta.selectionStart === ta.selectionEnd || (bedCur(inst) || {}).kind === 'code') { if (old) old.remove(); return; }
   if (old) return;
   const el = document.createElement('div'); el.className = 'bed-pop bed-bar'; el.setAttribute('role', 'toolbar');
-  el.innerHTML = [['bold', ic('bold', 15), 'Bold'], ['italic', ic('italic', 15), 'Italic'], ['strike', ic('strike', 15), 'Strikethrough'], ['code', ic('code', 15), 'Code'], ['mark', ic('highlight', 15), 'Highlight'], ['link', ic('link', 15), 'Link']].map(([k, l, t]) => `<button type="button" data-bf="${k}" title="${t}" aria-label="${t}">${l}</button>`).join('') + `<span class="sep"></span><button type="button" data-bf="turn" title="Turn into…" aria-label="Turn into">Turn into ${ic('down', 12)}</button>`;
+  el.innerHTML = [['bold', ic('bold', 15), '加粗'], ['italic', ic('italic', 15), '斜体'], ['strike', ic('strike', 15), '删除线'], ['code', ic('code', 15), '代码'], ['mark', ic('highlight', 15), '高亮'], ['link', ic('link', 15), '链接']].map(([k, l, t]) => `<button type="button" data-bf="${k}" title="${t}" aria-label="${t}">${l}</button>`).join('') + `<span class="sep"></span><button type="button" data-bf="turn" title="转换为…" aria-label="转换为">转换为 ${ic('down', 12)}</button>`;
   p.appendChild(el); bedPlace(inst, el, false);
 }
 function bedBlockMenu(inst, id, anchor) {
   const i = bedIdx(inst, id); if (i < 0) return; const b = inst.doc.blocks[i], textual = ['p', 'h', 'li', 'quote', 'code'].includes(b.kind);
-  const items = [...(textual ? BK_TURN.map(([k, l]) => ({ id: 'turn:' + k, label: 'Turn into ' + l.toLowerCase() })) : []), { id: 'dup', label: 'Duplicate' }, { id: 'up', label: 'Move up' }, { id: 'down', label: 'Move down' }, { id: 'copy', label: 'Copy as Markdown' }, { id: 'del', label: 'Delete block' }];
+  const items = [...(textual ? BK_TURN.map(([k, l]) => ({ id: 'turn:' + k, label: '转换为' + l })) : []), { id: 'dup', label: '复制块' }, { id: 'up', label: '上移' }, { id: 'down', label: '下移' }, { id: 'copy', label: '以 Markdown 复制' }, { id: 'del', label: '删除块' }];
   inst.menu = { type: 'block', bid: id, start: -1, q: '', sel: 0, items: items.map(x => ({ ...x, hint: '' })) };
   const p = bedPop(inst); p.innerHTML = bedMenuHtml(inst); const el = p.firstChild, bk = inst.host.querySelector(`.bk[data-b="${id}"]`);
   el.classList.add('bed-bm'); el.style.left = Math.max(8, Math.min((bk ? bk.offsetLeft : 0) + 8, inst.host.clientWidth - 250)) + 'px'; el.style.top = (bk ? bk.offsetTop + 28 : 0) + 'px';
@@ -202,7 +202,7 @@ async function bedBlockAct(inst, c) {
   if (c.id.startsWith('turn:')) { blkTurn(b, c.id.slice(5)); inst.act = i; bedPaint(inst, { pos: Infinity }); }
   else if (c.id === 'dup') { const f = blkDuplicate(inst.doc, i); inst.act = f.i; bedPaint(inst, { pos: Infinity }); }
   else if (c.id === 'up' || c.id === 'down') { blkMove(inst.doc, i, i + (c.id === 'up' ? -1 : 1)); inst.act = -1; bedPaint(inst); }
-  else if (c.id === 'copy') { try { await navigator.clipboard.writeText(blkSrc(b)); toast('Copied'); } catch (e) { toast('Could not copy'); } return; }
+  else if (c.id === 'copy') { try { await navigator.clipboard.writeText(blkSrc(b)); toast('已复制'); } catch (e) { toast('无法复制'); } return; }
   else if (c.id === 'del') { inst.doc.blocks.splice(i, 1); if (!inst.doc.blocks.length) inst.doc.blocks.push(bkMake('p')); inst.act = -1; bedPaint(inst); }
   bedCommit(inst);
 }
@@ -380,6 +380,6 @@ function bedFormat(kind) {
   const b = bedCur(inst), turn = { h: 'h2', ul: 'ul', ol: 'ol', task: 'todo', quote: 'quote' }[kind];
   if (turn) { bedSnap(inst); b.text = ta.value; if (b.kind === 'code' || b.kind === 'raw' || b.kind === 'table') return true; const same = (turn === 'h2' && b.kind === 'h') || (turn === 'ul' && b.kind === 'li' && !liInfo(b).box && liInfo(b).num == null) || (turn === 'ol' && b.kind === 'li' && liInfo(b).num != null) || (turn === 'todo' && b.kind === 'li' && liInfo(b).box) || (turn === 'quote' && b.kind === 'quote'); blkTurn(b, same ? 'p' : turn); bedPaint(inst, { pos: Infinity }); bedCommit(inst); return true; }
   if (kind === 'hr') { bedSnap(inst); b.text = ta.value; const f = blkInsertAfter(inst.doc, inst.act, 'raw', '---'); inst.act = f.i; bedPaint(inst, { pos: 0 }); bedCommit(inst); return true; }
-  if (kind === 'table') { bedSnap(inst); b.text = ta.value; const f = blkInsertAfter(inst.doc, inst.act, 'table', '| Column | Column |\n|---|---|\n|  |  |'); inst.act = f.i; bedPaint(inst, { pos: 0 }); bedCommit(inst); return true; }
+  if (kind === 'table') { bedSnap(inst); b.text = ta.value; const f = blkInsertAfter(inst.doc, inst.act, 'table', '| 列 | 列 |\n|---|---|\n|  |  |'); inst.act = f.i; bedPaint(inst, { pos: 0 }); bedCommit(inst); return true; }
   bedSnap(inst); mdFormat(kind, ta); return true;
 }
