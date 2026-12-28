@@ -18,9 +18,9 @@ class OpenTickHabitsWidget : OtBaseWidget() {
         val flipped = OtData.pending(context, "habit")
         var done = 0
         for (i in 0 until total) { val o = arr?.optJSONObject(i) ?: continue; if (o.optBoolean("d", false) != (o.optString("id") in flipped)) done++ }
-        head(context, id, rv, th, H, "Habits", if (total > 0) "$done/$total today" else "", "page", "habits", "page", "habits")
+        head(context, id, rv, th, H, "习惯", if (total > 0) "今日 $done/$total" else "", "page", "habits", "page", "habits")
         val rowsFit = fit(manager, id, 49, 60, ROWS)
-        emptyText(rv, th, H, data, total == 0, "No habits yet")
+        emptyText(rv, th, H, data, total == 0, "还没有习惯")
         clearRows(rv, H)
         val shown = minOf(rowsFit, total)
         for (n in 0 until shown) {
@@ -37,7 +37,7 @@ class OpenTickHabitsWidget : OtBaseWidget() {
             row.setTextViewText(R.id.ot_rh_name, o.optString("n"))
             row.setTextColor(R.id.ot_rh_name, th.text)
             val streak = o.optInt("s", 0)
-            row.setTextViewText(R.id.ot_rh_streak, if (streak > 0) "🔥 $streak ${o.optString("u", "day")} streak" else "No streak yet")
+            row.setTextViewText(R.id.ot_rh_streak, if (streak > 0) "🔥 已连续 $streak ${o.optString("u", "天")}" else "还没有连续记录")
             row.setTextColor(R.id.ot_rh_streak, th.muted)
             row.setImageViewResource(R.id.ot_rh_check, if (on) R.drawable.ot_widget_check_on else R.drawable.ot_widget_check_off)
             OtUi.tint(row, R.id.ot_rh_check, if (on) col else th.muted)
