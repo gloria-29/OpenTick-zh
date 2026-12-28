@@ -49,7 +49,7 @@ function pkrKeepDefs(list) {
     if (!d || typeof d !== 'object' || !/^[a-z0-9][a-z0-9-]{0,29}$/.test(d.id || '') || seen[d.id] || (d.kind !== 'date' && d.kind !== 'repeat')) continue; seen[d.id] = 1;
     const e = d.every && typeof d.every === 'object' ? d.every : {}, unit = ['day', 'week', 'month'].includes(e.unit) ? e.unit : 'day', nn = Math.min(365, Math.max(1, Math.round(+e.n) || 1));
     const bf = [...new Set((Array.isArray(d.before) ? d.before : [0]).filter(x => Number.isFinite(x) && x >= 0 && x <= 43200).map(Math.round))].sort((a, b) => a - b).slice(0, 5), sw = d.skipWhen && typeof d.skipWhen === 'object' && sid(d.skipWhen.field) ? { field: sid(d.skipWhen.field), equals: String(d.skipWhen.equals == null ? '' : d.skipWhen.equals).slice(0, 60) } : null;
-    out.push({ id: d.id, name: String(d.name || '').trim().slice(0, 40) || 'Reminder', kind: d.kind, field: d.kind === 'date' ? sid(d.field) : '', before: bf.length ? bf : [0], time: /^([01]\d|2[0-3]):[0-5]\d$/.test(d.time || '') ? d.time : '09:00',
+    out.push({ id: d.id, name: String(d.name || '').trim().slice(0, 40) || '提醒', kind: d.kind, field: d.kind === 'date' ? sid(d.field) : '', before: bf.length ? bf : [0], time: /^([01]\d|2[0-3]):[0-5]\d$/.test(d.time || '') ? d.time : '09:00',
       every: { n: nn, unit }, days: [...new Set((Array.isArray(d.days) ? d.days : []).filter(x => Number.isInteger(x) && x >= 0 && x <= 6))].sort(), from: sid(d.from), until: sid(d.until), scope: d.scope === 'section' && d.kind === 'repeat' ? 'section' : 'entry',
       title: String(d.title || '').slice(0, 120), body: String(d.body || '').slice(0, 200), on: d.on !== false, skipDone: d.skipDone !== false, skipWhen: sw });
   }
@@ -62,31 +62,31 @@ function pkrMapDefs(defs, ids) {
 }
 // packClean hook: the reminders of a raw section, checked against its fields and against the permissions the pack asks for
 function packRemindersClean(raw, section, fields, warn, perms) {
-  if (raw == null) return []; if (!Array.isArray(raw)) { warn.push(`“${section.name}” has reminders in a form OpenTick does not understand, so they were left out.`); return []; }
+  if (raw == null) return []; if (!Array.isArray(raw)) { warn.push(`“${section.name}”的提醒格式不是 OpenTick 能理解的形式，因此已略过。`); return []; }
   if (!raw.length) return [];
   const asked = new Set(perms ? perms.sections.flatMap(s => s.capabilities.map(c => pkpKey(s.id, c.id))) : []);
-  if (!asked.has('reminders.create_reminder')) { warn.push(`The reminders of “${section.name}” need the permission reminders.create_reminder, which the pack does not ask for, so they were left out.`); return []; }
+  if (!asked.has('reminders.create_reminder')) { warn.push(`“${section.name}”的提醒需要权限 reminders.create_reminder，但扩展包未请求该权限，因此已略过。`); return []; }
   const type = Object.fromEntries(fields.map(f => [f.key, f.type])), out = [];
   for (const d of pkrKeepDefs(raw)) {
-    if (d.kind === 'date' && type[d.field] !== 'date') { warn.push(`The reminder “${d.name}” of “${section.name}” needs a date field and “${d.field || '?'}” is not one, so it was left out.`); continue; }
-    for (const k of ['from', 'until']) if (d[k] && type[d[k]] !== 'date') { warn.push(`The reminder “${d.name}” has a “${k}” that is not a date field of “${section.name}”; it was ignored.`); d[k] = ''; }
-    if (d.skipWhen && !type[d.skipWhen.field]) { warn.push(`The reminder “${d.name}” refers to a field that “${section.name}” does not have; that condition was ignored.`); d.skipWhen = null; }
+    if (d.kind === 'date' && type[d.field] !== 'date') { warn.push(`“${section.name}”的提醒“${d.name}”需要日期字段，而“${d.field || '?'}”不是日期字段，因此已略过。`); continue; }
+    for (const k of ['from', 'until']) if (d[k] && type[d[k]] !== 'date') { warn.push(`提醒“${d.name}”的“${k}”不是“${section.name}”的日期字段；已忽略。`); d[k] = ''; }
+    if (d.skipWhen && !type[d.skipWhen.field]) { warn.push(`提醒“${d.name}”引用了“${section.name}”没有的字段；该条件已忽略。`); d.skipWhen = null; }
     out.push(d);
   }
-  if (raw.length > 8) warn.push(`Only the first 8 reminders of “${section.name}” were read.`);
+  if (raw.length > 8) warn.push(`仅读取了“${section.name}”的前 8 个提醒。`);
   return out;
 }
 
 /* ---------- permissions: what a pack may do with reminders (§9) ---------- */
-pkRegisterTarget({ id: 'reminders', name: 'Reminders', caps: {
-  create_reminder: pkaCap('create', 'Remind you about its entries', () => 'Show notifications for its own entries at the times it declares (a due date, a repeat) and add one-off reminders to them. It does not touch the reminders on your tasks.'),
-  view_own_reminders: pkaCap('read', 'See its own reminders', () => 'See which reminders this pack has set up and when they are due.'),
-  view_user_reminders: pkaCap('read', 'See your reminders', s => `See when your own reminders on tasks are due${(s.fields || []).length ? ': ' + (s.fields || []).join(' and ') : ''}. Nothing else about the tasks.`, { fields: ['title', 'time'], defFields: ['time'] }),
-  edit_own_reminders: pkaCap('modify', 'Change its own reminders', () => 'Change the time of reminders this pack set up.', { records: ['pack-created'] }),
-  edit_user_reminders: pkaCap('modify', 'Change your reminders', () => 'Add or remove a reminder on one of your tasks, or change the time of a reminder you added to its entries.'),
-  cancel_own_reminders: pkaCap('delete', 'Cancel its own reminders', () => 'Cancel reminders this pack set up. Nothing of yours.', { records: ['pack-created'] }),
-  cancel_user_reminders: pkaCap('delete', 'Cancel your reminders', () => 'Cancel a reminder on one of your tasks, or one you added to its entries.'),
-  snooze_dismiss: pkaCap('modify', 'Snooze or dismiss its reminders', () => 'Snooze or dismiss reminders this pack set up. Not yours.', { records: ['pack-created'] }),
+pkRegisterTarget({ id: 'reminders', name: '提醒', caps: {
+  create_reminder: pkaCap('create', '提醒你其条目', () => '在其声明的时间（截止日期、重复）为它自己的条目显示通知，并为它们添加一次性提醒。它不会触碰你任务上的提醒。'),
+  view_own_reminders: pkaCap('read', '查看它自己的提醒', () => '查看此扩展包设置了哪些提醒以及它们何时到期。'),
+  view_user_reminders: pkaCap('read', '查看你的提醒', s => `查看你任务上自己的提醒何时到期${(s.fields || []).length ? '：' + (s.fields || []).map(f => ({ title: '标题', time: '时间' })[f] || f).join('和') : ''}。不查看任务的其他内容。`, { fields: ['title', 'time'], defFields: ['time'] }),
+  edit_own_reminders: pkaCap('modify', '更改它自己的提醒', () => '更改此扩展包设置的提醒的时间。', { records: ['pack-created'] }),
+  edit_user_reminders: pkaCap('modify', '更改你的提醒', () => '在你的某个任务上添加或移除提醒，或更改你为其条目添加的提醒的时间。'),
+  cancel_own_reminders: pkaCap('delete', '取消它自己的提醒', () => '取消此扩展包设置的提醒。不取消你的提醒。', { records: ['pack-created'] }),
+  cancel_user_reminders: pkaCap('delete', '取消你的提醒', () => '取消你某个任务上的提醒，或你为其条目添加的提醒。'),
+  snooze_dismiss: pkaCap('modify', '稍后提醒或关闭其提醒', () => '稍后提醒或关闭此扩展包设置的提醒。不处理你的提醒。', { records: ['pack-created'] }),
 } });
 // who made a reminder: the app wrote it down in the record (declared reminders belong to their pack; a one-off says who added it)
 function pkrOwns(packId, id) {
@@ -145,10 +145,10 @@ function pkrEntries(from, to, add, day0, days, only) {
           const rec = eff.rec || idx.get(pkrRecId(pr.packId, e ? e.id : '', def.id)), ackOf = o => (rec ? rec.ack[o] : null);
           if (e && pkrDone(def, s, e)) continue;
           const open = scopeSec ? xsEntries(s).filter(x => !pkrDone(def, s, x)) : null; if (scopeSec && !open.length) continue;
-          const title = pkrFill(def.title || (e ? '{title}' : def.name), s, e) || def.name, body0 = pkrFill(def.body, s, e) || (scopeSec ? `${plural(open.length, 'entry').replace('entrys', 'entries')} in ${s.name}` : s.name);
+          const title = pkrFill(def.title || (e ? '{title}' : def.name), s, e) || def.name, body0 = pkrFill(def.body, s, e) || (scopeSec ? `${s.name}中有 ${open.length} 个条目` : s.name);
           if (def.kind === 'date') {
             const d = xfdStored(s, e, def.field); if (!/^\d{4}-\d\d-\d\d$/.test(d || '')) continue;
-            for (const off of eff.bf) { const at = pkrTime(`${d}T${eff.tm}`) - off * 60000, togo = off >= 1440 ? plural(Math.round(off / 1440), 'day') : off >= 60 ? plural(Math.round(off / 60), 'hour') : plural(off, 'minute'); emit(s, e, def.id, `${d}|${eff.tm}|${off}`, at, ackOf(`${d}|${eff.tm}|${off}`), title, off ? `${body0} · ${togo} to go` : body0); }
+            for (const off of eff.bf) { const at = pkrTime(`${d}T${eff.tm}`) - off * 60000, togo = off >= 1440 ? Math.round(off / 1440) + ' 天' : off >= 60 ? Math.round(off / 60) + ' 小时' : off + ' 分钟'; emit(s, e, def.id, `${d}|${eff.tm}|${off}`, at, ackOf(`${d}|${eff.tm}|${off}`), title, off ? `${body0} · 还有 ${togo}` : body0); }
           } else {
             const startK = def.from && e && /^\d{4}-\d\d-\d\d$/.test(xfdStored(s, e, def.from) || '') ? xfdStored(s, e, def.from) : ymd(new Date(e ? e.created : s.created || Date.now())), untilK = def.until && e && /^\d{4}-\d\d-\d\d$/.test(xfdStored(s, e, def.until) || '') ? xfdStored(s, e, def.until) : '';
             for (let i = 0; i <= days; i++) { const k = ymd(addDays(day0, i)); if (!pkrRepeatsOn(def, startK, k, untilK)) continue; emit(s, e, def.id, `${k}|${eff.tm}`, pkrTime(`${k}T${eff.tm}`), ackOf(`${k}|${eff.tm}`), title, body0); }
@@ -192,7 +192,7 @@ function pkrOpen(x) { const e = S.centries.find(c => c.id === x.id), s = S.csect
 function pkrFired(x) {
   const r = S.pkrem.find(q => q.id === pkrRecId(x.pk, x.id, x.rid)), cur = r && r.ack[x.occ];
   if (!cur || pkrRank(cur.s) < 2) pkrAck(x.pk, x.id, x.rid, x.occ, 'n');
-  try { if (typeof document === 'undefined' || !document.hidden) toast(x.title, { label: x.id ? 'Open' : 'Show', fn: () => pkrOpen(x) }); } catch (e) { /* the notification was enough */ }
+  try { if (typeof document === 'undefined' || !document.hidden) toast(x.title, { label: x.id ? '打开' : '显示', fn: () => pkrOpen(x) }); } catch (e) { /* the notification was enough */ }
 }
 // snooze / dismiss one upcoming occurrence (from pkrUpcoming)
 function pkrAckOcc(u, kind, mins) { pkrAck(u.pk, u.id, u.rid, u.occ, kind, kind === 'z' ? Date.now() + Math.max(1, Math.min(10080, mins | 0 || 10)) * 60000 : 0); return true; }
@@ -211,9 +211,9 @@ function pkrMethods(packId, k) {
   return {
     remindCreate(entryId, o = {}) {
       const g = gate('remind-create', T, 'create_reminder', {}, ''); if (g.fail) return g.fail; const x = pkrEntry(packId, entryId);
-      if (!x) return bad('remind-create', 'create_reminder', 'A pack can only add reminders to its own entries.', entryId);
-      if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(o.at || '')) return bad('remind-create', 'create_reminder', 'A reminder needs a date and time like 2027-01-31T09:00.', entryId);
-      const id = pkrAddOnce(packId, x.e.id, o.at, o.title, 'pack'); if (!id) return bad('remind-create', 'create_reminder', 'That entry has too many reminders.', entryId); return done('remind-create', T, 'create_reminder', id, { id });
+      if (!x) return bad('remind-create', 'create_reminder', '扩展包只能为它自己的条目添加提醒。', entryId);
+      if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(o.at || '')) return bad('remind-create', 'create_reminder', '提醒需要类似 2027-01-31T09:00 的日期和时间。', entryId);
+      const id = pkrAddOnce(packId, x.e.id, o.at, o.title, 'pack'); if (!id) return bad('remind-create', 'create_reminder', '该条目的提醒过多。', entryId); return done('remind-create', T, 'create_reminder', id, { id });
     },
     remindList(entryId) {
       const g = gate('remind-list', T, 'view_own_reminders', {}, ''); if (g.fail) return g.fail; const out = [];
@@ -227,34 +227,34 @@ function pkrMethods(packId, k) {
     },
     remindEdit(id, o = {}) {
       const g = gate('remind-edit', T, 'edit_own_reminders', { recordId: id }, id); if (g.fail) return g.fail; const x = own(id);
-      if (!x) return bad('remind-edit', 'edit_own_reminders', 'That reminder is gone.', id);
-      if (x.oid) { if (!pkrEditOnce(id, o)) return bad('remind-edit', 'edit_own_reminders', 'That reminder cannot be changed.', id); } else if (/^([01]\d|2[0-3]):[0-5]\d$/.test(o.time || '')) pkrSet(packId, x.r.eid, x.r.rid, { tm: o.time }); else return bad('remind-edit', 'edit_own_reminders', 'Give a time like 18:30.', id);
+      if (!x) return bad('remind-edit', 'edit_own_reminders', '该提醒已不存在。', id);
+      if (x.oid) { if (!pkrEditOnce(id, o)) return bad('remind-edit', 'edit_own_reminders', '无法更改该提醒。', id); } else if (/^([01]\d|2[0-3]):[0-5]\d$/.test(o.time || '')) pkrSet(packId, x.r.eid, x.r.rid, { tm: o.time }); else return bad('remind-edit', 'edit_own_reminders', '请提供类似 18:30 的时间。', id);
       return done('remind-edit', T, 'edit_own_reminders', id);
     },
     remindEditUser(id, o = {}) { // a task of yours: add or remove "N minutes before"; or a reminder you added to one of its entries: change its time
       const g = gate('remind-user-edit', T, 'edit_user_reminders', {}, id); if (g.fail) return g.fail;
-      const x = pkrOnce(id); if (x && x.r.packId === packId && x.o.by === 'user') { if (!pkrEditOnce(id, o)) return bad('remind-user-edit', 'edit_user_reminders', 'That reminder cannot be changed.', id); return done('remind-user-edit', T, 'edit_user_reminders', id); }
-      const t = S.tasks.find(q => q.id === id && !q.deleted); if (!t) return bad('remind-user-edit', 'edit_user_reminders', 'That reminder is gone.', id);
-      const m = Math.round(+o.add); if (!(m >= 0 && m <= 43200)) return bad('remind-user-edit', 'edit_user_reminders', 'Give the minutes before, like { add: 30 }.', id);
+      const x = pkrOnce(id); if (x && x.r.packId === packId && x.o.by === 'user') { if (!pkrEditOnce(id, o)) return bad('remind-user-edit', 'edit_user_reminders', '无法更改该提醒。', id); return done('remind-user-edit', T, 'edit_user_reminders', id); }
+      const t = S.tasks.find(q => q.id === id && !q.deleted); if (!t) return bad('remind-user-edit', 'edit_user_reminders', '该提醒已不存在。', id);
+      const m = Math.round(+o.add); if (!(m >= 0 && m <= 43200)) return bad('remind-user-edit', 'edit_user_reminders', '请提供提前的分钟数，例如 { add: 30 }。', id);
       remsSet(t, [...remsOf(t), m]); save(); return done('remind-user-edit', T, 'edit_user_reminders', id);
     },
     remindCancel(id) {
-      const g = gate('remind-cancel', T, 'cancel_own_reminders', { recordId: id }, id); if (g.fail) return g.fail; const x = own(id); if (!x) return bad('remind-cancel', 'cancel_own_reminders', 'That reminder is gone.', id);
+      const g = gate('remind-cancel', T, 'cancel_own_reminders', { recordId: id }, id); if (g.fail) return g.fail; const x = own(id); if (!x) return bad('remind-cancel', 'cancel_own_reminders', '该提醒已不存在。', id);
       if (x.oid) pkrDelOnce(id); else pkrSet(packId, x.r.eid, x.r.rid, { on: false }); return done('remind-cancel', T, 'cancel_own_reminders', id);
     },
     remindCancelUser(id, o = {}) {
       const g = gate('remind-user-cancel', T, 'cancel_user_reminders', {}, id); if (g.fail) return g.fail;
       const x = pkrOnce(id); if (x && x.r.packId === packId && x.o.by === 'user') { pkrDelOnce(id); return done('remind-user-cancel', T, 'cancel_user_reminders', id); }
-      const t = S.tasks.find(q => q.id === id && !q.deleted); if (!t) return bad('remind-user-cancel', 'cancel_user_reminders', 'That reminder is gone.', id);
+      const t = S.tasks.find(q => q.id === id && !q.deleted); if (!t) return bad('remind-user-cancel', 'cancel_user_reminders', '该提醒已不存在。', id);
       remsSet(t, remsOf(t).filter(r => r !== (typeof o.minutes === 'number' ? o.minutes : o.at))); save(); return done('remind-user-cancel', T, 'cancel_user_reminders', id);
     },
     remindSnooze(id, minutes) { return ack(id, 'z', minutes, 'remind-snooze'); },
     remindDismiss(id) { return ack(id, 'd', 0, 'remind-dismiss'); },
   };
   function ack(id, kind, minutes, op) {
-    const g = gate(op, T, 'snooze_dismiss', { recordId: id }, id); if (g.fail) return g.fail; const x = own(id); if (!x) return bad(op, 'snooze_dismiss', 'That reminder is gone.', id);
+    const g = gate(op, T, 'snooze_dismiss', { recordId: id }, id); if (g.fail) return g.fail; const x = own(id); if (!x) return bad(op, 'snooze_dismiss', '该提醒已不存在。', id);
     const e = pkrEntry(packId, x.r.eid), next = e ? pkrUpcoming(e.s, e.e, 20).find(u => u.rid === x.r.rid || (x.oid && u.occ === x.oid)) : null;
-    if (!next) return bad(op, 'snooze_dismiss', 'Nothing is due to snooze or dismiss.', id);
+    if (!next) return bad(op, 'snooze_dismiss', '没有可稍后提醒或关闭的到期提醒。', id);
     pkrAckOcc(next, kind, minutes); return done(op, T, 'snooze_dismiss', id);
   }
 }
@@ -265,21 +265,21 @@ function pkrEntryBlock(s, e) {
   if (!s.packId) return '';
   const idx = pkrIndex(), defs = (s.reminders || []).filter(d => d.scope !== 'section'), can = pkCan(s.packId, 'reminders', 'create_reminder'), up = pkrUpcoming(s, e, 4), rec = idx.get(pkrRecId(s.packId, e.id, ''));
   const once = rec ? Object.keys(rec.once).filter(o => !rec.once[o].x).map(o => ({ oid: o, ...rec.once[o] })).sort((a, b) => (a.at < b.at ? -1 : 1)) : [];
-  const unit = b => (b >= 1440 ? plural(Math.round(b / 1440), 'day') : b >= 60 ? plural(Math.round(b / 60), 'hour') : plural(b, 'minute'));
-  const rows = defs.map(d => { const eff = pkrEff(idx, s.packId, d, e.id); return `<label class="pkr-r"><input type="checkbox" data-pkrt="${esc(d.id)}"${eff.on ? ' checked' : ''}><span><b>${esc(d.name)}</b><small>${d.kind === 'date' ? eff.bf.map(b => (b ? unit(b) + ' before' : 'at the time')).join(', ') : 'repeats'} · ${esc(fmtTime(eff.tm))}</small></span><input type="time" data-pkrm="${esc(d.id)}" value="${esc(eff.tm)}" aria-label="Time for ${esc(d.name)}"></label>`; }).join('');
-  const warn = defs.length && !can.ok ? `<p class="pkp-warn">${ic('alert', 14)} ${esc(can.why)} <button type="button" class="btn sm" data-pkpperm="${esc(s.packId)}">Review permissions</button></p>` : '';
-  const next = up.length ? `<div class="pkr-up">${up.map((u, i) => `<div class="pkr-u"><span>${ic('bell', 12)} ${esc(pkrWhen(u.at))} · ${esc(u.title)}</span><button type="button" class="btn sm" data-pkrz="${i}">Snooze 1 h</button><button type="button" class="btn sm" data-pkrx="${i}">Dismiss</button></div>`).join('')}</div>` : '';
-  const mine = once.length ? `<div class="pkr-up">${once.map(o => `<div class="pkr-u"><span>${ic('bell', 12)} ${esc(pkrWhen(pkrTime(o.at)))}${o.t ? ' · ' + esc(o.t) : ''}${o.by === 'pack' ? ' · set by the pack' : ''}</span><button type="button" class="btn sm" data-pkrd="${esc(o.oid)}" aria-label="Remove this reminder">${ic('x', 12)}</button></div>`).join('')}</div>` : '';
-  const add = `<div class="pkr-add"><input type="date" data-pkrad value="${esc(ymd(addDays(new Date(), 1)))}" aria-label="Reminder date"><input type="time" data-pkrah value="09:00" aria-label="Reminder time"><input data-pkran maxlength="80" placeholder="What for (optional)" aria-label="What the reminder says"><button type="button" class="btn sm" data-pkrnew="${esc(e.id)}">${ic('plus', 12)} Remind me</button></div>`;
-  return `<div class="pkr-box" data-pkrbox="${esc(e.id)}"><h4>${ic('bell', 14)} Reminders</h4>${warn}${rows}${next}${mine}${add}<p class="hint">Changes here are saved as you make them. A reminder on an entry you have ticked as done stays quiet.</p></div>`;
+  const unit = b => (b >= 1440 ? Math.round(b / 1440) + ' 天' : b >= 60 ? Math.round(b / 60) + ' 小时' : b + ' 分钟');
+  const rows = defs.map(d => { const eff = pkrEff(idx, s.packId, d, e.id); return `<label class="pkr-r"><input type="checkbox" data-pkrt="${esc(d.id)}"${eff.on ? ' checked' : ''}><span><b>${esc(d.name)}</b><small>${d.kind === 'date' ? eff.bf.map(b => (b ? '提前 ' + unit(b) : '准时')).join('、') : '重复'} · ${esc(fmtTime(eff.tm))}</small></span><input type="time" data-pkrm="${esc(d.id)}" value="${esc(eff.tm)}" aria-label="${esc(d.name)}的时间"></label>`; }).join('');
+  const warn = defs.length && !can.ok ? `<p class="pkp-warn">${ic('alert', 14)} ${esc(can.why)} <button type="button" class="btn sm" data-pkpperm="${esc(s.packId)}">查看权限</button></p>` : '';
+  const next = up.length ? `<div class="pkr-up">${up.map((u, i) => `<div class="pkr-u"><span>${ic('bell', 12)} ${esc(pkrWhen(u.at))} · ${esc(u.title)}</span><button type="button" class="btn sm" data-pkrz="${i}">稍后 1 小时</button><button type="button" class="btn sm" data-pkrx="${i}">关闭</button></div>`).join('')}</div>` : '';
+  const mine = once.length ? `<div class="pkr-up">${once.map(o => `<div class="pkr-u"><span>${ic('bell', 12)} ${esc(pkrWhen(pkrTime(o.at)))}${o.t ? ' · ' + esc(o.t) : ''}${o.by === 'pack' ? ' · 由扩展包设置' : ''}</span><button type="button" class="btn sm" data-pkrd="${esc(o.oid)}" aria-label="移除此提醒">${ic('x', 12)}</button></div>`).join('')}</div>` : '';
+  const add = `<div class="pkr-add"><input type="date" data-pkrad value="${esc(ymd(addDays(new Date(), 1)))}" aria-label="提醒日期"><input type="time" data-pkrah value="09:00" aria-label="提醒时间"><input data-pkran maxlength="80" placeholder="提醒内容（可选）" aria-label="提醒内容"><button type="button" class="btn sm" data-pkrnew="${esc(e.id)}">${ic('plus', 12)} 提醒我</button></div>`;
+  return `<div class="pkr-box" data-pkrbox="${esc(e.id)}"><h4>${ic('bell', 14)} 提醒</h4>${warn}${rows}${next}${mine}${add}<p class="hint">此处更改会随做随存。你已勾选为已完成的条目上的提醒会保持安静。</p></div>`;
 }
 const pkrRedraw = (m, s, stored) => { const el = $('.pkr-box', m), fresh = stored && S.centries.find(x => x.id === stored.id); if (!el || !fresh) return; const tmp = document.createElement('div'); tmp.innerHTML = pkrEntryBlock(s, fresh); if (tmp.firstElementChild) el.replaceWith(tmp.firstElementChild); };
 // the entry editor calls this first; it returns true when the click was one of ours
 function pkrEntryClick(ev, m, s, stored) {
   const t = ev.target, hit = sel => (t.closest ? t.closest(sel) : null); if (!stored) return false;
-  const nw = hit('[data-pkrnew]'); if (nw) { const d = $('[data-pkrad]', m).value, h = $('[data-pkrah]', m).value, n = $('[data-pkran]', m).value; if (!/^\d{4}-\d\d-\d\d$/.test(d) || !/^\d\d:\d\d$/.test(h)) { toast('Choose a date and time'); return true; } if (!pkrRemindMe(s, stored, `${d}T${h}`, n)) toast('That entry has too many reminders'); else { toast('Reminder added'); sfx('add'); } pkrRedraw(m, s, stored); return true; }
+  const nw = hit('[data-pkrnew]'); if (nw) { const d = $('[data-pkrad]', m).value, h = $('[data-pkrah]', m).value, n = $('[data-pkran]', m).value; if (!/^\d{4}-\d\d-\d\d$/.test(d) || !/^\d\d:\d\d$/.test(h)) { toast('请选择日期和时间'); return true; } if (!pkrRemindMe(s, stored, `${d}T${h}`, n)) toast('该条目的提醒过多'); else { toast('提醒已添加'); sfx('add'); } pkrRedraw(m, s, stored); return true; }
   const del = hit('[data-pkrd]'); if (del) { pkrDelOnce(`${pkrRecId(s.packId, stored.id, '')}.${del.dataset.pkrd}`); pkrRedraw(m, s, stored); return true; }
-  const z = hit('[data-pkrz]') || hit('[data-pkrx]'); if (z) { const snooze = z.dataset.pkrz != null, u = pkrUpcoming(s, stored, 4)[+(snooze ? z.dataset.pkrz : z.dataset.pkrx)]; if (u) { pkrAckOcc(u, snooze ? 'z' : 'd', 60); toast(snooze ? 'Snoozed for an hour' : 'Dismissed'); } pkrRedraw(m, s, stored); return true; }
+  const z = hit('[data-pkrz]') || hit('[data-pkrx]'); if (z) { const snooze = z.dataset.pkrz != null, u = pkrUpcoming(s, stored, 4)[+(snooze ? z.dataset.pkrz : z.dataset.pkrx)]; if (u) { pkrAckOcc(u, snooze ? 'z' : 'd', 60); toast(snooze ? '已稍后 1 小时提醒' : '已关闭'); } pkrRedraw(m, s, stored); return true; }
   return false;
 }
 // switches and times of the reminders on one entry (change events)
@@ -292,10 +292,10 @@ function pkrEntryChange(ev, m, s, stored) {
 // Settings → the reminders of one pack, and how devices share the notifying
 function pkrSettingsHtml(packId) {
   const secs = S.csections.filter(s => s.packId === packId && (s.reminders || []).length), idx = pkrIndex(), can = pkCan(packId, 'reminders', 'create_reminder');
-  const rows = secs.map(s => `<h5>${esc(s.name)}</h5>` + s.reminders.map(d => { const eff = pkrEff(idx, packId, d, ''); return `<div class="pkr-r"><label><input type="checkbox" data-pkrsec="${esc(s.id)}:${esc(d.id)}"${eff.on ? ' checked' : ''}> <b>${esc(d.name)}</b></label><small>${esc(d.scope === 'section' ? 'for the whole section' : 'for each entry')} · ${d.kind === 'date' ? 'before a date' : 'repeats'}</small><input type="time" data-pkrsm="${esc(s.id)}:${esc(d.id)}" value="${esc(eff.tm)}" aria-label="Time for ${esc(d.name)}"></div>`; }).join('')).join('');
-  return `<h3>Reminders · ${esc((pksRec(packId) || {}).name || packId)}</h3>${rows || '<p class="hint">This pack does not set any reminders.</p>'}`
+  const rows = secs.map(s => `<h5>${esc(s.name)}</h5>` + s.reminders.map(d => { const eff = pkrEff(idx, packId, d, ''); return `<div class="pkr-r"><label><input type="checkbox" data-pkrsec="${esc(s.id)}:${esc(d.id)}"${eff.on ? ' checked' : ''}> <b>${esc(d.name)}</b></label><small>${esc(d.scope === 'section' ? '针对整个分区' : '针对每个条目')} · ${d.kind === 'date' ? '在日期之前' : '重复'}</small><input type="time" data-pkrsm="${esc(s.id)}:${esc(d.id)}" value="${esc(eff.tm)}" aria-label="${esc(d.name)}的时间"></div>`; }).join('')).join('');
+  return `<h3>提醒 · ${esc((pksRec(packId) || {}).name || packId)}</h3>${rows || '<p class="hint">此扩展包不设置任何提醒。</p>'}`
     + (secs.length && !can.ok ? `<p class="pkp-warn">${ic('alert', 14)} ${esc(can.why)}</p>` : '')
-    + `<h5>On your devices</h5><label class="pkr-pol"><span>When a reminder is due</span><select data-pkrpol>${opts([['all', 'Notify on every device'], ['first', 'Notify on the first device that gets it; the others stay quiet once they know']], pkrPolicy())}</select></label><p class="hint">Dismissing or snoozing on one device applies to all of them. Notifications also need the operating system to allow OpenTick to show them; that is separate from the pack’s permissions.</p><div class="mact"><span class="sp"></span><button type="button" class="pri" data-m="no">Done</button></div>`;
+    + `<h5>在你的设备上</h5><label class="pkr-pol"><span>提醒到期时</span><select data-pkrpol>${opts([['all', '在每台设备上通知'], ['first', '在最先收到它的设备上通知；其他设备得知后保持安静']], pkrPolicy())}</select></label><p class="hint">在一台设备上关闭或稍后提醒适用于所有设备。通知还需要操作系统允许 OpenTick 显示它们；这与扩展包的权限无关。</p><div class="mact"><span class="sp"></span><button type="button" class="pri" data-m="no">完成</button></div>`;
 }
 function pkrManager(packId, after) {
   openModal(pkrSettingsHtml(packId), m => {
@@ -303,4 +303,4 @@ function pkrManager(packId, after) {
     m.onclick = e => { if (e.target.closest('[data-m]') || e.target.classList.contains('mback')) { closeModal(); if (after) after(); } };
   });
 }
-function pkrSettingsBtn(packId) { return S.csections.some(s => s.packId === packId && (s.reminders || []).length) ? `<button type="button" class="btn sm" data-m="pkrset" data-id="${esc(packId)}">Reminders</button>` : ''; }
+function pkrSettingsBtn(packId) { return S.csections.some(s => s.packId === packId && (s.reminders || []).length) ? `<button type="button" class="btn sm" data-m="pkrset" data-id="${esc(packId)}">提醒</button>` : ''; }
