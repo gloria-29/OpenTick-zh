@@ -5,16 +5,16 @@
 const SFX = { ctx: null, master: null, last: {} };
 // note = [frequency Hz, start s, length s, wave, gain, bell]; "bell" adds a soft overtone for a glassy ring
 const SOUNDS = {
-  done: { label: 'Task complete', n: [[659.25, 0, .16, 'sine', 1, 1], [987.77, .075, .34, 'sine', .95, 1], [1318.5, .15, .5, 'sine', .35, 1]], buzz: [12] },
-  undo: { label: 'Reopen', n: [[392, 0, .09, 'triangle', .8], [311.13, .07, .14, 'triangle', .7]], buzz: [8] },
-  tick: { label: 'Tick (subtask, checklist)', n: [[1046.5, 0, .07, 'triangle', .7]], buzz: [6] },
-  add: { label: 'Task added', n: [[523.25, 0, .07, 'sine', .8], [783.99, .06, .12, 'sine', .8]], buzz: [6] },
-  sched: { label: 'Scheduled', n: [[587.33, 0, .06, 'sine', .8], [880, .05, .1, 'sine', .7]], buzz: [8] },
-  trash: { label: 'Deleted', n: [[330, 0, .08, 'triangle', .9], [196, .06, .18, 'triangle', .8]], buzz: [14] },
-  start: { label: 'Timer start', n: [[660, 0, .09, 'sine', .9, 1]], buzz: [10] },
-  chime: { label: 'Timer / reminder', n: [[523.25, 0, .3, 'sine', .9, 1], [659.25, .18, .3, 'sine', .9, 1], [783.99, .36, .3, 'sine', .9, 1], [1046.5, .54, .9, 'sine', .9, 1]], buzz: [30, 60, 30] },
-  streak: { label: 'Streak', n: [[523.25, 0, .12, 'triangle', .8, 1], [659.25, .09, .12, 'triangle', .8, 1], [783.99, .18, .14, 'triangle', .8, 1], [1046.5, .28, .55, 'sine', 1, 1], [1318.5, .36, .5, 'sine', .4, 1]], buzz: [10, 40, 10, 40, 24] },
-  error: { label: 'Error', n: [[196, 0, .11, 'square', .35], [174.6, .12, .16, 'square', .35]], buzz: [40, 40, 40] },
+  done: { label: '任务完成', n: [[659.25, 0, .16, 'sine', 1, 1], [987.77, .075, .34, 'sine', .95, 1], [1318.5, .15, .5, 'sine', .35, 1]], buzz: [12] },
+  undo: { label: '重新打开', n: [[392, 0, .09, 'triangle', .8], [311.13, .07, .14, 'triangle', .7]], buzz: [8] },
+  tick: { label: '勾选（子任务、清单）', n: [[1046.5, 0, .07, 'triangle', .7]], buzz: [6] },
+  add: { label: '任务已添加', n: [[523.25, 0, .07, 'sine', .8], [783.99, .06, .12, 'sine', .8]], buzz: [6] },
+  sched: { label: '已安排', n: [[587.33, 0, .06, 'sine', .8], [880, .05, .1, 'sine', .7]], buzz: [8] },
+  trash: { label: '已删除', n: [[330, 0, .08, 'triangle', .9], [196, .06, .18, 'triangle', .8]], buzz: [14] },
+  start: { label: '计时器开始', n: [[660, 0, .09, 'sine', .9, 1]], buzz: [10] },
+  chime: { label: '计时器 / 提醒', n: [[523.25, 0, .3, 'sine', .9, 1], [659.25, .18, .3, 'sine', .9, 1], [783.99, .36, .3, 'sine', .9, 1], [1046.5, .54, .9, 'sine', .9, 1]], buzz: [30, 60, 30] },
+  streak: { label: '连续打卡', n: [[523.25, 0, .12, 'triangle', .8, 1], [659.25, .09, .12, 'triangle', .8, 1], [783.99, .18, .14, 'triangle', .8, 1], [1046.5, .28, .55, 'sine', 1, 1], [1318.5, .36, .5, 'sine', .4, 1]], buzz: [10, 40, 10, 40, 24] },
+  error: { label: '错误', n: [[196, 0, .11, 'square', .35], [174.6, .12, .16, 'square', .35]], buzz: [40, 40, 40] },
 };
 const sfxDuration = k => (k === 'chime' && typeof CS !== 'undefined' && CS.buf && csMeta() ? CS.buf.duration : SOUNDS[k] ? Math.max(0.2, ...((typeof plookSound === 'function' && plookSound(k)) || SOUNDS[k]).n.map(n => n[1] + n[2])) : 0.3) + 0.1; // seconds a cue lasts, so a play button can show "playing" for as long
 const sfxCfg = () => (S.settings && S.settings.sound) || { on: true, vol: 0.7, haptic: true };
