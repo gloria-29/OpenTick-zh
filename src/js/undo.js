@@ -58,7 +58,7 @@ function undoTarget(f) {
   const ta = f ? $(f) : $('textarea[data-f="notes"]'); return ta && ta.tagName === 'TEXTAREA' ? { ta, preview: !!(ed && ed.classList.contains('ed-preview')) } : null;
 }
 // where: 'h' the header of a note editor (a mouse and keyboard), 't' that editor's tool row (a finger: the header is crowded), 'n' a task's notes
-const undoBtns = (target, where) => `<span class="ud ud-${where}" role="group" aria-label="Undo and redo"><button type="button" class="fmt" data-act="nundo" data-for="${esc(target)}" title="Undo (${SK_MAC ? '⌘' : 'Ctrl+'}Z)" aria-label="Undo" disabled>${ic('undo', 17)}</button><button type="button" class="fmt" data-act="nredo" data-for="${esc(target)}" title="Redo (${SK_MAC ? '⌘⇧Z' : 'Ctrl+Shift+Z'})" aria-label="Redo" disabled>${ic('redo', 17)}</button></span>`;
+const undoBtns = (target, where) => `<span class="ud ud-${where}" role="group" aria-label="撤销与重做"><button type="button" class="fmt" data-act="nundo" data-for="${esc(target)}" title="撤销（${SK_MAC ? '⌘' : 'Ctrl+'}Z）" aria-label="撤销" disabled>${ic('undo', 17)}</button><button type="button" class="fmt" data-act="nredo" data-for="${esc(target)}" title="重做（${SK_MAC ? '⌘⇧Z' : 'Ctrl+Shift+Z'}）" aria-label="重做" disabled>${ic('redo', 17)}</button></span>`;
 function undoPress(el, redo) {
   const t = undoTarget(el.dataset.for); if (!t) return;
   if (t.be) bedUndo(t.be, redo); else if (undoRun(t.ta, redo) && t.ta.focus) t.ta.focus();
@@ -80,11 +80,11 @@ function undoApply() { undoSoon(); }
 /* ---------- Settings → General ---------- */
 function undoSettingsHtml() {
   const n = S.settings.notes || {};
-  return `<h4 class="mh">Writing</h4><div class="mrow tight"><label class="chkl"><input type="checkbox" data-pf="notes.undoBtns"${n.undoBtns !== false ? ' checked' : ''}> Show undo and redo buttons in the notes editors</label></div>`
-    + `<div class="mrow tight"><label class="chkl"><input type="checkbox" data-pf="notes.autoList"${n.autoList !== false ? ' checked' : ''}> Continue a list when pressing Enter in the Markdown editors</label></div>`
-    + `<div class="mrow tight"><label class="chkl"><input type="checkbox" data-pf="notes.spell"${n.spell !== false ? ' checked' : ''}> Check spelling in text boxes</label></div>`
-    + `<div class="form"><label>Undo remembers<select data-pf="notes.undoDepth" data-pfn="1">${opts([[50, 'The last 50 steps'], [200, 'The last 200 steps'], [500, 'The last 500 steps'], [1000, 'The last 1000 steps']], undoDepth())}</select></label></div>`
-    + `<p class="hint">Ctrl + Z undoes and Ctrl + Shift + Z (or Ctrl + Y) redoes in every text box, including after a formatting button. Nothing is saved: closing OpenTick forgets the steps.</p>`;
+  return `<h4 class="mh">写作</h4><div class="mrow tight"><label class="chkl"><input type="checkbox" data-pf="notes.undoBtns"${n.undoBtns !== false ? ' checked' : ''}> 在笔记编辑器中显示撤销与重做按钮</label></div>`
+    + `<div class="mrow tight"><label class="chkl"><input type="checkbox" data-pf="notes.autoList"${n.autoList !== false ? ' checked' : ''}> 在 Markdown 编辑器中按回车时继续列表</label></div>`
+    + `<div class="mrow tight"><label class="chkl"><input type="checkbox" data-pf="notes.spell"${n.spell !== false ? ' checked' : ''}> 检查文本框中的拼写</label></div>`
+    + `<div class="form"><label>撤销记录<select data-pf="notes.undoDepth" data-pfn="1">${opts([[50, '最近 50 步'], [200, '最近 200 步'], [500, '最近 500 步'], [1000, '最近 1000 步']], undoDepth())}</select></label></div>`
+    + `<p class="hint">在每个文本框中，Ctrl + Z 为撤销，Ctrl + Shift + Z（或 Ctrl + Y）为重做，使用格式按钮后也一样。不会保存任何内容：关闭 OpenTick 后这些步骤会被遗忘。</p>`;
 }
 
 /* ---------- listening ---------- */
