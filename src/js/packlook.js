@@ -18,74 +18,74 @@ function plookNum(v, lo, hi) { const n = typeof v === 'string' && v.trim() === '
 // what a theme may change; raw is the theme as the file wrote it. warn: an array (a sentence is added for each thing left out) or nothing. Returns the clean parts, or null when there are none.
 function plookClean(raw, warn, who) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const w = m => { if (Array.isArray(warn)) warn.push(`The theme “${who || 'theme'}”: ${m}`); }, out = {}, rows = v => { const a = Array.isArray(v) ? v : []; return a; };
+  const w = m => { if (Array.isArray(warn)) warn.push(`主题“${who || '主题'}”：${m}`); }, out = {}, rows = v => { const a = Array.isArray(v) ? v : []; return a; };
   // ----- font -----
   const f = raw.font;
   if (f && typeof f === 'object' && !Array.isArray(f)) {
     const ids = ['system', 'humanist', 'geometric', 'rounded', 'serif', 'slab', 'mono', 'readable'], faces = [], fmt = { woff2: 'woff2', woff: 'woff', ttf: 'truetype', otf: 'opentype', sfnt: 'truetype' };
     for (const x of rows(f.faces).slice(0, 2)) {
       const nm = String(x && x.name != null ? x.name : '').replace(/[^A-Za-z0-9 _-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40), d = x && typeof x.data === 'string' ? x.data.trim() : '', m = /^data:font\/(woff2|woff|ttf|otf|sfnt);base64,[A-Za-z0-9+/=]+$/.exec(d.length <= 250000 ? d : '');
-      if (!nm || !m) { w('a font file was left out (it needs a name, and has to be woff2, woff, ttf or otf embedded as data, up to about 180 KB).'); continue; }
+      if (!nm || !m) { w('一个字体文件已被省略（它需要名称，并且必须是 woff2、woff、ttf 或 otf，以 data 形式嵌入，最大约 180 KB）。'); continue; }
       const wt = plookNum(x.weight, 100, 900); faces.push({ name: nm, data: d, format: fmt[m[1]], weight: wt ? Math.round(wt / 100) * 100 : 400, style: x.style === 'italic' ? 'italic' : 'normal' });
     }
-    const pick = v => { const s = String(v == null ? '' : v); if (!s || s === 'default') return ''; if (ids.includes(s) || faces.some(q => q.name === s)) return s; w(`the font “${s.slice(0, 30)}” is not one OpenTick lists or one this theme embeds, so it was left out.`); return ''; };
+    const pick = v => { const s = String(v == null ? '' : v); if (!s || s === 'default') return ''; if (ids.includes(s) || faces.some(q => q.name === s)) return s; w(`字体“${s.slice(0, 30)}”不是 OpenTick 列出的字体，也不是此主题嵌入的字体，因此已被省略。`); return ''; };
     const lh0 = plookNum(f.lh, 85, 150), o = { ui: pick(f.ui), text: pick(f.text), code: pick(f.code), lh: lh0 ? Math.round(lh0 / 5) * 5 : 100, faces };
     if (o.ui || o.text || o.code || o.lh !== 100) out.font = o;
-  } else if (f != null) w('“font” has to be an object.');
+  } else if (f != null) w('“font”必须是对象。');
   // ----- sounds -----
   const s = raw.sounds;
   if (s && typeof s === 'object' && !Array.isArray(s)) {
     const names = ['done', 'undo', 'tick', 'add', 'sched', 'trash', 'start', 'chime', 'streak', 'error'], waves = ['sine', 'triangle', 'square', 'sawtooth'], o = {};
     for (const k of Object.keys(s).slice(0, 20)) {
-      if (!names.includes(k)) { w(`“${String(k).slice(0, 20)}” is not a sound OpenTick plays (${names.join(', ')}), so it was left out.`); continue; }
+      if (!names.includes(k)) { w(`“${String(k).slice(0, 20)}”不是 OpenTick 播放的声音（${names.join(', ')}），因此已被省略。`); continue; }
       const notes = [];
       for (const n of rows(s[k]).slice(0, 8)) {
         const a = Array.isArray(n) ? n : n && typeof n === 'object' ? [n.freq != null ? n.freq : n.f, n.at, n.len, n.wave, n.gain, n.bell] : [], fr = plookNum(a[0], 40, 5000), at = plookNum(a[1] == null ? 0 : a[1], 0, 2), len = plookNum(a[2], 0.03, 1.5);
         if (fr == null || at == null || len == null || at + len > 2.5) continue;
         const g = a[4] == null ? 1 : plookNum(a[4], 0.05, 1); notes.push([Math.round(fr * 100) / 100, Math.round(at * 1000) / 1000, Math.round(len * 1000) / 1000, waves.includes(a[3]) ? a[3] : 'sine', g == null ? 1 : g, a[5] ? 1 : 0]);
       }
-      if (notes.length) o[k] = notes; else w(`the sound “${k}” had no usable notes (each needs a frequency of 40 to 5000 Hz and a length of 0.03 to 1.5 s), so it was left out.`);
+      if (notes.length) o[k] = notes; else w(`声音“${k}”没有可用的音符（每个音符需要 40 至 5000 Hz 的频率和 0.03 至 1.5 秒的时长），因此已被省略。`);
     }
     if (Object.keys(o).length) out.sounds = o;
-  } else if (s != null) w('“sounds” has to be an object.');
+  } else if (s != null) w('“sounds”必须是对象。');
   // ----- layout -----
   const l = raw.layout;
   if (l && typeof l === 'object' && !Array.isArray(l)) {
-    const o = {}, one = (k, list) => { if (l[k] == null) return; if (list.includes(l[k])) o[k] = l[k]; else w(`“layout.${k}” has to be one of ${list.join(', ')}.`); }, rng = (k, lo, hi) => { if (l[k] == null) return; const n = plookNum(l[k], lo, hi); if (n == null) w(`“layout.${k}” has to be a number from ${lo} to ${hi}.`); else o[k] = Math.round(n); };
+    const o = {}, one = (k, list) => { if (l[k] == null) return; if (list.includes(l[k])) o[k] = l[k]; else w(`“layout.${k}”必须是以下之一：${list.join(', ')}。`); }, rng = (k, lo, hi) => { if (l[k] == null) return; const n = plookNum(l[k], lo, hi); if (n == null) w(`“layout.${k}”必须是 ${lo} 至 ${hi} 的数字。`); else o[k] = Math.round(n); };
     one('rows', ['tight', 'normal', 'airy']); one('sidebar', ['left', 'right']); rng('radius', 0, 24); rng('sidebarWidth', 200, 420); rng('detailWidth', 300, 560);
-    for (const k of Object.keys(l)) if (!['rows', 'sidebar', 'radius', 'sidebarWidth', 'detailWidth'].includes(k)) w(`“layout.${String(k).slice(0, 20)}” is not something a theme can change, so it was left out.`);
+    for (const k of Object.keys(l)) if (!['rows', 'sidebar', 'radius', 'sidebarWidth', 'detailWidth'].includes(k)) w(`“layout.${String(k).slice(0, 20)}”不是主题可更改的内容，因此已被省略。`);
     if (Object.keys(o).length) out.layout = o;
-  } else if (l != null) w('“layout” has to be an object.');
+  } else if (l != null) w('“layout”必须是对象。');
   // ----- glass -----
   const g = raw.glass;
   if (g && typeof g === 'object' && !Array.isArray(g)) {
     const n = typeof glassNorm === 'function' ? glassNorm(g) : g, o = {};
     for (const k of ['blur', 'tint', 'sat', 'edge', 'shine']) if (g[k] != null && g[k] !== '' && Number.isFinite(+n[k])) o[k] = +n[k];
-    const wall = rows(g.wall).map(plookHex).filter(Boolean).slice(0, 4); if (wall.length >= 2) o.wall = wall; else if (g.wall != null) w('“glass.wall” needs two to four colours like #a8c8ff.');
+    const wall = rows(g.wall).map(plookHex).filter(Boolean).slice(0, 4); if (wall.length >= 2) o.wall = wall; else if (g.wall != null) w('“glass.wall”需要两到四种颜色，如 #a8c8ff。');
     if (Object.keys(o).length) out.glass = o;
-  } else if (g != null) w('“glass” has to be an object.');
+  } else if (g != null) w('“glass”必须是对象。');
   // ----- keyword colours -----
   const kw = raw.kw;
   if (kw && typeof kw === 'object' && !Array.isArray(kw)) {
     const kinds = ['date', 'time', 'dur', 'prio', 'tag', 'list', 'class', 'repeat', 'remind', 'contact', 'kind', 'custom'], o = {};
-    for (const k of Object.keys(kw).slice(0, 20)) { const h = plookHex(kw[k]); if (!kinds.includes(k)) w(`“kw.${String(k).slice(0, 20)}” is not a kind of word OpenTick colours (${kinds.join(', ')}), so it was left out.`); else if (!h) w(`“kw.${k}” has to be a colour like #12a58c.`); else o[k] = h; }
+    for (const k of Object.keys(kw).slice(0, 20)) { const h = plookHex(kw[k]); if (!kinds.includes(k)) w(`“kw.${String(k).slice(0, 20)}”不是 OpenTick 着色的词类（${kinds.join(', ')}），因此已被省略。`); else if (!h) w(`“kw.${k}”必须是颜色，如 #12a58c。`); else o[k] = h; }
     if (Object.keys(o).length) out.kw = o;
-  } else if (kw != null) w('“kw” has to be an object.');
+  } else if (kw != null) w('“kw”必须是对象。');
   // ----- drawing -----
   const d = raw.draw;
   if (d && typeof d === 'object' && !Array.isArray(d)) {
     const o = {}, pal = []; for (const c of rows(d.palette).slice(0, 24)) { const h = plookHex(c); if (h && !pal.includes(h)) pal.push(h); }
-    if (pal.length) o.palette = pal.slice(0, 16); else if (d.palette != null) w('“draw.palette” needs colours like #1b1b1b.');
-    if (d.paper != null) { if (['plain', 'grid', 'dots', 'lines'].includes(d.paper)) o.paper = d.paper; else w('“draw.paper” has to be plain, grid, dots or lines.'); }
-    const pc = plookHex(d.paperColor); if (d.paperColor != null) { if (pc) o.paperColor = pc; else w('“draw.paperColor” has to be a colour like #fffdf5.'); }
-    if (d.width != null) { const n = plookNum(d.width, 1, 24); if (n == null) w('“draw.width” has to be a number from 1 to 24.'); else o.width = Math.round(n); }
+    if (pal.length) o.palette = pal.slice(0, 16); else if (d.palette != null) w('“draw.palette”需要颜色，如 #1b1b1b。');
+    if (d.paper != null) { if (['plain', 'grid', 'dots', 'lines'].includes(d.paper)) o.paper = d.paper; else w('“draw.paper”必须是 plain、grid、dots 或 lines。'); }
+    const pc = plookHex(d.paperColor); if (d.paperColor != null) { if (pc) o.paperColor = pc; else w('“draw.paperColor”必须是颜色，如 #fffdf5。'); }
+    if (d.width != null) { const n = plookNum(d.width, 1, 24); if (n == null) w('“draw.width”必须是 1 至 24 的数字。'); else o.width = Math.round(n); }
     if (Object.keys(o).length) out.draw = o;
-  } else if (d != null) w('“draw” has to be an object.');
+  } else if (d != null) w('“draw”必须是对象。');
   return Object.keys(out).length ? out : null;
 }
 
 /* ---------- reading what is in use ---------- */
-const PLOOK_NAMES = { font: 'a font', sounds: 'sounds', layout: 'the layout', glass: 'the glass look', kw: 'keyword colours', draw: 'drawing colours' };
+const PLOOK_NAMES = { font: '字体', sounds: '声音', layout: '布局', glass: '玻璃外观', kw: '关键词颜色', draw: '绘图颜色' };
 function plookParts(look) { return Object.keys(PLOOK_NAMES).filter(k => look && look[k]); }
 // the person's own switches (Settings → Appearance): a part is on unless the person turned it off
 function plookTp() { const t = S.settings && S.settings.look && S.settings.look.tp; return t && typeof t === 'object' ? t : {}; }
@@ -132,9 +132,9 @@ function plookApply() {
 function plookSettingsHtml() {
   const c = typeof customTheme === 'function' ? customTheme(S.settings && S.settings.theme) : null, parts = plookParts(c && c.look); if (!parts.length) return '';
   const tp = plookTp();
-  return `<div class="plk"><p class="hint">“${esc(c.name)}” also brings ${(n => n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0])(parts.map(k => PLOOK_NAMES[k]))}. Turn off anything you would rather keep as you have set it.</p>`
-    + parts.map(k => `<label class="chkl"><input type="checkbox" data-plk="${k}"${tp[k] === false ? '' : ' checked'}> Use this theme’s ${PLOOK_NAMES[k].replace(/^(a|the) /, '')}</label>`).join('')
-    + (c.look.sounds ? `<div class="mrow tight"><button type="button" class="btn sm" data-plkplay>Hear its sounds</button></div>` : '') + '</div>';
+  return `<div class="plk"><p class="hint">“${esc(c.name)}”还带来${(n => n.length > 1 ? n.slice(0, -1).join('、') + '和' + n[n.length - 1] : n[0])(parts.map(k => PLOOK_NAMES[k]))}。关闭任何你希望保持自己设置的内容。</p>`
+    + parts.map(k => `<label class="chkl"><input type="checkbox" data-plk="${k}"${tp[k] === false ? '' : ' checked'}> 使用此主题的${PLOOK_NAMES[k]}</label>`).join('')
+    + (c.look.sounds ? `<div class="mrow tight"><button type="button" class="btn sm" data-plkplay>试听其声音</button></div>` : '') + '</div>';
 }
 SET_REG.push(() => setPanel({
   tab: 'appearance', id: 'plook', order: 13, title: '', html: plookSettingsHtml,
