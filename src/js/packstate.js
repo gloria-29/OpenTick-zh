@@ -95,49 +95,49 @@ function pksSetState(packId, state) {
 async function pksRemove(packId, deleteData) {
   const r = pksRec(packId); if (!r) return false;
   let key = ''; if (deleteData) { try { key = (await snapSave(true, 'before-pack-delete')) || ''; } catch (e) { key = ''; } }
-  pksSetState(packId, 'removed'); histNote('delete', `Pack “${r.name || packId}” removed${deleteData ? ' with its data' : ' (its data was kept)'}`, 'pack'); logI('packs', 'pack removed', { pack: r.source && r.source.kind === 'library' ? String(packId).slice(0, 40) : '(local pack)', deleteData: !!deleteData }); if (r.slots) { delete r.slots; save(); } // (a section it was pointed at is no longer its business; adding it again asks again)
+  pksSetState(packId, 'removed'); histNote('delete', `已移除扩展包“${r.name || packId}”${deleteData ? '及其数据' : '（保留其数据）'}`, 'pack'); logI('packs', 'pack removed', { pack: r.source && r.source.kind === 'library' ? String(packId).slice(0, 40) : '(local pack)', deleteData: !!deleteData }); if (r.slots) { delete r.slots; save(); } // (a section it was pointed at is no longer its business; adding it again asks again)
   if (typeof lacctChanged === 'function') lacctChanged();
   if (typeof pkpRevokeAll === 'function' && pkpRevokeAll(packId)) pkAudit({ packId, op: 'revoke-all', ok: true, cap: '' }); // what it was allowed to do ends with it: adding it again asks again
   if (deleteData) { if (typeof pkxPurge === 'function') pkxPurge(packId); if (typeof qbPurge === 'function') qbPurge(packId); if (typeof icoPurge === 'function') icoPurge(packId); const ids = new Set(pksSections(packId).map(s => s.id)); S.centries = S.centries.filter(e => !ids.has(e.sid)); S.csections = S.csections.filter(s => !ids.has(s.id)); if (ids.has(U.page)) U.page = 'tasks'; save(); flush(); }
   return key || true;
 }
 const pksNeedsNewer = r => r.format > (typeof PACK_FORMAT !== 'undefined' ? PACK_FORMAT : 1);
-const pksWhen = t => (t ? new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+const pksWhen = t => (t ? new Date(t).toLocaleDateString('zh-CN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
 /* ---------- Settings: the installed packs ---------- */
 function pksSettingsHtml() {
   const rows = S.packs.slice().sort((a, b) => a.name.localeCompare(b.name)).map(r => {
     const secs = pksSections(r.packId), n = secs.reduce((t, s) => t + xsEntries(s).length, 0), here = r.dev && r.dev === actDev();
-    const badge = r.state === 'installed' ? '' : `<span class="pks-b ${r.state}">${r.state === 'disabled' ? 'Switched off' : 'Removed'}</span>`;
-    const note = [r.version ? 'v' + esc(r.version) : '', plural(secs.length, 'section'), plural(n, 'entry').replace('entrys', 'entries'), r.source.kind === 'library' && r.source.code ? 'library code ' + esc(r.source.code) : 'from a file', r.dev ? (here ? 'added on this device' : 'added on another of your devices') : ''].filter(Boolean).join(' · ');
-    const warn = pksNeedsNewer(r) ? `<small class="pks-w">${ic('alert', 12)} This pack was made for a newer version of OpenTick, so some parts of it may not show here yet. Everything you added is kept and still syncs, and it keeps working as far as this version can. Updating OpenTick gives the full experience.</small>` : '';
-    const stateNote = r.state === 'removed' ? `<small>Removed${r.stateAt ? ' on ' + esc(pksWhen(r.stateAt)) : ''}. ${secs.length ? 'Its sections and entries are still yours.' : 'It has no sections here.'}</small>` : '';
-    const acts = r.state === 'removed' ? (secs.length ? `<button type="button" class="btn sm" data-m="pksre" data-id="${esc(r.packId)}">Add it back</button>` : '') + `<button type="button" class="btn sm" data-m="pksdrop" data-id="${esc(r.packId)}" title="Forget that this pack was removed (so it can be added again without asking)">Forget</button>`
-      : `<button type="button" class="btn sm" data-m="${r.state === 'disabled' ? 'pksen' : 'pksdis'}" data-id="${esc(r.packId)}">${r.state === 'disabled' ? 'Switch on' : 'Switch off'}</button>` + (typeof pkpPermBtn === 'function' ? pkpPermBtn(r.packId) : '') + (typeof pkrSettingsBtn === 'function' ? pkrSettingsBtn(r.packId) : '') + `<button type="button" class="btn sm danger" data-m="pksrm" data-id="${esc(r.packId)}">Remove…</button>`;
-    const lib = r.source && r.source.kind === 'library' && r.source.code && typeof lacctLinksHtml === 'function' ? `<small class="pks-l"><button type="button" class="btn sm" data-m="pksweb" data-id="${esc(r.packId)}">${ic('external-link', 12)} Open on the website</button> <button type="button" class="btn sm" data-m="pksrep" data-id="${esc(r.packId)}">${ic('flag', 12)} Report a problem</button></small>` : '';
+    const badge = r.state === 'installed' ? '' : `<span class="pks-b ${r.state}">${r.state === 'disabled' ? '已关闭' : '已移除'}</span>`;
+    const note = [r.version ? 'v' + esc(r.version) : '', secs.length + ' 个分区', n + ' 个条目', r.source.kind === 'library' && r.source.code ? '扩展包库代码 ' + esc(r.source.code) : '来自文件', r.dev ? (here ? '在此设备上添加' : '在你的另一台设备上添加') : ''].filter(Boolean).join(' · ');
+    const warn = pksNeedsNewer(r) ? `<small class="pks-w">${ic('alert', 12)} 此扩展包是为更新版本的 OpenTick 制作的，因此其部分内容可能尚不在此处显示。你添加的全部内容都会保留并继续同步，它会尽可能在此版本中工作。更新 OpenTick 可获得完整体验。</small>` : '';
+    const stateNote = r.state === 'removed' ? `<small>已移除${r.stateAt ? '于 ' + esc(pksWhen(r.stateAt)) : ''}。${secs.length ? '其分区和条目仍归你所有。' : '它在此处没有分区。'}</small>` : '';
+    const acts = r.state === 'removed' ? (secs.length ? `<button type="button" class="btn sm" data-m="pksre" data-id="${esc(r.packId)}">重新添加</button>` : '') + `<button type="button" class="btn sm" data-m="pksdrop" data-id="${esc(r.packId)}" title="忘记此扩展包曾被移除（以便无需询问即可再次添加）">忘记</button>`
+      : `<button type="button" class="btn sm" data-m="${r.state === 'disabled' ? 'pksen' : 'pksdis'}" data-id="${esc(r.packId)}">${r.state === 'disabled' ? '开启' : '关闭'}</button>` + (typeof pkpPermBtn === 'function' ? pkpPermBtn(r.packId) : '') + (typeof pkrSettingsBtn === 'function' ? pkrSettingsBtn(r.packId) : '') + `<button type="button" class="btn sm danger" data-m="pksrm" data-id="${esc(r.packId)}">移除…</button>`;
+    const lib = r.source && r.source.kind === 'library' && r.source.code && typeof lacctLinksHtml === 'function' ? `<small class="pks-l"><button type="button" class="btn sm" data-m="pksweb" data-id="${esc(r.packId)}">${ic('external-link', 12)} 在网站上打开</button> <button type="button" class="btn sm" data-m="pksrep" data-id="${esc(r.packId)}">${ic('flag', 12)} 报告问题</button></small>` : '';
     return `<div class="pk-r pks-r ${r.state}"><span class="pk-ic">${ic('package', 18)}</span><span class="pk-n"><b>${esc(r.name)}</b>${badge}<small>${note}</small>${stateNote}${warn}${lib}</span>${acts}</div>`;
   }).join('');
-  return `<h4 class="mh">Installed packs</h4>${typeof pkpSettingsNote === 'function' ? pkpSettingsNote() : ''}<p class="hint">What a pack is on your account. It is shared, sealed, between your devices: a pack you add here appears on your other devices with its sections and entries, and switching it off or removing it applies everywhere. <b>Removing a pack never deletes your sections or entries</b>; deleting those is a separate choice.</p>`
-    + (rows ? `<div class="pk-rows">${rows}</div>` : '<p class="hint">No pack is installed. Packs you add from the library, a file or a code are listed here.</p>');
+  return `<h4 class="mh">已安装的扩展包</h4>${typeof pkpSettingsNote === 'function' ? pkpSettingsNote() : ''}<p class="hint">扩展包在你的账号中的状态。它会在你的设备之间以加密方式共享：你在此处添加的扩展包会连同其分区和条目出现在你的其他设备上，关闭或移除它适用于所有设备。<b>移除扩展包永不删除你的分区或条目</b>；删除那些内容是单独的选择。</p>`
+    + (rows ? `<div class="pk-rows">${rows}</div>` : '<p class="hint">未安装任何扩展包。你从扩展包库、文件或代码添加的扩展包会列在此处。</p>');
 }
 function pksAct(a, b, m, back) {
   const id = b && b.dataset ? b.dataset.id : '', r = pksRec(id);
-  if (a === 'pksdis' || a === 'pksen') { if (r) { pksSetState(id, a === 'pksdis' ? 'disabled' : 'installed'); if (a === 'pksdis' && pksSections(id).some(s => s.id === U.page)) U.page = 'tasks'; render(); toast(a === 'pksdis' ? `${r.name} is switched off. Nothing was deleted.` : `${r.name} is switched on.`); } back(); return true; }
+  if (a === 'pksdis' || a === 'pksen') { if (r) { pksSetState(id, a === 'pksdis' ? 'disabled' : 'installed'); if (a === 'pksdis' && pksSections(id).some(s => s.id === U.page)) U.page = 'tasks'; render(); toast(a === 'pksdis' ? `${r.name} 已关闭。未删除任何内容。` : `${r.name} 已开启。`); } back(); return true; }
   if (a === 'pkrset') { pkrManager(id, back); return true; }
   if ((a === 'pksweb' || a === 'pksrep') && r && r.source && r.source.kind === 'library' && r.source.code && typeof lacctLinkClick === 'function') { // (0.10.1) the library's page for this pack, and a report about it; only for a pack that came from the library
     const o = { kind: 'pack', id: r.packId, version: r.version, name: r.name }, fake = { dataset: { m: a === 'pksweb' ? 'pkweb' : 'pkreport' } };
     lacctLinkClick(fake, { code: r.source.code }, o, back); return true;
   }
-  if (a === 'pksre') { if (r) { pksSetState(id, 'installed'); render(); toast(`${r.name} is installed again.`); } back(); return true; }
+  if (a === 'pksre') { if (r) { pksSetState(id, 'installed'); render(); toast(`${r.name} 已重新安装。`); } back(); return true; }
   if (a === 'pksdrop') { if (r) { const i = S.packs.indexOf(r); S.packs.splice(i, 1); save(); } back(); return true; }
   if (a === 'pksrm' && r) {
     const secs = pksSections(id), n = secs.reduce((t, s) => t + xsEntries(s).length, 0);
-    openModal(`<h3>Remove ${esc(r.name)}?</h3><p>The pack stops being installed on all your devices. <b>Your ${esc(plural(secs.length, 'section'))} and ${esc(plural(n, 'entry').replace('entrys', 'entries'))} stay</b> as ordinary sections, so nothing you wrote is lost.</p><p class="hint">Tasks, notes and other things a pack created for you are yours too and are never touched.</p>`
-      + `<div class="mact"><button type="button" data-m="no">Cancel</button><span class="sp"></span><button type="button" class="btn danger" data-m="del">Remove and delete its data…</button><button type="button" class="pri" data-m="keep">Remove, keep my data</button></div>`, mm => {
+    openModal(`<h3>移除 ${esc(r.name)}？</h3><p>该扩展包将不再安装在你的所有设备上。<b>你的 ${secs.length} 个分区和 ${n} 个条目会保留</b>为普通分区，因此你写的内容不会丢失。</p><p class="hint">扩展包为你创建的任务、笔记和其他内容也归你所有，永不触碰。</p>`
+      + `<div class="mact"><button type="button" data-m="no">取消</button><span class="sp"></span><button type="button" class="btn danger" data-m="del">移除并删除其数据…</button><button type="button" class="pri" data-m="keep">移除，保留我的数据</button></div>`, mm => {
       mm.onclick = async e => {
         const x = e.target.closest('[data-m]'); if (!x) { if (e.target.classList.contains('mback')) { closeModal(); back(); } return; }
-        if (x.dataset.m === 'keep') { closeModal(); await pksRemove(id, false); render(); toast(`${r.name} was removed. Your data is still here.`); back(); }
-        else if (x.dataset.m === 'del') { closeModal(); if (await askConfirm(`Delete ${plural(secs.length, 'section')} and ${plural(n, 'entry').replace('entrys', 'entries')} that came from ${r.name}? A restore point is made first.`, 'Delete them')) { const key = await pksRemove(id, true); render(); toast(`${r.name} and its data were deleted`, typeof key === 'string' && key ? { label: 'Undo', fn: async () => { try { await snapRestore(key); render(); } catch (e2) { toast('Could not undo: ' + (e2.message || e2)); } } } : undefined); } back(); }
+        if (x.dataset.m === 'keep') { closeModal(); await pksRemove(id, false); render(); toast(`${r.name} 已移除。你的数据仍在此处。`); back(); }
+        else if (x.dataset.m === 'del') { closeModal(); if (await askConfirm(`删除来自 ${r.name} 的 ${secs.length} 个分区和 ${n} 个条目？会先创建恢复点。`, '删除它们')) { const key = await pksRemove(id, true); render(); toast(`${r.name} 及其数据已删除`, typeof key === 'string' && key ? { label: '撤销', fn: async () => { try { await snapRestore(key); render(); } catch (e2) { toast('无法撤销：' + (e2.message || e2)); } } } : undefined); } back(); }
         else { closeModal(); back(); }
       };
     });
@@ -148,5 +148,5 @@ function pksAct(a, b, m, back) {
 // "this pack was removed": install it again only when the person says so
 async function pksConfirmReinstall(pack) {
   const r = pksRec(pack.id); if (!r || r.state !== 'removed') return true;
-  return askConfirm(`You removed ${pack.name} on ${pksWhen(r.stateAt) || 'an earlier day'}. Add it again?`, 'Add it again');
+  return askConfirm(`你于 ${pksWhen(r.stateAt) || '早些时候'} 移除了 ${pack.name}。再次添加吗？`, '再次添加');
 }
