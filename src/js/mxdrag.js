@@ -23,7 +23,7 @@ function mxKeyMove(id, key) {
   const t = getT(id); if (!t || t.deleted) return false;
   const from = mxOf(t), to = mxKeyDest(from, key, narrow(820));
   if (to === from) return false;
-  mxMove(t, to); save(); sfx('sched'); toast(`Moved “${t.title.slice(0, 40)}” to “${MQ[to].n}”`);
+  mxMove(t, to); save(); sfx('sched'); toast(`已将“${t.title.slice(0, 40)}”移到“${MQ[to].n}”`);
   renderSide(); renderMain();
   const r = $(`#main .task[data-id="${id}"]`); if (r && r.focus) r.focus();
   return true;
