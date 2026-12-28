@@ -23,7 +23,7 @@ class OpenTickQuickWidget : OtBaseWidget() {
             val o = arr.optJSONObject(i) ?: continue
             if (o.optString("id") !in done && o.optString("due", "") <= today) n++
         }
-        rv.setTextViewText(R.id.ot_q_text, if (n > 0) "Add a task · $n today" else "Add a task")
+        rv.setTextViewText(R.id.ot_q_text, if (n > 0) "添加任务 · 今日 $n 项" else "添加任务")
         rv.setOnClickPendingIntent(R.id.ot_q_root, OtUi.appIntent(context, "add", "", id * 11 + 4))
     }
 }
