@@ -116,16 +116,16 @@ pub fn diag_native() -> Value {
 #[tauri::command]
 pub fn diag_logcat(lines: Option<u32>) -> Result<String, String> {
     if !cfg!(target_os = "android") {
-        return Err("logcat exists only on Android".into());
+        return Err("logcat 仅在 Android 上可用".into());
     }
     let want = lines.unwrap_or(300).clamp(20, 3000) as usize;
     let pid = std::process::id().to_string();
     let out = Command::new("logcat")
         .args(["-d", "-v", "threadtime", "--pid", pid.as_str()])
         .output()
-        .map_err(|e| format!("logcat could not be started: {}", clean(&e.to_string(), 120)))?;
+        .map_err(|e| format!("无法启动 logcat：{}", clean(&e.to_string(), 120)))?;
     if !out.status.success() {
-        return Err("logcat refused to answer".into());
+        return Err("logcat 无响应".into());
     }
     let text = String::from_utf8_lossy(&out.stdout);
     let all: Vec<&str> = text.lines().collect();
