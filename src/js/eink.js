@@ -37,16 +37,16 @@ function einkPager(on) {
   let el = document.getElementById('einkpg');
   if (!on) { if (el) el.remove(); return; }
   if (el) return;
-  el = document.createElement('div'); el.id = 'einkpg'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Scroll');
-  el.innerHTML = `<button type="button" data-pg="-1" aria-label="Page up" title="Page up">${ic('up', 26)}</button><button type="button" data-pg="1" aria-label="Page down" title="Page down">${ic('down', 26)}</button>`;
+  el = document.createElement('div'); el.id = 'einkpg'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', '滚动');
+  el.innerHTML = `<button type="button" data-pg="-1" aria-label="上一页" title="上一页">${ic('up', 26)}</button><button type="button" data-pg="1" aria-label="下一页" title="下一页">${ic('down', 26)}</button>`;
   el.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b) einkPage(+b.dataset.pg); });
   document.body.appendChild(el);
 }
 
 function einkSettingsHtml() {
   const e = S.settings.eink, on = einkOn();
-  return `<h4 class="mh">E-ink display</h4>
-<div class="form"><label>E-ink mode<select data-pf="eink.mode">${opts([['auto', 'Automatic' + (einkAuto() ? ' (on for this app)' : '')], ['on', 'On'], ['off', 'Off']], e.mode)}</select></label></div>
-<label class="a11y-r tg"><span><b>Page up / down buttons</b><small>Two big buttons at the edge of the screen that scroll by a page. Only shown in e-ink mode.</small></span><input type="checkbox" data-pf="eink.pager"${e.pager !== false ? ' checked' : ''}></label>
-<p class="hint">For e-paper screens: black on white, solid outlines instead of colour, no animation, larger buttons and marks instead of colours. ${on ? 'E-ink mode is on now; it overrides the theme.' : 'Choose On if your device is e-ink but was not detected.'} There is also a dedicated e-ink Android app and a web version at <b>/eink/</b> that start in this mode.</p>`;
+  return `<h4 class="mh">墨水屏显示</h4>
+<div class="form"><label>墨水屏模式<select data-pf="eink.mode">${opts([['auto', '自动' + (einkAuto() ? '（本应用已开启）' : '')], ['on', '开启'], ['off', '关闭']], e.mode)}</select></label></div>
+<label class="a11y-r tg"><span><b>上一页 / 下一页按钮</b><small>屏幕边缘的两个大按钮，每次滚动一页。仅在墨水屏模式下显示。</small></span><input type="checkbox" data-pf="eink.pager"${e.pager !== false ? ' checked' : ''}></label>
+<p class="hint">适用于电子纸屏幕：白底黑字、用实线轮廓代替颜色、无动画、按钮更大、用标记代替颜色。${on ? '墨水屏模式当前已开启；它会覆盖主题。' : '如果你的设备是墨水屏但未被检测到，请选择“开启”。'} 另有专用的墨水屏 Android 应用，以及位于 <b>/eink/</b> 的网页版，都会以此模式启动。</p>`;
 }
