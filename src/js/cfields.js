@@ -8,7 +8,7 @@
    Taking a field away only stops it showing: what was typed stays on the record and comes back if you make the field again with the same id (export/import keeps ids).
    cfDefs / cfSet are function declarations: the keywords (kwords.js) and migrate() reach them while core.js is still loading. */
 // (cfNorm, cfKind and cfDefs run inside migrate() while core.js is still loading, when a const of this file does not exist yet: they use no constant, only these literals)
-const CF_KINDS = [['tasks', 'Tasks'], ['notes', 'Notes'], ['contacts', 'Contacts']], CF_SLOT = 'own:fields', CF_MAX = 12, CF_TYPES = ['text', 'note', 'number', 'date', 'check', 'select', 'multiselect', 'rating', 'url']; // (12 a kind: a record keeps at most 24 values per set)
+const CF_KINDS = [['tasks', '任务'], ['notes', '笔记'], ['contacts', '联系人']], CF_SLOT = 'own:fields', CF_MAX = 12, CF_TYPES = ['text', 'note', 'number', 'date', 'check', 'select', 'multiselect', 'rating', 'url']; // (12 a kind: a record keeps at most 24 values per set)
 function cfKind(k) { k = String(k || ''); const m = { task: 'tasks', note: 'notes', contact: 'contacts' }; return m[k] || (k === 'tasks' || k === 'notes' || k === 'contacts' ? k : ''); }
 function cfOpts(v) { return [...new Set((Array.isArray(v) ? v : typeof v === 'string' ? v.split(/[\n,]+/) : []).map(x => String(x == null ? '' : x).trim().slice(0, 40)).filter(Boolean))].slice(0, 30); }
 // the stored setting, made safe (called by migrate(), and on everything that arrives from another device)
@@ -26,12 +26,12 @@ const cfAll = () => cfNorm(typeof S !== 'undefined' && S.settings ? S.settings.c
 function cfDefs(kind) { const k = cfKind(kind); return k ? cfAll().filter(d => d.kind === k) : []; }
 // a definition as a field of a section (xfields.js draws and reads it)
 const cfField = d => { const f = { id: d.id, name: d.name, type: d.type }; if (d.type === 'select' || d.type === 'multiselect') f.opts = (d.opts || []).slice(); if (d.hint) f.hint = d.hint; return f; };
-function cfSection(kind) { const defs = cfDefs(kind); return defs.length ? xsNormalise({ id: 'pkx', name: 'Custom fields', title: 'Custom fields', fields: defs.map(cfField) }) : null; }
+function cfSection(kind) { const defs = cfDefs(kind); return defs.length ? xsNormalise({ id: 'pkx', name: '自定义字段', title: '自定义字段', fields: defs.map(cfField) }) : null; }
 // what packext.js puts beside a pack's own sets (same shape as one of its entries)
 function cfActive(kind) {
   const defs = cfDefs(kind), s = defs.length ? cfSection(kind) : null; if (!s || !s.fields.length) return [];
   const row = defs.filter(d => d.row && s.fields.some(f => f.id === d.id)).map(d => d.id).slice(0, 2);
-  return [{ packId: 'own', pack: 'yours', x: { target: kind, key: 'fields', name: 'Custom fields', fields: s.fields, ...(row.length ? { row } : {}) }, slot: CF_SLOT, s }];
+  return [{ packId: 'own', pack: '你的', x: { target: kind, key: 'fields', name: '自定义字段', fields: s.fields, ...(row.length ? { row } : {}) }, slot: CF_SLOT, s }];
 }
 const cfVals = rec => (rec && rec.pf && rec.pf[CF_SLOT]) || {};
 function cfGet(rec, id) { const v = cfVals(rec)[id]; return v === undefined ? null : v; }
@@ -54,12 +54,12 @@ function cfPairs(kind, rec) {
   const s = cfSection(kind); if (!s) return []; const vals = cfVals(rec);
   return s.fields.map(f => { if (vals[f.id] === undefined) return null; const t = xsShow(f, xfdShown(s, { vals }, f, null)); return t ? [f.name, t, f] : null; }).filter(Boolean);
 }
-const cfShowHtml = (kind, rec) => { const p = cfPairs(kind, rec); return p.length ? `<section class="pe-s cf-show"><h4>${ic('sliders', 15)} Custom fields</h4><div class="pe-ls">${p.map(([n, t]) => `<div class="pe-d"><span>${esc(n)}</span><b>${t}</b></div>`).join('')}</div></section>` : ''; };
+const cfShowHtml = (kind, rec) => { const p = cfPairs(kind, rec); return p.length ? `<section class="pe-s cf-show"><h4>${ic('sliders', 15)} 自定义字段</h4><div class="pe-ls">${p.map(([n, t]) => `<div class="pe-d"><span>${esc(n)}</span><b>${t}</b></div>`).join('')}</div></section>` : ''; };
 
 /* ---------- the contact's form (its own box: the pack boxes write to the open task or note, never to this) ---------- */
 function cfFormHtml(kind, pf) {
   const s = cfSection(kind); if (!s) return ''; const vals = (pf && pf[CF_SLOT]) || {};
-  return `<details class="pkx cf-box" data-cfx="${kind}"${Object.keys(vals).length ? ' open' : ''}><summary>${ic('sliders', 14)} <b>Custom fields</b></summary><div class="form one xs-form pkx-f">${xfuBodyHtml(s, vals)}</div></details>`;
+  return `<details class="pkx cf-box" data-cfx="${kind}"${Object.keys(vals).length ? ' open' : ''}><summary>${ic('sliders', 14)} <b>自定义字段</b></summary><div class="form one xs-form pkx-f">${xfuBodyHtml(s, vals)}</div></details>`;
 }
 function cfFormRead(box, kind, pf) { // → the record's pf with this box's values in it
   const s = cfSection(kind), out = { ...(pf || {}) }; if (!s || !box) return pkxCleanPf(out) || undefined;
@@ -67,25 +67,25 @@ function cfFormRead(box, kind, pf) { // → the record's pf with this box's valu
 }
 
 /* ---------- Settings → Tasks & input → Custom fields ---------- */
-const CF_TYPE_NAMES = { text: 'Text', note: 'Long text', number: 'Number', date: 'Date', check: 'Tick box', select: 'Choice', multiselect: 'Several choices', rating: 'Rating', url: 'Link' };
+const CF_TYPE_NAMES = { text: '文本', note: '长文本', number: '数字', date: '日期', check: '勾选框', select: '单选', multiselect: '多选', rating: '评分', url: '链接' };
 function cfSave(mut) { const c = cfNorm(S.settings.cf); mut(c); S.settings.cf = cfNorm(c); save(); if (typeof renderMain === 'function') { try { renderMain(); renderSide(); renderDetail(); } catch (e) { /* (a screen that is not drawn yet) */ } } }
 function cfEditHtml(d) {
   return `<div class="cf-ed" data-cfe="${esc(d.id)}"><div class="form">
-<label>Name<input data-cfe-name value="${esc(d.name)}" maxlength="40" placeholder="e.g. Estimate, Client, Budget"></label>
-<label>Goes on<select data-cfe-kind>${CF_KINDS.map(([k, n]) => `<option value="${k}"${d.kind === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-<label>Kind of field<select data-cfe-type>${CF_TYPES.map(t => `<option value="${t}"${d.type === t ? ' selected' : ''}>${CF_TYPE_NAMES[t]}</option>`).join('')}</select></label>
-<label class="cf-optl"${d.type === 'select' || d.type === 'multiselect' ? '' : ' hidden'}>Choices<textarea data-cfe-opts rows="3" maxlength="1200" placeholder="One per line, or separated by commas">${esc((d.opts || []).join('\n'))}</textarea></label>
-<label class="chkl cf-rowl"${d.kind === 'tasks' && d.type !== 'note' ? '' : ' hidden'}><input type="checkbox" data-cfe-row${d.row ? ' checked' : ''}> Show it on the task’s line in lists (at most two fields do)</label>
-</div><div class="mrow"><button type="button" class="btn sm primary" data-cfe-save>Save field</button><button type="button" class="btn sm ghost" data-cfe-cancel>Cancel</button><span class="hint" id="cf-msg" role="status"></span></div></div>`;
+<label>名称<input data-cfe-name value="${esc(d.name)}" maxlength="40" placeholder="例如：预估、客户、预算"></label>
+<label>用于<select data-cfe-kind>${CF_KINDS.map(([k, n]) => `<option value="${k}"${d.kind === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+<label>字段类型<select data-cfe-type>${CF_TYPES.map(t => `<option value="${t}"${d.type === t ? ' selected' : ''}>${CF_TYPE_NAMES[t]}</option>`).join('')}</select></label>
+<label class="cf-optl"${d.type === 'select' || d.type === 'multiselect' ? '' : ' hidden'}>选项<textarea data-cfe-opts rows="3" maxlength="1200" placeholder="每行一个，或以逗号分隔">${esc((d.opts || []).join('\n'))}</textarea></label>
+<label class="chkl cf-rowl"${d.kind === 'tasks' && d.type !== 'note' ? '' : ' hidden'}><input type="checkbox" data-cfe-row${d.row ? ' checked' : ''}> 在清单的任务行中显示（最多两个字段）</label>
+</div><div class="mrow"><button type="button" class="btn sm primary" data-cfe-save>保存字段</button><button type="button" class="btn sm ghost" data-cfe-cancel>取消</button><span class="hint" id="cf-msg" role="status"></span></div></div>`;
 }
 function cfSettingsHtml() {
-  const defs = cfAll(); let h = `<p class="hint">Add your own fields to tasks, notes and contacts: an estimate, a client, a budget, a link. They appear in the task panel, the note’s details and the contact form, and your quick add keywords can set them.</p>`;
+  const defs = cfAll(); let h = `<p class="hint">为任务、笔记和联系人添加你自己的字段：预估、客户、预算、链接等。它们会出现在任务面板、笔记详情和联系人表单中，快速添加关键词也可以设置它们。</p>`;
   for (const [k, n] of CF_KINDS) {
     const list = defs.filter(d => d.kind === k);
-    h += `<div class="cf-grp"><div class="mrow tight"><b>${n}</b><span class="sp"></span>${list.length < CF_MAX ? `<button type="button" class="btn sm" data-cfadd="${k}">${ic('plus', 13)} Add a field</button>` : '<span class="hint">Most fields a kind can have</span>'}</div>`
-      + (list.length ? `<div class="cf-list">${list.map((d, i) => `<div class="cf-r"><span class="cf-n"><b>${esc(d.name)}</b><small>${CF_TYPE_NAMES[d.type]}${d.opts && d.opts.length ? ' · ' + esc(d.opts.slice(0, 3).join(', ')) + (d.opts.length > 3 ? '…' : '') : ''}${d.row ? ' · on the line' : ''}</small></span>`
-        + `<button type="button" class="ib sm" data-cfmv="${esc(d.id)}" data-d="-1" aria-label="Move ${esc(d.name)} up"${i ? '' : ' disabled'}>${ic('up', 14)}</button><button type="button" class="ib sm" data-cfmv="${esc(d.id)}" data-d="1" aria-label="Move ${esc(d.name)} down"${i < list.length - 1 ? '' : ' disabled'}>${ic('down', 14)}</button>`
-        + `<button type="button" class="ib sm" data-cfedit="${esc(d.id)}" aria-label="Edit ${esc(d.name)}">${ic('pencil', 14)}</button><button type="button" class="ib sm" data-cfdel="${esc(d.id)}" aria-label="Delete ${esc(d.name)}">${ic('trash', 14)}</button></div>`).join('')}</div>` : `<p class="hint">None yet.</p>`) + `</div>`;
+    h += `<div class="cf-grp"><div class="mrow tight"><b>${n}</b><span class="sp"></span>${list.length < CF_MAX ? `<button type="button" class="btn sm" data-cfadd="${k}">${ic('plus', 13)} 添加字段</button>` : '<span class="hint">已达到此类记录的字段上限</span>'}</div>`
+      + (list.length ? `<div class="cf-list">${list.map((d, i) => `<div class="cf-r"><span class="cf-n"><b>${esc(d.name)}</b><small>${CF_TYPE_NAMES[d.type]}${d.opts && d.opts.length ? ' · ' + esc(d.opts.slice(0, 3).join(', ')) + (d.opts.length > 3 ? '…' : '') : ''}${d.row ? ' · 显示在任务行' : ''}</small></span>`
+        + `<button type="button" class="ib sm" data-cfmv="${esc(d.id)}" data-d="-1" aria-label="上移 ${esc(d.name)}"${i ? '' : ' disabled'}>${ic('up', 14)}</button><button type="button" class="ib sm" data-cfmv="${esc(d.id)}" data-d="1" aria-label="下移 ${esc(d.name)}"${i < list.length - 1 ? '' : ' disabled'}>${ic('down', 14)}</button>`
+        + `<button type="button" class="ib sm" data-cfedit="${esc(d.id)}" aria-label="编辑 ${esc(d.name)}">${ic('pencil', 14)}</button><button type="button" class="ib sm" data-cfdel="${esc(d.id)}" aria-label="删除 ${esc(d.name)}">${ic('trash', 14)}</button></div>`).join('')}</div>` : `<p class="hint">尚无字段。</p>`) + `</div>`;
   }
   return h + `<div id="cf-edit"></div>`;
 }
@@ -95,7 +95,7 @@ function cfEditRead(box) {
 }
 function cfPanel() {
   setPanel({
-    tab: 'input', id: 'cf', order: 45, title: 'Custom fields', html: cfSettingsHtml,
+    tab: 'input', id: 'cf', order: 45, title: '自定义字段', html: cfSettingsHtml,
     onClick(e, m) {
       const b = sel => e.target.closest(sel), refresh = () => setPanelRefresh('cf');
       if (b('[data-cfadd]')) { $('#cf-edit', m).innerHTML = cfEditHtml({ id: 'cf-' + Math.random().toString(36).slice(2, 9), name: '', kind: b('[data-cfadd]').dataset.cfadd, type: 'text' }); const n = $('[data-cfe-name]', m); if (n) n.focus(); return true; }
@@ -105,17 +105,17 @@ function cfPanel() {
       if (b('[data-cfdel]')) {
         const id = b('[data-cfdel]').dataset.cfdel, was = cfAll().find(x => x.id === id); if (!was) return true;
         cfSave(c => { c.defs = c.defs.filter(x => x.id !== id); }); refresh();
-        toast(`Removed the field “${was.name}”. What you filled in stays on your ${was.kind}.`, { label: 'Undo', fn: () => { cfSave(c => { c.defs.push(was); }); setPanelRefresh('cf'); } }); return true;
+        toast(`已移除字段“${was.name}”。已填写的内容仍保留在你的${(CF_KINDS.find(x => x[0] === was.kind) || [])[1] || was.kind}中。`, { label: '撤销', fn: () => { cfSave(c => { c.defs.push(was); }); setPanelRefresh('cf'); } }); return true;
       }
       if (b('[data-cfe-save]')) {
         const d = cfEditRead($('[data-cfe]', m)), msg = $('#cf-msg', m);
-        if (!d.name) { msg.textContent = 'Give the field a name.'; return true; }
-        if ((d.type === 'select' || d.type === 'multiselect') && d.opts.length < 1) { msg.textContent = 'Add at least one choice.'; return true; }
-        const same = cfAll().find(x => x.kind === d.kind && x.id !== d.id && x.name.toLowerCase() === d.name.toLowerCase()); if (same) { msg.textContent = `There is already a field called “${same.name}” on ${d.kind}.`; return true; }
-        if (cfAll().filter(x => x.kind === d.kind && x.id !== d.id).length >= CF_MAX) { msg.textContent = `${CF_MAX} fields is the most a kind of record can have.`; return true; }
+        if (!d.name) { msg.textContent = '请给字段起个名称。'; return true; }
+        if ((d.type === 'select' || d.type === 'multiselect') && d.opts.length < 1) { msg.textContent = '请至少添加一个选项。'; return true; }
+        const same = cfAll().find(x => x.kind === d.kind && x.id !== d.id && x.name.toLowerCase() === d.name.toLowerCase()); if (same) { msg.textContent = `${(CF_KINDS.find(x => x[0] === d.kind) || [])[1] || d.kind}中已有一个名为“${same.name}”的字段。`; return true; }
+        if (cfAll().filter(x => x.kind === d.kind && x.id !== d.id).length >= CF_MAX) { msg.textContent = `一类记录最多可有 ${CF_MAX} 个字段。`; return true; }
         const old = cfAll().find(x => x.id === d.id), moved = old && old.kind !== d.kind; // (moved to another kind: the values stay where they are, on the old kind of record, and are not shown)
         cfSave(c => { const i = c.defs.findIndex(x => x.id === d.id); if (i >= 0) c.defs[i] = d; else c.defs.push(d); }); refresh();
-        if (moved) toast('Moved. What was filled in on the old kind of record stays there.'); return true;
+        if (moved) toast('已移动。原记录类型中填写的内容仍保留在那里。'); return true;
       }
       return false;
     },
