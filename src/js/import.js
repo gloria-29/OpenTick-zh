@@ -86,7 +86,7 @@ function newDraft() {
   const lists = new Map();
   return {
     lists, notes: [], warn: [],
-    list(path) { const p = (path && path.length ? path : ['Imported']).map(x => String(x || '').trim()).filter(Boolean), k = p.join('\u0001'); if (!lists.has(k)) lists.set(k, { path: p, tasks: [] }); return lists.get(k); },
+    list(path) { const p = (path && path.length ? path : ['已导入']).map(x => String(x || '').trim()).filter(Boolean), k = p.join('\u0001'); if (!lists.has(k)) lists.set(k, { path: p, tasks: [] }); return lists.get(k); },
     add(path, t) {
       const x = { title: '', notes: '', due: null, time: null, priority: 0, tags: [], status: 'open', repeat: null, subtasks: [], section: null, ...t };
       x.title = String(x.title || '').trim(); if (!x.title) return null;
@@ -101,7 +101,7 @@ const draftCounts = D => { let tasks = 0, subs = 0; for (const l of D.lists.valu
 async function unzipEntries(buf) {
   const v = new DataView(buf), u8 = new Uint8Array(buf); let e = -1;
   for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
-  if (e < 0) throw new Error('Not a readable ZIP file');
+  if (e < 0) throw new Error('不是可读的 ZIP 文件');
   const n = v.getUint16(e + 10, true); let p = v.getUint32(e + 16, true); const out = [], dec = new TextDecoder();
   for (let i = 0; i < n && v.getUint32(p, true) === 0x02014b50; i++) {
     const method = v.getUint16(p + 10, true), csize = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), off = v.getUint32(p + 42, true);
@@ -164,7 +164,7 @@ function parseTodoist(files) {
       const pr = { 1: 3, 2: 2, 3: 1, 4: 0 }[+o.priority] || 0, ds = (o.date || '').trim(), when = parseWhen(ds), rep = /^every|daily|weekly|monthly|yearly/i.test(ds) ? repeatFromText(ds.replace(/\s+(at|starting|from|until|for)\b.*$/i, '')) : null;
       const indent = +o.indent || 1;
       if (indent > 1 && lastTop) { lastTop.subtasks.push({ title: o.content, done: false }); continue; }
-      last = lastTop = D.add(list, { title: o.content, notes: [o.description, ds && !when && !rep ? `Due: ${ds}` : ''].filter(Boolean).join('\n\n'), priority: pr, due: when ? when.date : null, time: when ? when.time : null, repeat: rep, section });
+      last = lastTop = D.add(list, { title: o.content, notes: [o.description, ds && !when && !rep ? `截止日期：${ds}` : ''].filter(Boolean).join('\n\n'), priority: pr, due: when ? when.date : null, time: when ? when.time : null, repeat: rep, section });
       if (last && rep && !last.due) last.due = ymd(new Date());
     }
   }
@@ -367,7 +367,7 @@ function parseCsvGeneric(files) {
   const D = newDraft(), pick = (o, names) => { for (const n of names) if (o[n]) return o[n]; return ''; };
   for (const f of files) {
     const rows = csvParse(f.text); if (rows.length < 2) continue;
-    const items = csvObjects(rows), fallback = baseName(f.name).replace(/\s+[0-9a-f]{32}$/i, '') || 'Imported';
+    const items = csvObjects(rows), fallback = baseName(f.name).replace(/\s+[0-9a-f]{32}$/i, '') || '已导入';
     for (const o of items) {
       const title = pick(o, ['title', 'name', 'task', 'task name', 'summary', 'subject', 'content', 'item', 'to do', 'todo']); if (!title) continue;
       const when = parseWhen(pick(o, ['due', 'due date', 'due_date', 'deadline', 'date', 'end', 'end date', 'start date', 'start'])), st = pick(o, ['status', 'state', 'done', 'completed', 'complete', 'checked', 'progress']);
@@ -385,17 +385,17 @@ function parseCsvGeneric(files) {
 
 /* ---------- registry, detection ---------- */
 const IMPORTERS = [
-  { id: 'ticktick', name: 'TickTick', accept: '.csv', parse: parseTickTick, how: 'Settings → Account → Generate Backup, then choose the CSV. Folders become parent lists and lists become sublists; checklists, tags, priorities, repeats and board columns come along.', score: (n, t) => (/^[^\n]*\n?[\s\S]{0,600}"?Folder Name"?,"?List Name"?/.test(t.slice(0, 2000)) ? 1 : 0) },
-  { id: 'todoist', name: 'Todoist', accept: '.csv', parse: parseTodoist, how: 'Open a project → ⋯ → Export as CSV (one file per project; several can be chosen together). Sections, sub-tasks, priorities and dates are kept.', score: (n, t) => (/^\s*TYPE,CONTENT,DESCRIPTION/i.test(stripBom(t)) ? 1 : 0) },
-  { id: 'googletasks', name: 'Google Tasks', accept: '.json,.zip', parse: parseGoogleTasks, how: 'Google Takeout → select “Tasks”, then choose the downloaded ZIP (or the Tasks.json inside it).', score: (n, t) => (/"tasks#task/.test(t.slice(0, 4000)) ? 1 : 0) },
-  { id: 'trello', name: 'Trello', accept: '.json', parse: parseTrello, how: 'Board menu → Print and export → Export as JSON. The board becomes a list, its Trello lists become sublists, checklists become subtasks.', score: (n, t) => (/"lists"\s*:\s*\[/.test(t) && /"cards"\s*:\s*\[/.test(t) ? 1 : 0) },
-  { id: 'taskwarrior', name: 'Taskwarrior', accept: '.json', parse: parseTaskwarrior, how: 'Run `task export > tasks.json`. Dotted projects (work.backend) become sublists.', score: (n, t) => (/^\s*[\[{]/.test(t) && /"uuid"\s*:/.test(t) && /"description"\s*:/.test(t) ? 0.9 : 0) },
-  { id: 'anytype', name: 'Anytype', accept: '.json,.md,.zip', parse: parseAnytype, how: 'Anytype → Settings → Export, as JSON or Markdown (a ZIP can be chosen as it is). Task objects become tasks, checkboxes become subtasks, other pages become notes.', score: (n, t) => (/"snapshot"\s*:\s*\{\s*"data"|"sbType"/.test(t.slice(0, 4000)) ? 1 : 0) },
-  { id: 'ics', name: 'Calendar / Reminders (.ics)', accept: '.ics', parse: parseIcs, how: 'Any iCalendar file: Apple Reminders and Calendar exports, Thunderbird, Nextcloud Tasks, Google Calendar. To-dos and events both come in.', score: (n, t) => (/^\s*BEGIN:VCALENDAR/i.test(stripBom(t)) ? 1 : 0) },
-  { id: 'opml', name: 'OPML outline', accept: '.opml,.xml', parse: parseOpml, how: 'Workflowy, Dynalist, Checkvist and most outliners export OPML. Top-level items become lists, the next level tasks, deeper levels subtasks.', score: (n, t) => (/<opml[\s>]/i.test(t.slice(0, 2000)) ? 1 : 0) },
-  { id: 'todotxt', name: 'todo.txt', accept: '.txt', parse: parseTodoTxt, how: 'A todo.txt file. +projects become lists, @contexts tags, (A) priorities and due: dates are kept.', score: (n, t) => { const l = t.split(/\r?\n/).filter(x => x.trim()).slice(0, 30); return l.length && l.filter(x => /^(x |\([A-Z]\) |\d{4}-\d{2}-\d{2} )|\s[+@]\w|due:\d/.test(x)).length / l.length > 0.5 && !/^\s*[-*] \[/m.test(t) ? 0.8 : 0; } },
-  { id: 'markdown', name: 'Markdown / Obsidian / Logseq', accept: '.md,.markdown,.txt,.zip', parse: parseMarkdown, how: 'Notes with - [ ] checklists (choose files, or a ZIP of a vault). Obsidian Tasks dates (📅 ⏳ 🔁 ⏫), #tags, nested items and Logseq TODO / DONE are understood; each file becomes a list.', score: (n, t) => (/\.(md|markdown)$/i.test(n) || /^\s*[-*+] \[[ xX]\]/m.test(t) ? 0.6 : 0) },
-  { id: 'csv', name: 'Notion, Asana, spreadsheets (CSV)', accept: '.csv,.zip', parse: parseCsvGeneric, how: 'Any CSV with a title column (Title / Name / Task). Due date, status, priority, tags, notes and list / project columns are picked up by name. Notion: database ⋯ → Export → CSV.', score: (n, t) => (/\.csv$/i.test(n) ? 0.4 : 0) },
+  { id: 'ticktick', name: 'TickTick', accept: '.csv', parse: parseTickTick, how: '设置 → 账号 → 生成备份，然后选择 CSV。文件夹成为父清单，清单成为子清单；检查清单、标签、优先级、重复和看板列也会一并导入。', score: (n, t) => (/^[^\n]*\n?[\s\S]{0,600}"?Folder Name"?,"?List Name"?/.test(t.slice(0, 2000)) ? 1 : 0) },
+  { id: 'todoist', name: 'Todoist', accept: '.csv', parse: parseTodoist, how: '打开项目 → ⋯ → 导出为 CSV（每个项目一个文件；可以同时选择多个）。章节、子任务、优先级和日期会被保留。', score: (n, t) => (/^\s*TYPE,CONTENT,DESCRIPTION/i.test(stripBom(t)) ? 1 : 0) },
+  { id: 'googletasks', name: 'Google Tasks', accept: '.json,.zip', parse: parseGoogleTasks, how: 'Google Takeout → 选择“Tasks”，然后选择下载的 ZIP（或其中的 Tasks.json）。', score: (n, t) => (/"tasks#task/.test(t.slice(0, 4000)) ? 1 : 0) },
+  { id: 'trello', name: 'Trello', accept: '.json', parse: parseTrello, how: '看板菜单 → 打印和导出 → 导出为 JSON。看板成为清单，其 Trello 列表成为子清单，检查清单成为子任务。', score: (n, t) => (/"lists"\s*:\s*\[/.test(t) && /"cards"\s*:\s*\[/.test(t) ? 1 : 0) },
+  { id: 'taskwarrior', name: 'Taskwarrior', accept: '.json', parse: parseTaskwarrior, how: '运行 `task export > tasks.json`。带点的项目（work.backend）成为子清单。', score: (n, t) => (/^\s*[\[{]/.test(t) && /"uuid"\s*:/.test(t) && /"description"\s*:/.test(t) ? 0.9 : 0) },
+  { id: 'anytype', name: 'Anytype', accept: '.json,.md,.zip', parse: parseAnytype, how: 'Anytype → 设置 → 导出，格式为 JSON 或 Markdown（ZIP 可直接选择）。任务对象成为任务，复选框成为子任务，其他页面成为笔记。', score: (n, t) => (/"snapshot"\s*:\s*\{\s*"data"|"sbType"/.test(t.slice(0, 4000)) ? 1 : 0) },
+  { id: 'ics', name: '日历 / 提醒事项 (.ics)', accept: '.ics', parse: parseIcs, how: '任何 iCalendar 文件：Apple 提醒事项和日历导出、Thunderbird、Nextcloud Tasks、Google 日历。待办事项和事件都会导入。', score: (n, t) => (/^\s*BEGIN:VCALENDAR/i.test(stripBom(t)) ? 1 : 0) },
+  { id: 'opml', name: 'OPML 大纲', accept: '.opml,.xml', parse: parseOpml, how: 'Workflowy、Dynalist、Checkvist 和大多数大纲工具都可导出 OPML。顶层项目成为清单，下一层成为任务，更深层成为子任务。', score: (n, t) => (/<opml[\s>]/i.test(t.slice(0, 2000)) ? 1 : 0) },
+  { id: 'todotxt', name: 'todo.txt', accept: '.txt', parse: parseTodoTxt, how: 'todo.txt 文件。+projects 成为清单，@contexts 成为标签，(A) 优先级和 due: 日期会被保留。', score: (n, t) => { const l = t.split(/\r?\n/).filter(x => x.trim()).slice(0, 30); return l.length && l.filter(x => /^(x |\([A-Z]\) |\d{4}-\d{2}-\d{2} )|\s[+@]\w|due:\d/.test(x)).length / l.length > 0.5 && !/^\s*[-*] \[/m.test(t) ? 0.8 : 0; } },
+  { id: 'markdown', name: 'Markdown / Obsidian / Logseq', accept: '.md,.markdown,.txt,.zip', parse: parseMarkdown, how: '带 - [ ] 检查清单的笔记（选择文件，或知识库的 ZIP）。可识别 Obsidian Tasks 日期（📅 ⏳ 🔁 ⏫）、#标签、嵌套项目和 Logseq TODO / DONE；每个文件成为一个清单。', score: (n, t) => (/\.(md|markdown)$/i.test(n) || /^\s*[-*+] \[[ xX]\]/m.test(t) ? 0.6 : 0) },
+  { id: 'csv', name: 'Notion、Asana、电子表格 (CSV)', accept: '.csv,.zip', parse: parseCsvGeneric, how: '任何带标题列（Title / Name / Task）的 CSV。截止日期、状态、优先级、标签、笔记和清单/项目列会按名称识别。Notion：数据库 ⋯ → 导出 → CSV。', score: (n, t) => (/\.csv$/i.test(n) ? 0.4 : 0) },
 ];
 function importDetect(files) {
   const f = files[0]; if (!f) return null;
@@ -406,8 +406,8 @@ function importDetect(files) {
 // files + provider id ('' = detect) -> { provider, draft }
 function importParse(files, id) {
   const p = id ? IMPORTERS.find(x => x.id === id) : importDetect(files);
-  if (!p) logW('import', 'a file was not in a known format', { files: files.length });
-  if (!p) throw new Error('This file is not in a format OpenTick recognises. Pick the app it came from, or use CSV for a spreadsheet.');
+  if (!p) logW('import', '文件不是已知格式', { files: files.length });
+  if (!p) throw new Error('此文件不是 OpenTick 可识别的格式。请选择它来源的应用，或对电子表格使用 CSV。');
   return { provider: p, draft: p.parse(files) };
 }
 
@@ -444,8 +444,8 @@ function importApply(D, o = {}) {
   let notes = 0; for (const n of D.notes) { if (o.dedupe !== false && S.notes.some(x => x.title === n.title && x.body === n.body)) continue; S.notes.push(newNote({ title: n.title || '', body: n.body || '' })); notes++; }
   let project = null;
   if (o.project && firstLists.length) { project = { id: uid(), name: o.project, color: COLORS[(S.projects.length + 3) % COLORS.length][0], listIds: firstLists, created: now }; S.projects.push(project); }
-  histNote('import', `Imported ${[added && plural(added, 'task'), notes && plural(notes, 'note'), made.length && plural(made.length, 'list')].filter(Boolean).join(', ') || 'nothing new'}${o.source ? ' from ' + o.source : ''}${skipped ? ` (${skipped} already here)` : ''}`, 'import');
-  save(); logI('import', 'import applied', { tasks: added, duplicatesSkipped: skipped, notes, lists: made.length, merge: o.merge !== false });
+  histNote('import', `已导入 ${[added && added + ' 个任务', notes && notes + ' 条笔记', made.length && made.length + ' 个清单'].filter(Boolean).join('、') || '无新内容'}${o.source ? '，来源：' + o.source : ''}${skipped ? `（${skipped} 个已存在）` : ''}`, 'import');
+  save(); logI('import', '导入已应用', { tasks: added, duplicatesSkipped: skipped, notes, lists: made.length, merge: o.merge !== false });
   return { added, skipped, notes, lists: made.length, project, first: firstLists[0] || null };
 }
 
@@ -456,19 +456,19 @@ async function openImport(preset) {
   const draw = () => {
     const D = st.res && st.res.draft, c = D ? draftCounts(D) : null, p = prov();
     const lists = D ? [...D.lists.entries()].filter(([, l]) => l.tasks.length).sort((a, b) => a[1].path.join('\u0001').localeCompare(b[1].path.join('\u0001'))) : [];
-    openModal(`<h3>Import from another app</h3>
-<div class="imp-prov" role="radiogroup" aria-label="Where is the data from?"><button class="${!st.provider ? 'on' : ''}" data-m="prov" data-p="">${ic('search', 15)} Detect</button>${IMPORTERS.map(x => `<button class="${st.provider === x.id ? 'on' : ''}" data-m="prov" data-p="${x.id}">${esc(x.name)}</button>`).join('')}</div>
-<p class="hint imp-how">${p ? esc(p.how) : 'Choose the file or ZIP you exported (several files at once are fine) and OpenTick works out which app it came from — or pick the app above.'}</p>
-<label class="imp-drop" id="imp-drop"><input type="file" id="imp-file" multiple accept="${p ? esc(p.accept) + ',.zip' : '.csv,.json,.zip,.md,.markdown,.txt,.ics,.opml,.xml'}"><span>${ic('upload', 22)}</span><b>${st.files.length ? esc(st.files.map(f => f.name).join(', ').slice(0, 90)) : 'Choose files, or drop them here'}</b><small>${st.files.length ? 'Choose again to replace' : 'CSV · JSON · ZIP · Markdown · ICS · OPML · todo.txt'}</small></label>
-${st.busy ? '<p class="hint">Reading…</p>' : ''}${st.err ? `<p class="imp-err">${esc(st.err)}</p>` : ''}
-${c ? `<div class="imp-sum"><b>${esc(st.res.provider.name)}</b><span>${c.tasks} task${c.tasks === 1 ? '' : 's'}</span><span>${c.lists} list${c.lists === 1 ? '' : 's'}</span>${c.subs ? `<span>${c.subs} subtask${c.subs === 1 ? '' : 's'}</span>` : ''}${c.notes ? `<span>${c.notes} note${c.notes === 1 ? '' : 's'}</span>` : ''}</div>
-<div class="imp-lists">${lists.map(([k, l]) => `<label class="imp-l" style="--d:${l.path.length - 1}"><input type="checkbox" data-k="${esc(k)}"${st.skip.has(k) ? '' : ' checked'}><span>${esc(l.path[l.path.length - 1])}${l.path.length > 1 ? `<small>${esc(l.path.slice(0, -1).join(' › '))}</small>` : ''}</span><em>${l.tasks.length}</em></label>`).join('') || '<p class="hint">No tasks were found in these files.</p>'}</div>
-<div class="imp-opts"><label class="chkl rep${st.replace ? ' on' : ''}"><input type="checkbox" data-o="replace"${st.replace ? ' checked' : ''}> <span><b>Replace everything</b> — delete all my current data first, then import${st.replace ? `<small>You will be asked to confirm. ${esc(dataCountsText())} will be deleted.</small>` : ''}</span></label>${st.replace ? '' : `<label class="chkl"><input type="checkbox" data-o="merge"${st.merge ? ' checked' : ''}> Add to lists that already have the same name</label><label class="chkl"><input type="checkbox" data-o="dedupe"${st.dedupe ? ' checked' : ''}> Skip tasks that are already there</label>`}<label class="chkl"><input type="checkbox" data-o="project"${st.project ? ' checked' : ''}> Group the imported lists in a new project</label>${st.project ? `<input id="imp-pname" value="${esc(st.pname)}" placeholder="Project name">` : ''}</div>
+    openModal(`<h3>从其他应用导入</h3>
+<div class="imp-prov" role="radiogroup" aria-label="数据来自哪里？"><button class="${!st.provider ? 'on' : ''}" data-m="prov" data-p="">${ic('search', 15)} 检测</button>${IMPORTERS.map(x => `<button class="${st.provider === x.id ? 'on' : ''}" data-m="prov" data-p="${x.id}">${esc(x.name)}</button>`).join('')}</div>
+<p class="hint imp-how">${p ? esc(p.how) : '选择你导出的文件或 ZIP（可以同时选择多个文件），OpenTick 会判断它来自哪个应用——或在上方选择应用。'}</p>
+<label class="imp-drop" id="imp-drop"><input type="file" id="imp-file" multiple accept="${p ? esc(p.accept) + ',.zip' : '.csv,.json,.zip,.md,.markdown,.txt,.ics,.opml,.xml'}"><span>${ic('upload', 22)}</span><b>${st.files.length ? esc(st.files.map(f => f.name).join(', ').slice(0, 90)) : '选择文件，或将它们拖放到此处'}</b><small>${st.files.length ? '重新选择以替换' : 'CSV · JSON · ZIP · Markdown · ICS · OPML · todo.txt'}</small></label>
+${st.busy ? '<p class="hint">正在读取…</p>' : ''}${st.err ? `<p class="imp-err">${esc(st.err)}</p>` : ''}
+${c ? `<div class="imp-sum"><b>${esc(st.res.provider.name)}</b><span>${c.tasks} 个任务</span><span>${c.lists} 个清单</span>${c.subs ? `<span>${c.subs} 个子任务</span>` : ''}${c.notes ? `<span>${c.notes} 条笔记</span>` : ''}</div>
+<div class="imp-lists">${lists.map(([k, l]) => `<label class="imp-l" style="--d:${l.path.length - 1}"><input type="checkbox" data-k="${esc(k)}"${st.skip.has(k) ? '' : ' checked'}><span>${esc(l.path[l.path.length - 1])}${l.path.length > 1 ? `<small>${esc(l.path.slice(0, -1).join(' › '))}</small>` : ''}</span><em>${l.tasks.length}</em></label>`).join('') || '<p class="hint">在这些文件中未找到任务。</p>'}</div>
+<div class="imp-opts"><label class="chkl rep${st.replace ? ' on' : ''}"><input type="checkbox" data-o="replace"${st.replace ? ' checked' : ''}> <span><b>替换全部内容</b>——先删除我的所有当前数据，然后导入${st.replace ? `<small>系统会要求你确认。${esc(dataCountsText())}将被删除。</small>` : ''}</span></label>${st.replace ? '' : `<label class="chkl"><input type="checkbox" data-o="merge"${st.merge ? ' checked' : ''}> 添加到已有同名清单</label><label class="chkl"><input type="checkbox" data-o="dedupe"${st.dedupe ? ' checked' : ''}> 跳过已存在的任务</label>`}<label class="chkl"><input type="checkbox" data-o="project"${st.project ? ' checked' : ''}> 将导入的清单分组到新项目中</label>${st.project ? `<input id="imp-pname" value="${esc(st.pname)}" placeholder="项目名称">` : ''}</div>
 ${D.warn.length ? `<p class="hint">${esc(D.warn.join(' '))}</p>` : ''}` : ''}
-<div class="mact"><span class="sp"></span><button data-m="no">Cancel</button><button class="${st.replace ? 'danger' : 'pri'}" data-m="go"${c && (c.tasks || c.notes) ? '' : ' disabled'}>${c ? `${st.replace ? 'Replace and import' : 'Import'} ${c.tasks}${c.notes ? ' + ' + c.notes + ' notes' : ''}` : 'Import'}</button></div>`, m => {
+<div class="mact"><span class="sp"></span><button data-m="no">取消</button><button class="${st.replace ? 'danger' : 'pri'}" data-m="go"${c && (c.tasks || c.notes) ? '' : ' disabled'}>${c ? `${st.replace ? '替换并导入' : '导入'} ${c.tasks}${c.notes ? ' + ' + c.notes + ' 条笔记' : ''}` : '导入'}</button></div>`, m => {
       const load = async list => {
         st.busy = true; st.err = ''; st.res = null; draw();
-        try { st.files = await readImportFiles(list); if (!st.files.length) throw new Error('Nothing readable in those files (supported: CSV, JSON, ZIP, Markdown, ICS, OPML, TXT).'); st.res = importParse(st.files, st.provider); st.skip = new Set(); if (!st.pname) st.pname = st.res.provider.name + ' import'; }
+        try { st.files = await readImportFiles(list); if (!st.files.length) throw new Error('这些文件中没有可读内容（支持：CSV、JSON、ZIP、Markdown、ICS、OPML、TXT）。'); st.res = importParse(st.files, st.provider); st.skip = new Set(); if (!st.pname) st.pname = st.res.provider.name + ' 导入'; }
         catch (e) { st.err = e.message || String(e); }
         st.busy = false; draw();
       };
@@ -487,12 +487,12 @@ ${D.warn.length ? `<p class="hint">${esc(D.warn.join(' '))}</p>` : ''}` : ''}
         else if (b.dataset.m === 'go' && st.res) (async () => {
           let key = '';
           if (st.replace) { // delete everything first, after a clear confirmation (cancelling returns to this dialog with its choices)
-            const D = st.res.draft, c = draftCounts(D), o = await askWipe({ title: 'Replace everything with this import?', lead: `All of your current data is deleted first. Then ${esc(plural(c.tasks, 'task'))}${c.notes ? ` and ${esc(plural(c.notes, 'note'))}` : ''} from ${esc(st.res.provider.name)} are imported, so you end up with only what is in the file.`, ok: 'Replace and import' });
+            const D = st.res.draft, c = draftCounts(D), o = await askWipe({ title: '用此导入替换全部内容？', lead: `你的所有当前数据会先被删除。然后从 ${esc(st.res.provider.name)} 导入 ${c.tasks} 个任务${c.notes ? `和 ${c.notes} 条笔记` : ''}，最终只保留文件中的内容。`, ok: '替换并导入' });
             if (!o) { draw(); return; }
             key = await wipeAll({ settings: false, files: o.files });
           }
-          const r = importApply(st.res.draft, { merge: st.replace ? false : st.merge, dedupe: st.replace ? false : st.dedupe, skip: st.skip, project: st.project ? (st.pname.trim() || 'Imported') : '', source: st.res.provider.name });
-          closeModal(); sfx('done'); toast(`Imported ${r.added} task${r.added === 1 ? '' : 's'}${r.notes ? ` and ${r.notes} note${r.notes === 1 ? '' : 's'}` : ''}${r.skipped ? ` (${r.skipped} already there)` : ''}`, st.replace && key ? { label: 'Undo', fn: async () => { try { await snapRestore(key); U.nav = 'today'; U.page = 'tasks'; render(); toast('Restored'); } catch (e) { toast('Could not undo: ' + (e.message || e)); } } } : undefined);
+          const r = importApply(st.res.draft, { merge: st.replace ? false : st.merge, dedupe: st.replace ? false : st.dedupe, skip: st.skip, project: st.project ? (st.pname.trim() || '已导入') : '', source: st.res.provider.name });
+          closeModal(); sfx('done'); toast(`已导入 ${r.added} 个任务${r.notes ? `和 ${r.notes} 条笔记` : ''}${r.skipped ? `（${r.skipped} 个已存在）` : ''}`, st.replace && key ? { label: '撤销', fn: async () => { try { await snapRestore(key); U.nav = 'today'; U.page = 'tasks'; render(); toast('已恢复'); } catch (e) { toast('无法撤销：' + (e.message || e)); } } } : undefined);
           if (r.project) setNav('project:' + r.project.id); else if (r.first) setNav('list:' + r.first); else { refresh(); }
         })();
       };
