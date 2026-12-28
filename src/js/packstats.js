@@ -142,18 +142,18 @@ function pkstSetOn(on) {
 }
 function pkstSettingsHtml() {
   const on = pkstOn(), o = pkstBox() || {}, url = pkstUrlOk(o.url), waiting = on ? Object.keys(o.pend || {}).length + Object.keys(o.ipend || {}).length : 0, counted = o.done ? Object.keys(o.done).length : 0;
-  return `<h4 class="mh">Pack usage counts</h4><p class="hint" style="margin-top:0">The pack library's website can show how many times each pack has been installed and used. That only works if people choose to say so. It is <b>off</b> unless you turn it on, and it does nothing at all while it is off.</p>`
-    + `<div class="pk-r pkst-r"><span class="pk-ic">${ic('activity', 18)}</span><span class="pk-n"><b>${on ? 'Counting is on' : 'Counting is off'}</b><small>${on ? 'When you add a pack from the library, and the first time you really use it on this device, it adds one to that pack\'s counts.' : 'Nothing is sent. Packs you use are not counted.'}${on && waiting ? ' ' + esc(plural(waiting, 'count')) + ' waiting to be sent.' : ''}${counted ? ' ' + esc(plural(counted, 'pack')) + ' counted from this device.' : ''}</small></span>`
-    + `<button type="button" class="btn sm${on ? '' : ' pri'}" data-m="pkstog" aria-pressed="${on}">${on ? 'Turn off' : 'Turn on'}</button></div>`
-    + `<details class="pkst-d"><summary>Exactly what is sent</summary><div class="hint"><p style="margin-top:6px"><b>Install:</b> once for each library pack, when you add it. <b>Use:</b> once for each library pack, the first time you really use it: saving or ticking off one of its entries, running one of its actions, or choosing one of its colour themes. Looking at the library is neither, and a pack from a file is never counted.</p>`
-    + `<p><b>Sent:</b> the pack's id (for example <code>reading-tracker</code>), for an install the pack's version number, and a random code made only for that pack on this device, so that a retry is not counted twice. The code is deleted as soon as the count is received.</p>`
-    + `<p><b>Never sent:</b> what is in your entries, tasks or notes, titles, names, field values, your account, a device or user identifier, your version of OpenTick, or anything else about you. It is not linked to your sync or to your other devices; another device of yours counts once more, if you turn this on there too. (Showing the website which packs you have is a separate choice, under <i>Library account</i>, and is off unless you turn it on.)</p>`
-    + `<p>${url ? 'Counts go to <code>' + esc(url) + '</code>, the address the library publishes.' : 'Counts go to the address the library publishes. It has not published one, so nothing can be sent right now.'} The request carries your IP address like any web request; the service does not keep it. If the service cannot be reached the count waits on this device and is tried again later. Turning this off drops anything that is still waiting.</p></div></details>`;
+  return `<h4 class="mh">扩展包使用计数</h4><p class="hint" style="margin-top:0">扩展包库网站可以显示每个扩展包被安装和使用的次数。这仅在人们选择告知时才有效。它默认<b>关闭</b>，除非你开启；关闭时它完全不做任何事。</p>`
+    + `<div class="pk-r pkst-r"><span class="pk-ic">${ic('activity', 18)}</span><span class="pk-n"><b>${on ? '计数已开启' : '计数已关闭'}</b><small>${on ? '当你从扩展包库添加扩展包，以及首次在此设备上真正使用它时，会为该扩展包的计数加一。' : '不会发送任何内容。你使用的扩展包不会被计数。'}${on && waiting ? ' ' + waiting + ' 个计数等待发送。' : ''}${counted ? ' 已从此设备计数 ' + counted + ' 个扩展包。' : ''}</small></span>`
+    + `<button type="button" class="btn sm${on ? '' : ' pri'}" data-m="pkstog" aria-pressed="${on}">${on ? '关闭' : '开启'}</button></div>`
+    + `<details class="pkst-d"><summary>具体发送什么</summary><div class="hint"><p style="margin-top:6px"><b>安装：</b>每个扩展包库扩展包在你添加时发送一次。<b>使用：</b>每个扩展包库扩展包在你首次真正使用时发送一次：保存或勾选完成其条目、运行其操作，或选择其配色主题。查看扩展包库不属于任何一种，来自文件的扩展包永不计数。</p>`
+    + `<p><b>发送内容：</b>扩展包的 id（例如 <code>reading-tracker</code>）；安装时还发送扩展包版本号，以及仅为此设备上的该扩展包生成的随机代码，以免重试时重复计数。计数一经接收，该代码即被删除。</p>`
+    + `<p><b>永不发送：</b>你的条目、任务或笔记内容，标题、名称、字段值，你的账号，设备或用户标识符，你的 OpenTick 版本，或任何其他关于你的信息。它与你的同步或其他设备无关；如果你在另一台设备上也开启此功能，该设备会再计数一次。（向网站显示你拥有的扩展包是另一个单独选择，位于<i>扩展包库账号</i>下，默认关闭，除非你开启。）</p>`
+    + `<p>${url ? '计数发送到 <code>' + esc(url) + '</code>，即扩展包库公布的地址。' : '计数发送到扩展包库公布的地址。它尚未公布地址，因此现在无法发送任何内容。'} 与任何网络请求一样，该请求会携带你的 IP 地址；该服务不会保留它。如果无法连接该服务，计数会在此设备上等待并稍后重试。关闭此功能会丢弃仍在等待的内容。</p></div></details>`;
 }
 function pkstAct(a, b, m, back) {
   if (a !== 'pkstog') return false;
   const turnOn = !pkstOn(); pkstSetOn(turnOn);
-  if (turnOn) toast('Pack usage counts are on. Thank you!'); else toast('Pack usage counts are off. Nothing is sent.');
+  if (turnOn) toast('扩展包使用计数已开启。谢谢！'); else toast('扩展包使用计数已关闭。不会发送任何内容。');
   if (typeof back === 'function') back();
   return true;
 }
