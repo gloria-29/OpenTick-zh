@@ -2,8 +2,8 @@
 <resources>
     <string name="ot_widget_tasks_label">OpenTick · Today</string>
     <string name="ot_widget_tasks_desc">Today\'s and overdue tasks. Tick one to complete it.</string>
-    <string name="ot_widget_quick_label">OpenTick · Add a task</string>
-    <string name="ot_widget_quick_desc">A quick \"Add a task\" bar.</string>
+    <string name="ot_widget_quick_label">OpenTick · 添加任务</string>
+    <string name="ot_widget_quick_desc">A quick \"添加任务\" bar.</string>
     <string name="ot_widget_lists_label">OpenTick · Lists</string>
     <string name="ot_widget_lists_desc">Your lists and what is open in each.</string>
     <string name="ot_widget_projects_label">OpenTick · Projects</string>
@@ -17,7 +17,7 @@
     <string name="ot_widget_matrix_label">OpenTick · Matrix</string>
     <string name="ot_widget_matrix_desc">The four boxes of the Eisenhower matrix.</string>
     <string name="ot_widget_habits_label">OpenTick · Habit</string>
-    <string name="ot_widget_habits_desc">Check in today\'s habits.</string>
+    <string name="ot_widget_habits_desc">打卡 today\'s habits.</string>
     <string name="ot_widget_countdowns_label">OpenTick · Countdowns</string>
     <string name="ot_widget_countdowns_desc">Days and hours left to what you count down to.</string>
     <string name="ot_widget_focus_label">OpenTick · Focus</string>
