@@ -34,10 +34,10 @@ function batchPaint() {
   if (U.b2) return b2Paint(); // notes, contacts, habits and countdowns draw their own bar (batch2.js)
   let bar = document.getElementById('bbar');
   if (!U.bsel) { if (bar) { bar.classList.remove('on'); bar.setAttribute('aria-hidden', 'true'); } return; }
-  if (!bar) { bar = document.createElement('div'); bar.id = 'bbar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Batch actions'); document.body.appendChild(bar); }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'bbar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', '批量操作'); document.body.appendChild(bar); }
   const n = bIds().length, off = n ? '' : ' disabled';
-  const html = `<button class="ib" data-act="bx" title="Leave selection (Esc)" aria-label="Leave selection">${ic('x', 20)}</button><b class="bc">${n ? `${n} selected` : 'Tap tasks to select'}</b><span class="sp"></span>`
-    + `<button class="bb" data-act="ball" title="Select every task shown">${ic('check-square', 20)}<span>All</span></button><button class="bb" data-act="bdone"${off}>${ic('check-circle', 20)}<span>Complete</span></button><button class="bb pri" data-act="bedit"${off}>${ic('sliders', 20)}<span>Edit</span></button><button class="bb danger" data-act="bdel"${off}>${ic('trash', 20)}<span>Delete</span></button>`;
+  const html = `<button class="ib" data-act="bx" title="退出选择（Esc）" aria-label="退出选择">${ic('x', 20)}</button><b class="bc">${n ? `已选 ${n} 个` : '点选任务'}</b><span class="sp"></span>`
+    + `<button class="bb" data-act="ball" title="选择当前显示的全部任务">${ic('check-square', 20)}<span>全选</span></button><button class="bb" data-act="bdone"${off}>${ic('check-circle', 20)}<span>完成</span></button><button class="bb pri" data-act="bedit"${off}>${ic('sliders', 20)}<span>编辑</span></button><button class="bb danger" data-act="bdel"${off}>${ic('trash', 20)}<span>删除</span></button>`;
   if (bar._h !== html) { bar._h = html; bar.innerHTML = html; }
   bar.classList.add('on'); bar.removeAttribute('aria-hidden');
 }
@@ -47,7 +47,7 @@ function batchSnapshot(ids) { return { before: new Set(S.tasks.map(t => t.id)), 
 function batchUndo(snap) {
   S.tasks = S.tasks.filter(t => snap.before.has(t.id)); // drop occurrences a repeating task logged when it was completed
   for (const old of snap.tasks) { const cur = getT(old.id); if (!cur) { S.tasks.push(old); continue; } for (const k of Object.keys(cur)) delete cur[k]; Object.assign(cur, old); }
-  save(); sfx('undo'); toast('Undone'); refresh();
+  save(); sfx('undo'); toast('已撤销'); refresh();
 }
 function batchApplyChanges(ids, ch) {
   const snap = batchSnapshot(ids), td = todayStr();
@@ -78,34 +78,34 @@ function batchAfter(snap, verb, n) {
   sfx('sched');
   const e = U.bsel; U.bsel = null; document.body.classList.remove('batch'); if (e) e.clear();
   refresh();
-  toast(`${verb} ${n} task${n === 1 ? '' : 's'}`, { label: 'Undo', fn: () => batchUndo(snap) });
+  toast(`${verb} ${n} 个任务`, { label: '撤销', fn: () => batchUndo(snap) });
 }
 
 /* ---------- the edit sheet ---------- */
 function openBatchEdit() {
   const ids = bIds(); if (!ids.length) return;
   const ts = ids.map(getT), ch = {}, rm = new Set(), td = new Date();
-  const common = (f, show = x => x) => { const v = new Set(ts.map(t => JSON.stringify(f(t)))); return v.size === 1 ? show(f(ts[0])) : 'Mixed'; };
+  const common = (f, show = x => x) => { const v = new Set(ts.map(t => JSON.stringify(f(t)))); return v.size === 1 ? show(f(ts[0])) : '不一致'; };
   const tagsIn = [...new Set(ts.flatMap(t => t.tags))].sort(), secNames = [...new Set(ts.flatMap(t => listOf(t.listId).sections || []))];
   const seg = (k, arr) => `<div class="seg bseg" data-bk="${k}">${arr.map(([v, n, c]) => `<button type="button" data-bv="${esc(v)}" class="${c || ''}">${n}</button>`).join('')}</div>`;
-  const grp = (k, title, cur, body) => `<section class="bg" data-g="${k}"><div class="bgh"><b>${title}</b><small>${esc(cur)}</small><button type="button" class="bgx" data-bx="${k}" title="Undo this change" aria-label="Undo this change" hidden>${ic('x', 13)}</button></div>${body}</section>`;
+  const grp = (k, title, cur, body) => `<section class="bg" data-g="${k}"><div class="bgh"><b>${title}</b><small>${esc(cur)}</small><button type="button" class="bgx" data-bx="${k}" title="撤销此项修改" aria-label="撤销此项修改" hidden>${ic('x', 13)}</button></div>${body}</section>`;
   const dateIn = `<input type="date" class="bd" data-bk="duedate">`;
-  const listSel = `<select data-bk="list"><option value="">— Keep —</option>${listOpts().map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('')}</select>`;
-  const repSel = `<select data-bk="repeat">${opts([['', '— Keep —'], ['none', 'Does not repeat'], ['daily', 'Daily'], ['weekdays', 'Weekdays'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['yearly', 'Yearly']], '')}</select>`;
-  openModal(`<h3>Edit ${ids.length} task${ids.length === 1 ? '' : 's'}</h3><p class="hint">Only the fields you change are applied; the rest stay as they are.</p><div class="bsheet">`
-    + grp('priority', 'Priority', common(t => t.priority, p => PRIO[p]), seg('priority', [[3, 'High', 'p3'], [2, 'Medium', 'p2'], [1, 'Low', 'p1'], [0, 'None']]))
-    + grp('due', 'Due date', common(t => t.due, d => (d ? fmtDate(d) : 'None')), `<div class="chips nopad">${[['today', 'Today'], ['tomorrow', 'Tomorrow'], ['next', 'Next week'], ['none', 'No date']].map(([v, n]) => `<button type="button" class="btn sm" data-bk="due" data-bv="${v}">${n}</button>`).join('')}${[[1, '+1 day'], [7, '+1 week']].map(([v, n]) => `<button type="button" class="btn sm" data-bk="shift" data-bv="${v}">${n}</button>`).join('')}</div>${dateIn}`)
-    + grp('start', 'Start date', common(t => t.start, d => (d ? fmtDate(d) : 'None')), `<div class="rowf"><input type="date" data-bk="startdate"><button type="button" class="btn sm" data-bk="startclear">No start date</button></div>`)
-    + grp('time', 'Time', common(t => t.time, x => x || 'None'), `<div class="rowf"><input type="time" data-bk="time"><button type="button" class="btn sm" data-bk="timeclear">Clear time</button></div>`)
-    + grp('dur', 'Duration', common(t => t.dur, x => (x ? fmtDur(x) : 'None')), durHtml('b', 0))
-    + grp('reminder', 'Reminder', common(t => t.reminder, x => (x == null ? 'None' : remLabel(x))), remHtml('b', undefined, false, true))
-    + grp('tags', 'Tags', tagsIn.length ? tagsIn.map(g => '#' + g).join(' ') : 'None yet', `<input data-bk="addtags" placeholder="Add tags: #home #urgent" autocomplete="off">${tagsIn.length ? `<div class="chips nopad btags"><small class="hint">Tap to remove from all:</small>${tagsIn.map(g => `<button type="button" class="tag tagb" data-bk="deltag" data-bv="${esc(g)}"${tagColor(g) ? ` style="--tc:${tagColor(g)}"` : ''}>#${esc(g)}</button>`).join('')}</div>` : ''}`)
-    + grp('list', 'List', common(t => t.listId, id => listOf(id).name), listSel)
-    + grp('section', 'Board section', common(t => t.section || '', x => x || 'Not sectioned'), `<select data-bk="section"><option value="">— Keep —</option><option value="__none">Not sectioned</option>${secNames.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select><small class="hint">A task only moves if its list has a section with that name.</small>`)
-    + grp('repeat', 'Repeat', common(t => repeatLabel(t.repeat) || 'None', x => x), repSel)
-    + grp('note', 'Notes', 'Add a line to each task', `<textarea data-bk="addnote" rows="2" placeholder="Added to the end of every selected task's notes"></textarea>`)
-    + grp('status', 'Status', common(t => t.status === 'wontdo' && t.expired ? 'expired' : t.status, x => ({ open: 'Open', done: 'Completed', wontdo: "Won't do", expired: 'Expired' }[x])), seg('status', [['done', 'Complete'], ['open', 'Reopen'], ['wontdo', "Won't do"], ['expired', 'Expired']]))
-    + `</div><div class="mact"><span class="bn" id="b-n">No changes yet</span><span class="sp"></span><button data-m="no">Cancel</button><button class="pri" data-m="ok" id="b-ok" disabled>Apply</button></div>`, m => {
+  const listSel = `<select data-bk="list"><option value="">— 保持不变 —</option>${listOpts().map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('')}</select>`;
+  const repSel = `<select data-bk="repeat">${opts([['', '— 保持不变 —'], ['none', '不重复'], ['daily', '每天'], ['weekdays', '工作日'], ['weekly', '每周'], ['monthly', '每月'], ['yearly', '每年']], '')}</select>`;
+  openModal(`<h3>编辑 ${ids.length} 个任务</h3><p class="hint">只应用你修改过的字段，其余保持原样。</p><div class="bsheet">`
+    + grp('priority', '优先级', common(t => t.priority, p => PRIO[p]), seg('priority', [[3, '高', 'p3'], [2, '中', 'p2'], [1, '低', 'p1'], [0, '无']]))
+    + grp('due', '截止日期', common(t => t.due, d => (d ? fmtDate(d) : '无')), `<div class="chips nopad">${[['today', '今天'], ['tomorrow', '明天'], ['next', '下周'], ['none', '无日期']].map(([v, n]) => `<button type="button" class="btn sm" data-bk="due" data-bv="${v}">${n}</button>`).join('')}${[[1, '+1 天'], [7, '+1 周']].map(([v, n]) => `<button type="button" class="btn sm" data-bk="shift" data-bv="${v}">${n}</button>`).join('')}</div>${dateIn}`)
+    + grp('start', '开始日期', common(t => t.start, d => (d ? fmtDate(d) : '无')), `<div class="rowf"><input type="date" data-bk="startdate"><button type="button" class="btn sm" data-bk="startclear">无开始日期</button></div>`)
+    + grp('time', '时间', common(t => t.time, x => x || '无'), `<div class="rowf"><input type="time" data-bk="time"><button type="button" class="btn sm" data-bk="timeclear">清除时间</button></div>`)
+    + grp('dur', '时长', common(t => t.dur, x => (x ? fmtDur(x) : '无')), durHtml('b', 0))
+    + grp('reminder', '提醒', common(t => t.reminder, x => (x == null ? '无' : remLabel(x))), remHtml('b', undefined, false, true))
+    + grp('tags', '标签', tagsIn.length ? tagsIn.map(g => '#' + g).join(' ') : '暂无', `<input data-bk="addtags" placeholder="添加标签：#家 #紧急" autocomplete="off">${tagsIn.length ? `<div class="chips nopad btags"><small class="hint">点按从全部任务中移除：</small>${tagsIn.map(g => `<button type="button" class="tag tagb" data-bk="deltag" data-bv="${esc(g)}"${tagColor(g) ? ` style="--tc:${tagColor(g)}"` : ''}>#${esc(g)}</button>`).join('')}</div>` : ''}`)
+    + grp('list', '清单', common(t => t.listId, id => listOf(id).name), listSel)
+    + grp('section', '看板分区', common(t => t.section || '', x => x || '未分区'), `<select data-bk="section"><option value="">— 保持不变 —</option><option value="__none">未分区</option>${secNames.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select><small class="hint">仅当任务所在清单有同名分区时才会移动。</small>`)
+    + grp('repeat', '重复', common(t => repeatLabel(t.repeat) || '无', x => x), repSel)
+    + grp('note', '笔记', '给每个任务添加一行', `<textarea data-bk="addnote" rows="2" placeholder="添加到每个所选任务笔记的末尾"></textarea>`)
+    + grp('status', '状态', common(t => t.status === 'wontdo' && t.expired ? 'expired' : t.status, x => ({ open: '未完成', done: '已完成', wontdo: '不做', expired: '已过期' }[x])), seg('status', [['done', '完成'], ['open', '重新打开'], ['wontdo', '不做'], ['expired', '已过期']]))
+    + `</div><div class="mact"><span class="bn" id="b-n">尚未修改</span><span class="sp"></span><button data-m="no">取消</button><button class="pri" data-m="ok" id="b-ok" disabled>应用</button></div>`, m => {
     const dbox = $('[data-dur=b]', m), rbox = $('[data-rem=b]', m);
     const mark = k => { const g = $(`.bg[data-g="${k}"]`, m); if (g) { g.classList.add('chg'); const x = $('.bgx', g); if (x) x.hidden = false; } paint(); };
     const unmark = k => {
@@ -115,7 +115,7 @@ function openBatchEdit() {
       const g = $(`.bg[data-g="${k}"]`, m); if (g) { g.classList.remove('chg'); const x = $('.bgx', g); if (x) x.hidden = true; $$('.on', g).forEach(b => { if (b.dataset.bk || b.dataset.bv) b.classList.remove('on'); }); }
       if (k === 'dur' && dbox) durSet(dbox, 0); if (k === 'reminder' && rbox) { rbox.querySelector('.rsel').value = 'keep'; remSync(rbox); } paint();
     };
-    const paint = () => { const n = Object.keys(ch).length; $('#b-n', m).textContent = n ? `${n} field${n === 1 ? '' : 's'} to change` : 'No changes yet'; $('#b-ok', m).disabled = !n; };
+    const paint = () => { const n = Object.keys(ch).length; $('#b-n', m).textContent = n ? `将修改 ${n} 个字段` : '尚未修改'; $('#b-ok', m).disabled = !n; };
     const setSeg = (el, k) => { $$('.on', el.parentElement).forEach(b => b.classList.remove('on')); el.classList.add('on'); };
     m.oninput = e => {
       const el = e.target;
@@ -143,7 +143,7 @@ function openBatchEdit() {
       const k = b.dataset.bk, v = b.dataset.bv;
       if (b.dataset.m === 'no') { closeModal(); return; }
       if (b.dataset.m === 'ok') {
-        const n = ids.length; closeModal(); const snap = batchApplyChanges(ids, ch); batchAfter(snap, 'Updated', n); return;
+        const n = ids.length; closeModal(); const snap = batchApplyChanges(ids, ch); batchAfter(snap, '已更新', n); return;
       }
       if (k === 'due') { const d = new Date(); ch.due = v === 'today' ? ymd(d) : v === 'tomorrow' ? ymd(addDays(d, 1)) : v === 'next' ? ymd(addDays(d, ((8 - d.getDay()) % 7) || 7)) : null; delete ch.shift; $$('[data-bk=due],[data-bk=shift]', m).forEach(c => c.classList.toggle('on', c === b)); const di = $('[data-bk=duedate]', m); if (di) di.value = ch.due || ''; mark('due'); }
       else if (k === 'shift') { ch.shift = +v; delete ch.due; $$('[data-bk=due],[data-bk=shift]', m).forEach(c => c.classList.toggle('on', c === b)); mark('due'); }
@@ -160,10 +160,10 @@ const BATCH_ACT = {
   bx: () => batchExit(),
   ball: () => { const vis = bVisible(), all = vis.every(id => U.bsel.has(id)); if (all) U.bsel.clear(); else vis.forEach(id => U.bsel.add(id)); sfx('tick'); renderMain(); },
   bedit: () => openBatchEdit(),
-  bdone: () => { const ids = bIds(); if (!ids.length) return; const snap = batchApplyChanges(ids, { status: 'done' }); batchAfter(snap, 'Completed', ids.length); },
+  bdone: () => { const ids = bIds(); if (!ids.length) return; const snap = batchApplyChanges(ids, { status: 'done' }); batchAfter(snap, '已完成', ids.length); },
   async bdel() {
     const ids = bIds(); if (!ids.length) return;
-    const snap = batchSnapshot(ids); ids.forEach(id => { getT(id).deleted = Date.now(); }); save(); sfx('trash'); batchAfter(snap, 'Moved to Trash:', ids.length);
+    const snap = batchSnapshot(ids); ids.forEach(id => { getT(id).deleted = Date.now(); }); save(); sfx('trash'); batchAfter(snap, '已移入回收站：', ids.length);
   },
 };
 
