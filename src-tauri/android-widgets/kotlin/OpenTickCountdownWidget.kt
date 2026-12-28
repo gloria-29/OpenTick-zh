@@ -33,25 +33,25 @@ class OpenTickCountdownWidget : OtBaseWidget() {
             val zid = o.optString("z", "")
             val zone = if (zid.isNotEmpty()) TimeZone.getTimeZone(zid) else TimeZone.getDefault()
             val d = dayDiff(o.optString("d"), zone, now)
-            return if (d <= 0) Pair("Today", "") else Pair(d.toString(), if (d == 1) "day" else "days")
+            return if (d <= 0) Pair("今天", "") else Pair(d.toString(), "天")
         }
         val ms = o.optLong("at") - now
-        if (ms <= 0) return Pair("Now", "")
+        if (ms <= 0) return Pair("现在", "")
         val min = ms / 60000
         return when {
-            min >= 2 * 1440 -> Pair((min / 1440).toString(), "days")
-            min >= 1440 -> Pair("1", "day " + (min % 1440 / 60) + "h")
-            min >= 60 -> Pair((min / 60).toString(), if (min / 60 == 1L) "hour" else "hours")
-            else -> Pair(maxOf(1, min).toString(), "min")
+            min >= 2 * 1440 -> Pair((min / 1440).toString(), "天")
+            min >= 1440 -> Pair("1", "天 " + (min % 1440 / 60) + "小时")
+            min >= 60 -> Pair((min / 60).toString(), "小时")
+            else -> Pair(maxOf(1, min).toString(), "分钟")
         }
     }
 
     override fun fill(context: Context, manager: AppWidgetManager, id: Int, rv: RemoteViews, data: JSONObject?, th: OtTheme) {
         val arr = items(data, "cd")
         val total = arr?.length() ?: 0
-        head(context, id, rv, th, H, "Countdowns", if (total > 0) "$total" else "", "page", "countdowns", "page", "countdowns")
+        head(context, id, rv, th, H, "倒计时", if (total > 0) "$total" else "", "page", "countdowns", "page", "countdowns")
         val rowsFit = fit(manager, id, 53, 60, ROWS)
-        emptyText(rv, th, H, data, total == 0, "No countdowns yet")
+        emptyText(rv, th, H, data, total == 0, "还没有倒计时")
         clearRows(rv, H)
         val now = System.currentTimeMillis()
         val shown = minOf(rowsFit, total)
