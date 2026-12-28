@@ -19,7 +19,7 @@
 const BKS_KEY = 'opentick.bkserver.v1';
 const BKS = { sec: {}, draft: { webdav: {}, s3: {}, pass: {} }, busy: false, note: '' };
 const BKS_TEST_FILE = 'opentick-connection-test.txt';
-const BKS_S3 = [['', 'Other S3-compatible service', ''], ['aws', 'Amazon S3', 'https://s3.REGION.amazonaws.com'], ['r2', 'Cloudflare R2', 'https://ACCOUNT_ID.r2.cloudflarestorage.com'], ['b2', 'Backblaze B2', 'https://s3.REGION.backblazeb2.com'], ['wasabi', 'Wasabi', 'https://s3.REGION.wasabisys.com'], ['do', 'DigitalOcean Spaces', 'https://REGION.digitaloceanspaces.com'], ['linode', 'Linode / Akamai Object Storage', 'https://REGION.linodeobjects.com'], ['scw', 'Scaleway', 'https://s3.REGION.scw.cloud'], ['hetzner', 'Hetzner Object Storage', 'https://REGION.your-objectstorage.com'], ['storj', 'Storj (S3 gateway)', 'https://gateway.storjshare.io'], ['filebase', 'Filebase', 'https://s3.filebase.com'], ['yandex', 'Yandex Object Storage', 'https://storage.yandexcloud.net'], ['minio', 'MinIO, Ceph or your own', 'https://YOUR-HOST:9000']];
+const BKS_S3 = [['', '其他 S3 兼容服务', ''], ['aws', 'Amazon S3', 'https://s3.REGION.amazonaws.com'], ['r2', 'Cloudflare R2', 'https://ACCOUNT_ID.r2.cloudflarestorage.com'], ['b2', 'Backblaze B2', 'https://s3.REGION.backblazeb2.com'], ['wasabi', 'Wasabi', 'https://s3.REGION.wasabisys.com'], ['do', 'DigitalOcean Spaces', 'https://REGION.digitaloceanspaces.com'], ['linode', 'Linode / Akamai 对象存储', 'https://REGION.linodeobjects.com'], ['scw', 'Scaleway', 'https://s3.REGION.scw.cloud'], ['hetzner', 'Hetzner 对象存储', 'https://REGION.your-objectstorage.com'], ['storj', 'Storj（S3 网关）', 'https://gateway.storjshare.io'], ['filebase', 'Filebase', 'https://s3.filebase.com'], ['yandex', 'Yandex 对象存储', 'https://storage.yandexcloud.net'], ['minio', 'MinIO、Ceph 或你自己的服务', 'https://YOUR-HOST:9000']];
 const bksBlank = () => ({ webdav: { url: '', user: '', folder: 'OpenTick backups', ok: false, caps: null, tested: 0, store: '' }, s3: { endpoint: '', region: '', bucket: '', access: '', prefix: 'opentick-backups/', ok: false, caps: null, tested: 0, store: '' } });
 function bksNorm(o) {
   const b = bksBlank(), d = o && typeof o === 'object' ? o : {}, str = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
@@ -37,12 +37,12 @@ function bksPut(kind, patch) { const c = bksCfg(); c[kind] = { ...c[kind], ...pa
 const bksPrivateHost = h => /^(localhost|\[::1\]|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(h) || /\.(local|lan|home|internal)$/i.test(h) || /^[^.]+$/.test(h);
 // '' when the address is fine
 function bksUrlCheck(u) {
-  const s = String(u || '').trim(); if (!s) return 'Enter the server address.';
-  if (/YOUR-|REGION|ACCOUNT_ID|USERNAME/.test(s)) return 'Replace the capital-letter parts of the address (for example REGION or YOUR-HOST) with yours.';
-  let x; try { x = new URL(s); } catch (e) { return 'That is not a web address. It should start with https://'; }
+  const s = String(u || '').trim(); if (!s) return '请输入服务器地址。';
+  if (/YOUR-|REGION|ACCOUNT_ID|USERNAME/.test(s)) return '请将地址中的大写字母部分（例如 REGION 或 YOUR-HOST）替换为你的内容。';
+  let x; try { x = new URL(s); } catch (e) { return '这不是网络地址。它应以 https:// 开头'; }
   if (x.protocol === 'https:') return '';
   if (x.protocol === 'http:' && bksPrivateHost(x.hostname)) return '';
-  return x.protocol === 'http:' ? 'That address is not encrypted (http://) and is not on your own network, so your login and backups would travel in the open. Use https://.' : 'Use an address that starts with https://';
+  return x.protocol === 'http:' ? '该地址未加密（http://），且不在你自己的网络上，因此你的登录信息和备份将以明文传输。请使用 https://。' : '请使用以 https:// 开头的地址';
 }
 const bksXml = s => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&');
 // a WebDAV multistatus → [{ name }] for the files (not the folder itself, not sub-folders)
@@ -78,14 +78,14 @@ async function bksSecret(kind) { // → the password / secret key, or null when 
 async function bksNeed(kind) {
   const c = bksCfg()[kind], s = await bksSecret(kind);
   if (s != null) return s;
-  if (typeof vaultLocalOn === 'function' && vaultLocalOn() && Vault.locked) throw bkErr('locked', 'The login for this server is stored encrypted. Unlock encryption to back up.');
+  if (typeof vaultLocalOn === 'function' && vaultLocalOn() && Vault.locked) throw bkErr('locked', '此服务器的登录信息已加密存储。请解锁加密以进行备份。');
   if (kind === 'webdav' && !c.user) return ''; // a server that needs no login
-  throw bkErr('nodir', 'The saved login for this server is missing. Enter it again under Settings → Backups.');
+  throw bkErr('nodir', '此服务器已保存的登录信息缺失。请在“设置 → 备份”中重新输入。');
 }
 const bksNet = async (method, url, headers, body) => { try { return await httpx(method, url, headers, body); } catch (e) { throw bkErr('io', String((e && e.message) || e).slice(0, 300)); } };
 const bksFail = (r, what, kind) => {
-  if (r.status === 401 || r.status === 403) return Object.assign(bkErr('cfg', `The server rejected the login (${r.status}). Check the ${kind === 'webdav' ? 'username and (app) password' : 'access key and secret key'}, and that this account may write there.`), { login: true });
-  return bkErr('io', `${what}: the server answered ${r.status} ${r.statusText || ''}`.trim());
+  if (r.status === 401 || r.status === 403) return Object.assign(bkErr('cfg', `服务器拒绝了登录（${r.status}）。请检查${kind === 'webdav' ? '用户名和（应用）密码' : '访问密钥和秘密密钥'}，并确认此账号可以在那里写入。`), { login: true });
+  return bkErr('io', `${what}: 服务器返回了 ${r.status} ${r.statusText || ''}`.trim());
 };
 
 /* ---------- WebDAV ---------- */
@@ -97,15 +97,15 @@ const bksDav = {
     const url = bksDav.dir(c) + '/' + encodeURIComponent(name), h = bksDav.hdr(c, pass, { 'Content-Type': 'application/json; charset=utf-8', ...(overwrite ? {} : { 'If-None-Match': '*' }) });
     let r = await bksNet('PUT', url, h, text);
     if (r.status === 404 || r.status === 409) { await bksDav.mkdirs(c, pass); r = await bksNet('PUT', url, h, text); }
-    if (r.status === 412) throw bkErr('io', `A file named ${name} is already there, so it was not overwritten.`);
-    if (!r.ok) throw bksFail(r, 'Upload failed', 'webdav');
+    if (r.status === 412) throw bkErr('io', `名为 ${name} 的文件已存在，因此未覆盖它。`);
+    if (!r.ok) throw bksFail(r, '上传失败', 'webdav');
   },
-  async get(c, pass, name) { const r = await bksNet('GET', bksDav.dir(c) + '/' + encodeURIComponent(name), bksDav.hdr(c, pass)); if (r.status === 404) throw bkErr('io', 'That file is not there.'); if (!r.ok) throw bksFail(r, 'Download failed', 'webdav'); return r.text(); },
-  async del(c, pass, name) { const r = await bksNet('DELETE', bksDav.dir(c) + '/' + encodeURIComponent(name), bksDav.hdr(c, pass)); if (!r.ok && r.status !== 404) throw bksFail(r, 'Delete failed', 'webdav'); },
+  async get(c, pass, name) { const r = await bksNet('GET', bksDav.dir(c) + '/' + encodeURIComponent(name), bksDav.hdr(c, pass)); if (r.status === 404) throw bkErr('io', '该文件不存在。'); if (!r.ok) throw bksFail(r, '下载失败', 'webdav'); return r.text(); },
+  async del(c, pass, name) { const r = await bksNet('DELETE', bksDav.dir(c) + '/' + encodeURIComponent(name), bksDav.hdr(c, pass)); if (!r.ok && r.status !== 404) throw bksFail(r, '删除失败', 'webdav'); },
   async list(c, pass) {
     const r = await bksNet('PROPFIND', bksDav.dir(c) + '/', bksDav.hdr(c, pass, { Depth: '1', 'Content-Type': 'application/xml; charset=utf-8' }), '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/></d:prop></d:propfind>');
     if (r.status === 404) return [];
-    if (r.status !== 207 && !r.ok) throw bksFail(r, 'Listing failed', 'webdav');
+    if (r.status !== 207 && !r.ok) throw bksFail(r, '列出文件失败', 'webdav');
     return bksDavParse(await r.text());
   },
 };
@@ -115,24 +115,24 @@ const bksS3 = {
   base: c => c.endpoint.trim().replace(/\/+$/, '') + '/' + encodeURIComponent(c.bucket.trim()),
   url: (c, name) => bksS3.base(c) + '/' + (bksS3Prefix(c.prefix) + name).split('/').map(encodeURIComponent).join('/'),
   async call(c, secret, method, url, headers, body) {
-    if (!(typeof crypto !== 'undefined' && crypto.subtle)) throw bkErr('cfg', 'This browser context cannot sign requests (Web Crypto needs https). Use the desktop or mobile app, or open OpenTick over https.');
+    if (!(typeof crypto !== 'undefined' && crypto.subtle)) throw bkErr('cfg', '此浏览器上下文无法对请求签名（Web Crypto 需要 https）。请使用桌面或移动应用，或通过 https 打开 OpenTick。');
     const h = await sigV4({ method, url, headers, payloadHash: await sha256hex(body == null ? '' : body), access: c.access.trim(), secret: secret.trim(), region: c.region.trim() || 'us-east-1' });
     return bksNet(method, url, h, body);
   },
   async fail(r, what) { // the service's own error code is the most useful thing to show; a refused LOGIN is told apart from a key that may not do this
     let code = ''; try { const t = await r.text(), m = /<Code>([^<]{1,60})<\/Code>/.exec(t); code = m ? m[1] : ''; } catch (e) { /* no body */ }
     if (r.status === 401 || /^(InvalidAccessKeyId|SignatureDoesNotMatch|AuthorizationHeaderMalformed|InvalidToken|ExpiredToken|AccessKeyIdNotFound)$/.test(code)) return Object.assign(bksFail({ status: r.status === 401 ? 401 : 403 }, what, 's3'), { login: true });
-    if (r.status === 403) return bkErr('cfg', `${what}: the storage service does not allow this key to do that (${code || '403'}). Check the key’s permissions on the bucket.`);
-    return bkErr('io', `${what}: the storage service answered ${r.status}${code ? ' (' + code + ')' : ''}`);
+    if (r.status === 403) return bkErr('cfg', `${what}: 存储服务不允许此密钥执行该操作（${code || '403'}）。请检查该密钥对存储桶的权限。`);
+    return bkErr('io', `${what}: 存储服务返回了 ${r.status}${code ? ' (' + code + ')' : ''}`);
   },
-  async put(c, secret, name, text) { const r = await bksS3.call(c, secret, 'PUT', bksS3.url(c, name), { 'Content-Type': 'application/json' }, text); if (!r.ok) throw await bksS3.fail(r, 'Upload failed'); },
-  async get(c, secret, name) { const r = await bksS3.call(c, secret, 'GET', bksS3.url(c, name), {}); if (r.status === 404) throw bkErr('io', 'That file is not there.'); if (!r.ok) throw await bksS3.fail(r, 'Download failed'); return r.text(); },
-  async del(c, secret, name) { const r = await bksS3.call(c, secret, 'DELETE', bksS3.url(c, name), {}); if (!r.ok && r.status !== 404) throw await bksS3.fail(r, 'Delete failed'); },
+  async put(c, secret, name, text) { const r = await bksS3.call(c, secret, 'PUT', bksS3.url(c, name), { 'Content-Type': 'application/json' }, text); if (!r.ok) throw await bksS3.fail(r, '上传失败'); },
+  async get(c, secret, name) { const r = await bksS3.call(c, secret, 'GET', bksS3.url(c, name), {}); if (r.status === 404) throw bkErr('io', '该文件不存在。'); if (!r.ok) throw await bksS3.fail(r, '下载失败'); return r.text(); },
+  async del(c, secret, name) { const r = await bksS3.call(c, secret, 'DELETE', bksS3.url(c, name), {}); if (!r.ok && r.status !== 404) throw await bksS3.fail(r, '删除失败'); },
   async list(c, secret) {
     const pre = bksS3Prefix(c.prefix), out = []; let tok = '';
     for (let i = 0; i < 40; i++) {
       const r = await bksS3.call(c, secret, 'GET', `${bksS3.base(c)}?list-type=2&prefix=${encodeURIComponent(pre)}${tok ? '&continuation-token=' + encodeURIComponent(tok) : ''}`, {});
-      if (!r.ok) throw await bksS3.fail(r, 'Listing failed');
+      if (!r.ok) throw await bksS3.fail(r, '列出文件失败');
       const p = bksS3Parse(await r.text(), pre); out.push(...p.files); tok = p.next; if (!tok) break;
     }
     return out;
@@ -144,26 +144,26 @@ const BKS_OPS = { webdav: bksDav, s3: bksS3 };
 // → { ok, caps, msg }. Writes one tiny file, reads it back, lists, deletes it. Needs write + read + list; delete is optional (retention then cannot clean up).
 async function bksProbe(kind, c, secret) {
   const O = BKS_OPS[kind], caps = { put: false, get: false, list: false, del: false }, body = 'OpenTick connection test ' + new Date().toISOString(), say = [];
-  try { await O.list(c, secret); caps.list = true; } catch (e) { say.push('It could not be listed: ' + ((e && e.message) || e)); if (e && e.login) return { ok: false, caps, msg: e.message }; }
-  try { if (kind === 'webdav') { try { await O.del(c, secret, BKS_TEST_FILE); } catch (x) { /* nothing left over */ } await O.put(c, secret, BKS_TEST_FILE, body, true); } else await O.put(c, secret, BKS_TEST_FILE, body); caps.put = true; } catch (e) { say.push('It could not be written to: ' + ((e && e.message) || e)); }
-  if (caps.put) { try { caps.get = (await O.get(c, secret, BKS_TEST_FILE)) === body; if (!caps.get) say.push('What was written did not come back identical.'); } catch (e) { say.push('It could not be read back: ' + ((e && e.message) || e)); } }
-  if (caps.put) { try { await O.del(c, secret, BKS_TEST_FILE); caps.del = true; } catch (e) { say.push('Files cannot be deleted there (' + String((e && e.message) || e).slice(0, 120) + '), so old backups cannot be cleaned up automatically.'); } }
-  if (caps.put && caps.get && caps.list) return { ok: true, caps, msg: caps.del ? 'Connected. It can write, read back, list and delete files.' : 'Connected, but ' + say.join(' ') };
-  return { ok: false, caps, msg: say.join(' ') || 'The server did not behave like the storage it was set up as.' };
+  try { await O.list(c, secret); caps.list = true; } catch (e) { say.push('无法列出其中的文件：' + ((e && e.message) || e)); if (e && e.login) return { ok: false, caps, msg: e.message }; }
+  try { if (kind === 'webdav') { try { await O.del(c, secret, BKS_TEST_FILE); } catch (x) { /* nothing left over */ } await O.put(c, secret, BKS_TEST_FILE, body, true); } else await O.put(c, secret, BKS_TEST_FILE, body); caps.put = true; } catch (e) { say.push('无法向其写入：' + ((e && e.message) || e)); }
+  if (caps.put) { try { caps.get = (await O.get(c, secret, BKS_TEST_FILE)) === body; if (!caps.get) say.push('写入的内容读回后不一致。'); } catch (e) { say.push('无法读回：' + ((e && e.message) || e)); } }
+  if (caps.put) { try { await O.del(c, secret, BKS_TEST_FILE); caps.del = true; } catch (e) { say.push('无法在那里删除文件（' + String((e && e.message) || e).slice(0, 120) + '），因此无法自动清理旧备份。'); } }
+  if (caps.put && caps.get && caps.list) return { ok: true, caps, msg: caps.del ? '已连接。它可以写入、读回、列出和删除文件。' : '已连接，但' + say.join(' ') };
+  return { ok: false, caps, msg: say.join(' ') || '服务器的行为与所配置的存储类型不符。' };
 }
 
 /* ---------- the destinations ---------- */
 function bksDest(kind) {
   const dav = kind === 'webdav';
   return {
-    label: dav ? 'A WebDAV server (Nextcloud, NAS…)' : 'S3-compatible storage (R2, B2, Wasabi…)', server: true, needsEncryption: true,
-    support() { return dav || (typeof crypto !== 'undefined' && crypto.subtle) ? { ok: true, kind } : { ok: false, kind, why: 'This browser context cannot sign storage requests (Web Crypto needs https). Use the desktop or mobile app, or open OpenTick over https.' }; },
+    label: dav ? 'WebDAV 服务器（Nextcloud、NAS…）' : 'S3 兼容存储（R2、B2、Wasabi…）', server: true, needsEncryption: true,
+    support() { return dav || (typeof crypto !== 'undefined' && crypto.subtle) ? { ok: true, kind } : { ok: false, kind, why: '此浏览器上下文无法对存储请求签名（Web Crypto 需要 https）。请使用桌面或移动应用，或通过 https 打开 OpenTick。' }; },
     where() { const c = bksCfg()[kind]; if (dav) { if (!c.url) return ''; let h = c.url; try { h = new URL(c.url).host; } catch (e) { /* as typed */ } return h + ' / ' + c.folder; } return c.bucket ? `${c.bucket} (${c.endpoint.replace(/^https?:\/\//, '')})` : ''; },
     connected() { const c = bksCfg()[kind]; return !!(c.ok && (dav ? c.url : c.endpoint && c.bucket && c.access)); },
     async pick() { return 'form'; }, // the panel shows the form; there is no sign-in to wait for
     async ready() {
       if (!this.support().ok) throw bkErr('cfg', this.support().why);
-      if (!this.connected()) throw bkErr('nodir', 'This server is not set up yet. Fill in its details under Settings → Backups and press “Save and test connection”.');
+      if (!this.connected()) throw bkErr('nodir', '此服务器尚未设置。请在“设置 → 备份”中填写其详细信息，然后点击“保存并测试连接”。');
       const w = bksUrlCheck(dav ? bksCfg().webdav.url : bksCfg().s3.endpoint); if (w) throw bkErr('cfg', w);
       await bksNeed(kind); return true;
     },
@@ -171,36 +171,36 @@ function bksDest(kind) {
       await this.ready(); const c = bksCfg()[kind], s = await bksNeed(kind), O = BKS_OPS[kind], hash = await sha256hex(text), size = bkBytes(text).length;
       await O.put(c, s, name, text);
       let back = null; try { back = await O.get(c, s, name); } catch (e) { back = null; }
-      if (back == null || await sha256hex(back) !== hash) { try { await O.del(c, s, name); } catch (e) { /* it may not exist */ } throw bkErr('io', 'The copy on the server did not match what was sent (its checksum differs, or it could not be read back), so it was removed. Your earlier backups are untouched.'); }
+      if (back == null || await sha256hex(back) !== hash) { try { await O.del(c, s, name); } catch (e) { /* it may not exist */ } throw bkErr('io', '服务器上的副本与发送的内容不一致（校验和不同，或无法读回），因此已将其删除。你之前的备份未受影响。'); }
       return { size, verified: true };
     },
     async list() { await this.ready(); const c = bksCfg()[kind]; return (await BKS_OPS[kind].list(c, await bksNeed(kind))).map(f => ({ name: f.name })); },
     async get(it) { await this.ready(); return BKS_OPS[kind].get(bksCfg()[kind], await bksNeed(kind), it.name); },
-    async del(it) { await this.ready(); const c = bksCfg()[kind]; if (c.caps && c.caps.del === false) throw bkErr('io', 'This server does not allow deleting files.'); return BKS_OPS[kind].del(c, await bksNeed(kind), it.name); },
-    async forget() { try { await credDrop(bksCredId(kind)); } catch (e) { /* none */ } delete BKS.sec[kind]; BKS.draft[kind] = {}; BKS.draft.pass[kind] = ''; bksPut(kind, { ok: false, caps: null, tested: 0, store: '' }); logI('backup', 'backup server forgotten', { kind }); },
+    async del(it) { await this.ready(); const c = bksCfg()[kind]; if (c.caps && c.caps.del === false) throw bkErr('io', '此服务器不允许删除文件。'); return BKS_OPS[kind].del(c, await bksNeed(kind), it.name); },
+    async forget() { try { await credDrop(bksCredId(kind)); } catch (e) { /* none */ } delete BKS.sec[kind]; BKS.draft[kind] = {}; BKS.draft.pass[kind] = ''; bksPut(kind, { ok: false, caps: null, tested: 0, store: '' }); logI('backup', '已忘记备份服务器', { kind }); },
     settingsHtml(c) { return bksFormHtml(kind, c); },
   };
 }
 BK_DEST.webdav = bksDest('webdav'); BK_DEST.s3 = bksDest('s3');
 
 /* ---------- the form (Settings → Backups) ---------- */
-const bksCapsLine = caps => (!caps ? '' : `Checked: ${[['put', 'write'], ['get', 'read back'], ['list', 'list'], ['del', 'delete']].map(([k, n]) => (caps[k] ? '✓ ' : '✗ ') + n).join(' · ')}`);
+const bksCapsLine = caps => (!caps ? '' : `已检查：${[['put', '写入'], ['get', '读回'], ['list', '列出'], ['del', '删除']].map(([k, n]) => (caps[k] ? '✓ ' : '✗ ') + n).join(' · ')}`);
 function bksFormHtml(kind, c) {
   const dav = kind === 'webdav', cur = bksCfg()[kind], dr = BKS.draft[kind] || {}, v = k => esc(dr[k] != null ? dr[k] : cur[k] || ''), conn = BK_DEST[kind].connected(), sealed = vaultScope('backup'), sup = BK_DEST[kind].support();
   const fld = (label, k, type, ph, extra = '') => `<label>${label}<input type="${type}" data-bks="${k}" data-kind="${kind}" value="${type === 'password' ? '' : v(k)}" placeholder="${esc(ph)}" autocomplete="${type === 'password' ? 'new-password' : 'off'}" spellcheck="false" autocapitalize="off"${extra}></label>`;
-  const stored = cur.store === 'os' ? 'the operating system’s secure store' : cur.store === 'local' ? 'this device’s storage' + (typeof vaultLocalOn === 'function' && vaultLocalOn() ? ', sealed with your device passphrase' : '') : '';
+  const stored = cur.store === 'os' ? '操作系统的安全存储' : cur.store === 'local' ? '此设备的存储空间' + (typeof vaultLocalOn === 'function' && vaultLocalOn() ? '，并用你的设备口令加密封存' : '') : '';
   const presets = dav ? DAV_PRESETS : BKS_S3;
-  return `<div class="bk-srv"><div class="mrow tight"><span class="hint">${conn ? `Connected to <b>${esc(BK_DEST[kind].where())}</b>` : dav ? 'Not set up yet.' : 'Not set up yet.'}</span>${conn ? '<button class="btn sm" data-m="bk-srv-forget">Disconnect</button>' : ''}</div>`
+  return `<div class="bk-srv"><div class="mrow tight"><span class="hint">${conn ? `已连接到 <b>${esc(BK_DEST[kind].where())}</b>` : dav ? '尚未设置。' : '尚未设置。'}</span>${conn ? '<button class="btn sm" data-m="bk-srv-forget">断开连接</button>' : ''}</div>`
     + (sup.ok ? '' : `<p class="hint">${esc(sup.why)}</p>`)
-    + `<div class="form one"><label>Service<select data-bks="preset" data-kind="${kind}">${presets.map(([k, n]) => `<option value="${esc(k)}"${(dr.preset || '') === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`
-    + (dav ? fld('Server address', 'url', 'url', 'https://cloud.example.com/remote.php/dav/files/me/') + fld('Folder', 'folder', 'text', 'OpenTick backups') + fld('Username', 'user', 'text', '') + fld('Password (use an app password)', 'pass', 'password', stored && conn ? 'saved in ' + stored : '')
-      : fld('Endpoint', 'endpoint', 'url', 'https://s3.example.com') + fld('Region', 'region', 'text', 'us-east-1 (R2: auto)') + fld('Bucket', 'bucket', 'text', 'my-backups') + fld('Folder in the bucket', 'prefix', 'text', 'opentick-backups/') + fld('Access key ID', 'access', 'text', '') + fld('Secret access key', 'pass', 'password', stored && conn ? 'saved in ' + stored : ''))
-    + `</div><div class="mrow tight"><button class="btn sm pri" data-m="bk-srv-save"${BKS.busy || !sup.ok ? ' disabled' : ''}>${BKS.busy ? 'Testing…' : 'Save and test connection'}</button></div>`
+    + `<div class="form one"><label>服务<select data-bks="preset" data-kind="${kind}">${presets.map(([k, n]) => `<option value="${esc(k)}"${(dr.preset || '') === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`
+    + (dav ? fld('服务器地址', 'url', 'url', 'https://cloud.example.com/remote.php/dav/files/me/') + fld('文件夹', 'folder', 'text', 'OpenTick backups') + fld('用户名', 'user', 'text', '') + fld('密码（请使用应用密码）', 'pass', 'password', stored && conn ? '已保存在' + stored : '')
+      : fld('终端节点', 'endpoint', 'url', 'https://s3.example.com') + fld('区域', 'region', 'text', 'us-east-1（R2：auto）') + fld('存储桶', 'bucket', 'text', 'my-backups') + fld('存储桶中的文件夹', 'prefix', 'text', 'opentick-backups/') + fld('访问密钥 ID', 'access', 'text', '') + fld('秘密访问密钥', 'pass', 'password', stored && conn ? '已保存在' + stored : ''))
+    + `</div><div class="mrow tight"><button class="btn sm pri" data-m="bk-srv-save"${BKS.busy || !sup.ok ? ' disabled' : ''}>${BKS.busy ? '正在测试…' : '保存并测试连接'}</button></div>`
     + (BKS.note && BKS.noteKind === kind ? `<p class="${BKS.noteOk ? 'hint' : 'bk-err'}" role="${BKS.noteOk ? 'status' : 'alert'}">${esc(BKS.note)}</p>` : '')
     + (cur.caps ? `<p class="hint">${esc(bksCapsLine(cur.caps))}</p>` : '')
-    + `<p class="hint">${dav ? 'Nextcloud, ownCloud, Synology, QNAP, Box, pCloud, Koofr, Yandex Disk, and most NAS boxes speak WebDAV.' : 'Works with any service that offers the S3 API.'} The ${dav ? 'password' : 'secret key'} is kept in ${esc(stored || (secretWhere ? secretWhere() : 'this device’s storage'))}, never in your data, a backup or the log.${TAURI() ? '' : ' In a browser the server must allow CORS for OpenTick’s address; the desktop and mobile apps do not need that.'}</p>`
-    + (sealed ? `<p class="hint">Each backup is <b>encrypted on this device</b> before it is uploaded: the server stores a file it cannot read.</p>`
-      : `<p class="bk-err" role="alert">Encryption for Backups is off, so this server could read your backups. Turn on <b>Encryption</b> (Data &amp; sync) first, or:</p><label class="chkl"><input type="checkbox" data-bks="plainok" data-kind="${kind}"${c.plainOk ? ' checked' : ''}> Upload unencrypted backups here anyway</label>`)
+    + `<p class="hint">${dav ? 'Nextcloud、ownCloud、Synology、QNAP、Box、pCloud、Koofr、Yandex Disk 和大多数 NAS 设备都支持 WebDAV。' : '适用于任何提供 S3 API 的服务。'} The ${dav ? '密码' : '秘密密钥'} 保存在${esc(stored || (secretWhere ? secretWhere() : '此设备的存储空间'))}中，绝不保存在你的数据、备份或日志中。${TAURI() ? '' : ' 在浏览器中，服务器必须允许 OpenTick 地址的 CORS 请求；桌面和移动应用不需要。'}</p>`
+    + (sealed ? `<p class="hint">每个备份在上传前都会<b>在此设备上加密</b>：服务器存储的是它无法读取的文件。</p>`
+      : `<p class="bk-err" role="alert">备份加密已关闭，因此此服务器可以读取你的备份。请先开启<b>加密</b>（数据与同步），或：</p><label class="chkl"><input type="checkbox" data-bks="plainok" data-kind="${kind}"${c.plainOk ? ' checked' : ''}> 仍将未加密备份上传到此处</label>`)
     + '</div>';
 }
 function bksChange(el) {
@@ -217,16 +217,16 @@ async function bksSave(kind) {
   const next = dav ? { url: val('url'), user: val('user'), folder: val('folder') || 'OpenTick backups' } : { endpoint: val('endpoint'), region: val('region'), bucket: val('bucket'), access: val('access'), prefix: val('prefix') || 'opentick-backups/' };
   const note = (ok, msg) => { BKS.note = msg; BKS.noteOk = ok; BKS.noteKind = kind; bkPaint(); return ok; };
   const bad = bksUrlCheck(dav ? next.url : next.endpoint); if (bad) return note(false, bad);
-  if (!dav && (!next.bucket || !next.access)) return note(false, 'Enter the bucket and the access key ID.');
+  if (!dav && (!next.bucket || !next.access)) return note(false, '请输入存储桶和访问密钥 ID。');
   let secret = pass != null && pass !== '' ? pass : await bksSecret(kind);
-  if (secret == null) { if (dav && !next.user) secret = ''; else return note(false, dav ? 'Enter the password.' : 'Enter the secret access key.'); }
+  if (secret == null) { if (dav && !next.user) secret = ''; else return note(false, dav ? '请输入密码。' : '请输入秘密访问密钥。'); }
   BKS.busy = true; BKS.note = ''; bkPaint();
   try {
     const res = await bksProbe(kind, { ...cur, ...next }, secret);
-    if (!res.ok) { bksPut(kind, { ...next, ok: false, caps: res.caps, tested: Date.now() }); return note(false, 'Not saved as a backup place: ' + res.msg); }
+    if (!res.ok) { bksPut(kind, { ...next, ok: false, caps: res.caps, tested: Date.now() }); return note(false, '未保存为备份位置：' + res.msg); }
     let where = cur.store || ''; if (pass != null && pass !== '' || BKS.sec[kind] === undefined) { where = await credPut(bksCredId(kind), dav ? { pass: secret } : { secret }); BKS.sec[kind] = secret; }
     bksPut(kind, { ...next, ok: true, caps: res.caps, tested: Date.now(), store: where });
-    BKS.draft.pass[kind] = ''; BKS.draft[kind] = {}; logI('backup', 'backup server connected', { kind, caps: res.caps, store: where });
+    BKS.draft.pass[kind] = ''; BKS.draft[kind] = {}; logI('backup', '备份服务器已连接', { kind, caps: res.caps, store: where });
     note(true, res.msg);
     return true;
   } catch (e) { return note(false, String((e && e.message) || e).slice(0, 300)); }
@@ -234,7 +234,7 @@ async function bksSave(kind) {
 }
 function bksAct(a, b, m) {
   const ed = bkEditing(), kind = ed === 's3' ? 's3' : ed === 'webdav' ? 'webdav' : '', extra = BK.adding === kind;
-  if (a === 'bk-srv-save' && kind) { (async () => { const was = BK_DEST[kind].connected(); if (await bksSave(kind)) { if (extra) toast(await planAdopt(kind)); else if (!was) { toast('Making the first backup…'); const r = await backupRun({ manual: true }); toast(bkDoneText(r)); } } })(); return true; }
-  if (a === 'bk-srv-forget' && kind) { (async () => { if (await askConfirm('Disconnect this server? OpenTick stops backing up there and forgets the login. The backups already on the server stay where they are.', 'Disconnect')) { await BK_DEST[kind].forget(); if (typeof planRemove === 'function') planRemove(kind); if (bkLocal().dest === kind) bkPut({ on: false, dest: 'none', last: 0, next: 0, err: '', errKind: '', fp: '' }); bkPaint(); toast('Disconnected'); } })(); return true; }
+  if (a === 'bk-srv-save' && kind) { (async () => { const was = BK_DEST[kind].connected(); if (await bksSave(kind)) { if (extra) toast(await planAdopt(kind)); else if (!was) { toast('正在创建首次备份…'); const r = await backupRun({ manual: true }); toast(bkDoneText(r)); } } })(); return true; }
+  if (a === 'bk-srv-forget' && kind) { (async () => { if (await askConfirm('断开与此服务器的连接？OpenTick 将停止备份到那里并忘记登录信息。服务器上已有的备份会保留在原处。', '断开连接')) { await BK_DEST[kind].forget(); if (typeof planRemove === 'function') planRemove(kind); if (bkLocal().dest === kind) bkPut({ on: false, dest: 'none', last: 0, next: 0, err: '', errKind: '', fp: '' }); bkPaint(); toast('已断开连接'); } })(); return true; }
   return false;
 }
