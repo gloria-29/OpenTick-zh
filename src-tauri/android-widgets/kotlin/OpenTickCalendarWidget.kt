@@ -19,7 +19,7 @@ import __PACKAGE__.R
 class OpenTickCalendarWidget : OtBaseWidget() {
     override val layout = R.layout.ot_widget_calendar
     private val H = Hd(R.id.ot_cal_bg, R.id.ot_cal_title, R.id.ot_cal_sub, R.id.ot_cal_add, R.id.ot_cal_plus, R.id.ot_cal_empty, R.id.ot_cal_list, R.id.ot_cal_more)
-    private val NAMES = arrayOf("Su", "Mo", "Tu", "We", "Th", "Fr", "Sa")
+    private val NAMES = arrayOf("日", "一", "二", "三", "四", "五", "六")
     private val WD = intArrayOf(R.id.ot_cal_w0, R.id.ot_cal_w1, R.id.ot_cal_w2, R.id.ot_cal_w3, R.id.ot_cal_w4, R.id.ot_cal_w5, R.id.ot_cal_w6)
     private val CIRCLE = intArrayOf(R.id.ot_cw_c0, R.id.ot_cw_c1, R.id.ot_cw_c2, R.id.ot_cw_c3, R.id.ot_cw_c4, R.id.ot_cw_c5, R.id.ot_cw_c6)
     private val DAY = intArrayOf(R.id.ot_cw_d0, R.id.ot_cw_d1, R.id.ot_cw_d2, R.id.ot_cw_d3, R.id.ot_cw_d4, R.id.ot_cw_d5, R.id.ot_cw_d6)
@@ -47,7 +47,7 @@ class OpenTickCalendarWidget : OtBaseWidget() {
         val cal = Calendar.getInstance()
         cal.set(Calendar.DAY_OF_MONTH, 1)
         cal.add(Calendar.MONTH, off)
-        val title = SimpleDateFormat(if (widthDp(manager, id) >= 250) "MMMM yyyy" else "MMM yyyy", Locale.getDefault()).format(cal.time)
+        val title = SimpleDateFormat(if (widthDp(manager, id) >= 250) "yyyy年M月" else "yy年M月", Locale.CHINA).format(cal.time)
         head(context, id, rv, th, H, title, "", "add", "", "page", "calendar")
         OtUi.tint(rv, R.id.ot_cal_prev, th.muted)
         OtUi.tint(rv, R.id.ot_cal_next, th.muted)
@@ -98,8 +98,8 @@ class OpenTickCalendarWidget : OtBaseWidget() {
         }
         OtUi.show(rv, H.empty, false)
         OtUi.show(rv, H.more, false)
-        val info = if (off == 0) (if (todayCount > 0) "$todayCount task${if (todayCount == 1) "" else "s"} today" else "Nothing due today") else "Tap the month name to come back to today"
-        rv.setTextViewText(R.id.ot_cal_info, if (data == null) "Open OpenTick once to fill this widget" else if (data.optBoolean("locked", false)) OtUi.LOCKED else info)
+        val info = if (off == 0) (if (todayCount > 0) "今日 $todayCount 项任务" else "今日没有到期任务") else "点按月份名称回到本月"
+        rv.setTextViewText(R.id.ot_cal_info, if (data == null) "打开一次 OpenTick 即可填充此小部件" else if (data.optBoolean("locked", false)) OtUi.LOCKED else info)
         rv.setTextColor(R.id.ot_cal_info, th.muted)
         rv.setOnClickPendingIntent(R.id.ot_cal_info, OtUi.appIntent(context, "page", "calendar", id * 11 + 8))
         rv.setOnClickPendingIntent(R.id.ot_cal_root, OtUi.appIntent(context, "page", "calendar", id * 11 + 9))
