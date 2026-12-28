@@ -71,12 +71,12 @@ async function httpx(method, url, headers, body) {
   const T = TAURI(), native = !!(T && T.http && T.http.fetch);
   try { return await (native ? T.http.fetch : fetch)(url, { method, headers, body, cache: 'no-store' }); }
   catch (e) {
-    throw syncErr(native ? `Could not reach the server (${(e && e.message) || e})`
-      : 'Could not reach the server: it may be offline, the URL may be wrong, or the server does not allow browser (CORS) requests. The desktop and mobile apps are not affected by CORS — see the README.');
+    throw syncErr(native ? `无法连接服务器（${(e && e.message) || e})`
+      : '无法连接服务器：服务器可能离线、URL 可能错误，或服务器不允许浏览器（CORS）请求。桌面和移动应用不受 CORS 影响——请参阅 README。');
   }
 }
 const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
-const authFail = r => { if (r.status === 401 || r.status === 403) throw syncErr(`The server rejected the login (${r.status}) — check username and (app) password`); };
+const authFail = r => { if (r.status === 401 || r.status === 403) throw syncErr(`服务器拒绝了登录（${r.status}）——请检查用户名和（应用）密码`); };
 
 /* ---------- provider: WebDAV (Nextcloud, ownCloud, Synology, Apache/nginx dav, Box, …) ---------- */
 const dav = {
@@ -92,7 +92,7 @@ const dav = {
     if (r.status === 304) return { status: 'nochange' };
     if (r.status === 404) return { status: 'missing' };
     authFail(r);
-    if (!r.ok) throw syncErr(`The server answered ${r.status} ${r.statusText || ''}`.trim());
+    if (!r.ok) throw syncErr(`服务器返回了 ${r.status} ${r.statusText || ''}`.trim());
     return { status: 'ok', text: await r.text(), rev: r.headers.get('etag') };
   },
   async write(c, text, rev, isNew) {
@@ -106,7 +106,7 @@ const dav = {
     }
     if (r.status === 412) return { conflict: true };
     authFail(r);
-    if (!r.ok) throw syncErr(`Upload failed: the server answered ${r.status} ${r.statusText || ''}`.trim());
+    if (!r.ok) throw syncErr(`上传失败：服务器返回了 ${r.status} ${r.statusText || ''}`.trim());
     return { rev: r.headers.get('etag') };
   },
 };
@@ -123,21 +123,21 @@ async function filePerm(h) {
   const o = { mode: 'readwrite' };
   if ((await h.queryPermission(o)) === 'granted') return;
   try { if ((await h.requestPermission(o)) === 'granted') return; } catch (e) { /* needs a click */ }
-  throw syncErr('Permission to use the sync file is needed — press “Sync now”.');
+  throw syncErr('需要使用同步文件的权限——请点击“立即同步”。');
 }
 async function fileRead(c) {
   const T = TAURI();
   let txt;
-  if (T && T.fs) { try { txt = await T.fs.readTextFile(c.path); } catch (e) { if (/not found|no such file|os error 2|cannot find/i.test(String(e))) return null; throw syncErr('Could not read the sync file: ' + e); } }
+  if (T && T.fs) { try { txt = await T.fs.readTextFile(c.path); } catch (e) { if (/not found|no such file|os error 2|cannot find/i.test(String(e))) return null; throw syncErr('无法读取同步文件：' + e); } }
   else {
-    const h = await idb('readonly', s => s.get('file-handle')); if (!h) throw syncErr('No sync file chosen');
+    const h = await idb('readonly', s => s.get('file-handle')); if (!h) throw syncErr('未选择同步文件');
     await filePerm(h);
     try { txt = await (await h.getFile()).text(); } catch (e) { if (e.name === 'NotFoundError') return null; throw e; }
   }
   return txt.trim() ? txt : null; // a freshly created, empty file counts as "no data yet"
 }
 const filep = {
-  label: 'File or synced folder',
+  label: '文件或已同步文件夹',
   async read(c, rev) {
     const txt = await fileRead(c); if (txt == null) return { status: 'missing' };
     const r = cyrb53(txt); return rev && r === rev ? { status: 'nochange' } : { status: 'ok', text: txt, rev: r };
@@ -158,7 +158,7 @@ const filep = {
 const bytesToB64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
 const b64ToText = b => new TextDecoder().decode(Uint8Array.from(atob(String(b).replace(/\s/g, '')), c => c.charCodeAt(0)));
 const gitp = {
-  label: 'Git repository',
+  label: 'Git 仓库',
   url(c) {
     const base = c.base.trim().replace(/\/+$/, ''), path = c.path.split('/').map(x => x.trim()).filter(Boolean).map(encodeURIComponent).join('/');
     return `${base}/repos/${c.repo.trim().replace(/^\/+|\/+$/g, '')}/contents/${path}${c.branch.trim() ? '?ref=' + encodeURIComponent(c.branch.trim()) : ''}`;
@@ -168,20 +168,20 @@ const gitp = {
     const r = await httpx('GET', gitp.url(c), gitp.headers(c));
     if (r.status === 404) return { status: 'missing' }; // no file yet (a wrong repository name shows up on the first upload)
     authFail(r);
-    if (!r.ok) throw syncErr(`The server answered ${r.status} ${r.statusText || ''}`.trim());
+    if (!r.ok) throw syncErr(`服务器返回了 ${r.status} ${r.statusText || ''}`.trim());
     const j = await r.json();
     if (rev && j.sha === rev) return { status: 'nochange' };
-    if (!j.content && j.size > 0) throw syncErr('The sync file is larger than 1 MB, which the contents API cannot read');
+    if (!j.content && j.size > 0) throw syncErr('同步文件大于 1 MB，contents API 无法读取');
     return { status: 'ok', text: b64ToText(j.content || ''), rev: j.sha };
   },
   async write(c, text, rev, isNew) {
     const body = { message: 'OpenTick sync', content: bytesToB64(new TextEncoder().encode(text)) };
     if (!isNew && rev) body.sha = rev; if (c.branch.trim()) body.branch = c.branch.trim();
     const r = await httpx('PUT', gitp.url(c).replace(/\?ref=.*$/, ''), { ...gitp.headers(c), 'Content-Type': 'application/json' }, JSON.stringify(body));
-    if (r.status === 409 || r.status === 422) { const j = await r.json().catch(() => ({})); if (r.status === 409 || /sha|exist|conflict/i.test(j.message || '')) return { conflict: true }; throw syncErr('The repository refused the upload: ' + (j.message || r.status)); }
-    if (r.status === 404) throw syncErr('Repository not found, or the token is not allowed to write to it');
+    if (r.status === 409 || r.status === 422) { const j = await r.json().catch(() => ({})); if (r.status === 409 || /sha|exist|conflict/i.test(j.message || '')) return { conflict: true }; throw syncErr('仓库拒绝了上传：' + (j.message || r.status)); }
+    if (r.status === 404) throw syncErr('未找到仓库，或令牌无权向其写入');
     authFail(r);
-    if (!r.ok) throw syncErr(`Upload failed: the server answered ${r.status} ${r.statusText || ''}`.trim());
+    if (!r.ok) throw syncErr(`上传失败：服务器返回了 ${r.status} ${r.statusText || ''}`.trim());
     const j = await r.json(); return { rev: (j.content && j.content.sha) || null };
   },
 };
@@ -207,10 +207,10 @@ async function sigV4({ method, url, headers = {}, payloadHash, access, secret, r
   return out;
 }
 const s3p = {
-  label: 'S3-compatible storage',
+  label: 'S3 兼容存储',
   url: c => `${c.endpoint.trim().replace(/\/+$/, '')}/${encodeURIComponent(c.bucket.trim())}/${c.key.split('/').map(encodeURIComponent).join('/')}`,
   async call(c, method, headers, body) {
-    if (!(typeof crypto !== 'undefined' && crypto.subtle)) throw syncErr('This browser context cannot sign requests (Web Crypto needs https). Use the desktop or mobile app, or open OpenTick over https.');
+    if (!(typeof crypto !== 'undefined' && crypto.subtle)) throw syncErr('此浏览器上下文无法对请求签名（Web Crypto 需要 https）。请使用桌面或移动应用，或通过 https 打开 OpenTick。');
     const url = s3p.url(c), h = await sigV4({ method, url, headers, payloadHash: await sha256hex(body == null ? '' : body), access: c.access.trim(), secret: c.secret.trim(), region: c.region.trim() || 'us-east-1' });
     return httpx(method, url, h, body);
   },
@@ -219,7 +219,7 @@ const s3p = {
     if (r.status === 304) return { status: 'nochange' };
     if (r.status === 404) return { status: 'missing' };
     authFail(r);
-    if (!r.ok) throw syncErr(`The storage service answered ${r.status} ${r.statusText || ''}`.trim());
+    if (!r.ok) throw syncErr(`存储服务返回了 ${r.status} ${r.statusText || ''}`.trim());
     return { status: 'ok', text: await r.text(), rev: r.headers.get('etag') };
   },
   async write(c, text, rev, isNew) {
@@ -228,12 +228,12 @@ const s3p = {
     if (r.status === 501 && Object.keys(cond).length) r = await s3p.call(c, 'PUT', { 'Content-Type': 'application/json' }, text); // a service without conditional writes: sync still merges before it writes
     if (r.status === 412 || r.status === 409) return { conflict: true };
     authFail(r);
-    if (!r.ok) throw syncErr(`Upload failed: the storage service answered ${r.status} ${r.statusText || ''}`.trim());
+    if (!r.ok) throw syncErr(`上传失败：存储服务返回了 ${r.status} ${r.statusText || ''}`.trim());
     return { rev: r.headers.get('etag') };
   },
 };
 const PROVIDERS = { webdav: dav, file: filep, git: gitp, s3: s3p };
-const DAV_PRESETS = [['', 'Other WebDAV server', ''], ['nextcloud', 'Nextcloud / ownCloud', 'https://YOUR-SERVER/remote.php/dav/files/USERNAME/'], ['box', 'Box', 'https://dav.box.com/dav'], ['pcloud', 'pCloud (EU)', 'https://ewebdav.pcloud.com'], ['pcloudus', 'pCloud (US)', 'https://webdav.pcloud.com'], ['koofr', 'Koofr', 'https://app.koofr.net/dav/Koofr'], ['yandex', 'Yandex Disk', 'https://webdav.yandex.com'], ['synology', 'Synology NAS', 'https://YOUR-NAS:5006/']];
+const DAV_PRESETS = [['', '其他 WebDAV 服务器', ''], ['nextcloud', 'Nextcloud / ownCloud', 'https://YOUR-SERVER/remote.php/dav/files/USERNAME/'], ['box', 'Box', 'https://dav.box.com/dav'], ['pcloud', 'pCloud (EU)', 'https://ewebdav.pcloud.com'], ['pcloudus', 'pCloud (US)', 'https://webdav.pcloud.com'], ['koofr', 'Koofr', 'https://app.koofr.net/dav/Koofr'], ['yandex', 'Yandex Disk', 'https://webdav.yandex.com'], ['synology', 'Synology NAS', 'https://YOUR-NAS:5006/']];
 
 /* ---------- automatic local backups: one snapshot a day, the last 7 kept in this browser's IndexedDB ----------
    With "Backups" encryption on, a copy is stored sealed: the data in one envelope and its little summary (task count, fingerprint) in
@@ -282,8 +282,8 @@ async function snapReseal(key) {
   await idb('readwrite', s => s.put(rec, key));
 }
 async function snapRestore(key) {
-  const v = await snapUnpack(await idb('readonly', s => s.get(key)), true); if (!v) throw new Error('That backup is gone');
-  await snapSave(true); replaceAll(JSON.parse(v.data)); histNote('import', 'Restored the automatic backup from ' + key.slice(5, 15), 'import'); save();
+  const v = await snapUnpack(await idb('readonly', s => s.get(key)), true); if (!v) throw new Error('该备份已不存在');
+  await snapSave(true); replaceAll(JSON.parse(v.data)); histNote('import', '已恢复自动备份，备份时间为 ' + key.slice(5, 15), 'import'); save();
 }
 // the downloaded copy is a normal backup file: sealed (and openable with the passphrase anywhere) when Backups encryption is on
 async function snapDownload(key) {
@@ -294,7 +294,7 @@ async function snapDownload(key) {
 
 /* ---------- engine ---------- */
 const Sync = { cfg: loadSyncCfg(), state: 'off', msg: '', busy: false, queued: false, done: null, resolveDone: null, timer: 0, get on() { return !!(this.cfg.provider && PROVIDERS[this.cfg.provider]); } };
-const ago = ts => { const m = Math.round((Date.now() - ts) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(ts).toLocaleDateString(); };
+const ago = ts => { const m = Math.round((Date.now() - ts) / 60000); return m < 1 ? '刚刚' : m < 60 ? m + ' 分钟前' : m < 1440 ? Math.round(m / 60) + ' 小时前' : new Date(ts).toLocaleDateString(); };
 
 // the schema a snapshot needs. 8 is what OpenTick 0.10.0 reads and writes; it would turn a reference field into plain text and drop slot bindings, then sync that damage to every device,
 // so data that uses them is written as 9, which older versions refuse to read ("update this app") rather than rewrite.
@@ -312,9 +312,9 @@ function buildPayload() {
   return { snap, fp: fingerprint(snap), schema, text: JSON.stringify({ app: 'opentick', schema, device: Sync.cfg.device, at: Date.now(), ...snap }) };
 }
 function parsePayload(text) {
-  let d; try { d = JSON.parse(text); } catch (e) { throw syncErr('The remote file is not valid JSON — leaving it alone'); }
-  if (!d || d.app !== 'opentick' || !Array.isArray(d.tasks) || !Array.isArray(d.lists)) throw syncErr('The remote file is not an OpenTick sync file — refusing to overwrite it');
-  if ((d.schema || 1) > SYNC_V) throw syncErr('The remote data was written by a newer OpenTick — please update this app');
+  let d; try { d = JSON.parse(text); } catch (e) { throw syncErr('远程文件不是有效的 JSON——已保持原样'); }
+  if (!d || d.app !== 'opentick' || !Array.isArray(d.tasks) || !Array.isArray(d.lists)) throw syncErr('远程文件不是 OpenTick 同步文件——拒绝覆盖它');
+  if ((d.schema || 1) > SYNC_V) throw syncErr('远程数据由更新版本的 OpenTick 写入——请更新此应用');
   d.pomo = d.pomo || []; d.tomb = d.tomb || {}; for (const c of COLL) d[c] = d[c] || [];
   return d;
 }
@@ -325,19 +325,19 @@ function parsePayload(text) {
    A file that WAS encrypted and suddenly is not is refused (someone may have swapped it); turning encryption off here is the one exception. */
 // -> { text (the plain sync JSON), enc, header }
 async function openRemote(text, manual) {
-  let d; try { d = JSON.parse(text); } catch (e) { throw syncErr('The remote file is not valid JSON — leaving it alone'); }
+  let d; try { d = JSON.parse(text); } catch (e) { throw syncErr('远程文件不是有效的 JSON——已保持原样'); }
   const c = Sync.cfg;
   if (d && d.app === 'opentick' && d.enc) {
-    if (!vIsEnv(d)) throw syncErr('The encrypted cloud file is damaged — leaving it alone');
-    if ((d.schema || 1) > SYNC_V) throw syncErr('The remote data was written by a newer OpenTick — please update this app');
-    if (!vaultAvail()) throw syncErr('The cloud copy is encrypted, but this browser cannot decrypt it (that needs https). Use the app, or open OpenTick over https.');
+    if (!vIsEnv(d)) throw syncErr('加密的云端文件已损坏——已保持原样');
+    if ((d.schema || 1) > SYNC_V) throw syncErr('远程数据由更新版本的 OpenTick 写入——请更新此应用');
+    if (!vaultAvail()) throw syncErr('云端副本已加密，但此浏览器无法解密（需要 https）。请使用应用，或通过 https 打开 OpenTick。');
     await syncKeyFor(d, manual);
-    let plain; try { plain = await vOpen(d, 'sync'); } catch (e) { throw syncErr('The cloud copy could not be decrypted — it is damaged, or it belongs to another vault. Leaving it alone.'); }
+    let plain; try { plain = await vOpen(d, 'sync'); } catch (e) { throw syncErr('无法解密云端副本——它已损坏，或属于另一个保险库。已保持原样。'); }
     c.encSeen = true;
     return { text: plain, enc: true, header: d.vault };
   }
   if (c.encSeen && !c.downgrade) {
-    if (!(manual && typeof askConfirm === 'function' && await askConfirm('The cloud copy used to be encrypted but now it is not. If you turned encryption off on another device that is fine. If you did not, someone with access to your cloud storage may have replaced it. Use it anyway? (It is merged with your data and sealed again here.)', 'Use it'))) throw syncErr('The cloud copy is no longer encrypted — refusing to use it. Press “Sync now” to review.');
+    if (!(manual && typeof askConfirm === 'function' && await askConfirm('云端副本以前是加密的，现在不是了。如果你曾在另一台设备上关闭加密，那没问题。如果你没有，某个能访问你云存储的人可能已替换它。仍要使用吗？（它会与你的数据合并，并在此处重新加密封存。）', '使用它'))) throw syncErr('云端副本不再加密——拒绝使用它。请点击“立即同步”进行检查。');
     c.encSeen = false;
   }
   return { text, enc: false, header: null };
@@ -346,14 +346,14 @@ async function openRemote(text, manual) {
 async function syncKeyFor(d, manual) {
   const id = d.vid;
   if (Vault.cfg && Vault.cfg.id === id) {
-    if (!Vault.key && !(await vaultEnsureKey(!!manual))) throw syncErr('Locked: enter your passphrase to sync');
+    if (!Vault.key && !(await vaultEnsureKey(!!manual))) throw syncErr('已锁定：请输入口令以同步');
     if (!Vault.cfg.scopes.sync && !Sync.cfg.downgrade) { Vault.cfg.scopes.sync = true; vaultSaveCfg(); } // the cloud copy is encrypted, so it stays that way
     vaultAdoptHeader(d.vault);
     return;
   }
   if (Sync.cfg.downgrade && Vault.keys.has(id)) return; // encryption was just turned off here: the key is still around to read the old copy once
-  if (!manual) throw syncErr('The cloud copy is encrypted with a passphrase this device does not know yet. Open Settings → Sync and press “Save & sync”.');
-  if (!(typeof vaultJoinPrompt === 'function' && await vaultJoinPrompt(d.vault))) throw syncErr('The cloud copy is encrypted and was not unlocked');
+  if (!manual) throw syncErr('云端副本使用此设备尚不知道的口令加密。请打开“设置 → 同步”，然后点击“保存并同步”。');
+  if (!(typeof vaultJoinPrompt === 'function' && await vaultJoinPrompt(d.vault))) throw syncErr('云端副本已加密且未解锁');
 }
 // what is uploaded
 const syncSealOn = () => vaultScope('sync');
@@ -380,7 +380,7 @@ function scheduleSync(ms) { clearTimeout(Sync.timer); if (Sync.on && Sync.cfg.au
 
 async function syncNow(manual) {
   if (!Sync.on) return;
-  if (Vault.locked) { if (manual) toast('Locked: unlock OpenTick to sync'); return; }
+  if (Vault.locked) { if (manual) toast('已锁定：请解锁 OpenTick 以同步'); return; }
   if (Sync.busy) {
     Sync.queued = true;
     if (Sync.done) await Sync.done;
@@ -391,38 +391,38 @@ async function syncNow(manual) {
   Sync.busy = true; setSync('busy');
   const c = Sync.cfg, P = PROVIDERS[c.provider], pc = c[c.provider], t0 = Date.now();
   let changed = false;
-  logD('sync', 'sync started', { provider: c.provider, manual: !!manual, encrypted: !!vaultScope('sync') });
+  logD('sync', '同步已开始', { provider: c.provider, manual: !!manual, encrypted: !!vaultScope('sync') });
   try {
     // sealed sync needs the key before anything is read or written; nothing is ever uploaded readable by mistake
-    if (vaultScope('sync') && !Vault.key && !(await vaultEnsureKey(!!manual))) throw syncErr('Locked: enter your passphrase to sync');
+    if (vaultScope('sync') && !Vault.key && !(await vaultEnsureKey(!!manual))) throw syncErr('已锁定：请输入口令以同步');
     for (let n = 0; ; n++) {
-      if (n >= 4) { if (typeof nfEmit === 'function') nfEmit('sync-conflict', { key: 'cas' }); throw syncErr('The server keeps changing underneath us — will try again shortly'); }
+      if (n >= 4) { if (typeof nfEmit === 'function') nfEmit('sync-conflict', { key: 'cas' }); throw syncErr('服务器上的内容不断变化——稍后将重试'); }
       flush();
       const r = await P.read(pc, c.rev);
       flush(); // anything typed while we were waiting on the network is stamped before we merge
       let pushRev = c.rev;
       if (r.status === 'ok') {
         const rm = await openRemote(r.text, manual), remote = parsePayload(rm.text), local = snapshot(), merged = mergeData(local, remote);
-        if (fingerprint(merged) !== fingerprint(local)) { premergeSave(); applyMerged(merged); changed = true; logI('sync', 'received changes from another device', { attempt: n + 1, remoteEncrypted: !!rm.enc }); }
+        if (fingerprint(merged) !== fingerprint(local)) { premergeSave(); applyMerged(merged); changed = true; logI('sync', '已收到来自另一台设备的更改', { attempt: n + 1, remoteEncrypted: !!rm.enc }); }
         const sameForm = rm.enc ? vaultScope('sync') && Vault.cfg && (rm.header.hv || 1) === (Vault.cfg.hv || 1) : !vaultScope('sync');
         if (fingerprint(merged) === fingerprint(remote) && sameForm) { c.rev = r.rev; c.fp = fingerprint(merged); c.seal = syncSealTag(); break; } // already identical, nothing to upload
         pushRev = r.rev;
       } else if (r.status === 'nochange' && c.fp === fingerprint(snapshot()) && (c.seal || 'p') === syncSealTag()) break; // nobody changed anything
       const out = buildPayload();
       const w = await P.write(pc, await sealPayload(out), pushRev, r.status === 'missing');
-      if (w.conflict) { logD('sync', 'someone else wrote first: reading and merging again', { attempt: n + 1 }); continue; } // loop re-reads and re-merges
+      if (w.conflict) { logD('sync', '其他人先写入了内容：正在重新读取并合并', { attempt: n + 1 }); continue; } // loop re-reads and re-merges
       c.rev = w.rev || null; c.fp = out.fp; c.seal = syncSealTag(); c.encSeen = vaultScope('sync'); if (!vaultScope('sync')) c.downgrade = false; break;
     }
     c.last = Date.now(); saveSyncCfg(); setSync('ok');
-    logI('sync', 'sync finished', { provider: c.provider, changed, ms: Date.now() - t0 });
+    logI('sync', '同步已完成', { provider: c.provider, changed, ms: Date.now() - t0 });
     if (changed) afterRemote();
-    if (manual) toast(changed ? 'Synced — received changes from another device' : 'Synced');
+    if (manual) toast(changed ? '已同步——已收到来自另一台设备的更改' : '已同步');
   } catch (e) {
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-    const msg = e && e.sync ? e.message : e && e.vault ? e.message : 'Sync failed: ' + ((e && e.message) || e);
+    const msg = e && e.sync ? e.message : e && e.vault ? e.message : '同步失败：' + ((e && e.message) || e);
     setSync(offline ? 'offline' : 'error', msg);
     if (!offline && typeof nfEmit === 'function') nfEmit('sync-failed', { key: String(msg).slice(0, 40), detail: String(msg).slice(0, 140) });
-    (offline || (e && (e.sync || e.vault)) ? logW : logE)('sync', offline ? 'sync skipped: offline' : 'sync stopped', { provider: c.provider, manual: !!manual, reason: offline ? '' : e && (e.sync || e.vault) ? e.message : '', err: offline || (e && (e.sync || e.vault)) ? null : e, ms: Date.now() - t0 });
+    (offline || (e && (e.sync || e.vault)) ? logW : logE)('sync', offline ? '已跳过同步：离线' : '同步已停止', { provider: c.provider, manual: !!manual, reason: offline ? '' : e && (e.sync || e.vault) ? e.message : '', err: offline || (e && (e.sync || e.vault)) ? null : e, ms: Date.now() - t0 });
     if (manual) toast(msg);
     if (!offline && !(e && (e.sync || e.vault) && /rejected the login|refusing|Locked|not unlocked|passphrase this device/.test(e.message))) scheduleSync(60000);
   } finally {
@@ -458,19 +458,19 @@ function startSync() {
 
 /* ---------- status badge (sidebar) ---------- */
 function syncStatusText() {
-  const s = Sync.state, last = Sync.cfg.last ? ` · last sync ${ago(Sync.cfg.last)}` : '', lock = vaultScope('sync') ? ' · encrypted' : '';
-  if (!Sync.on) return 'Not connected';
-  if (s === 'busy') return 'Syncing…';
-  if (s === 'error' || s === 'offline') return `<span class="bad">${esc(Sync.msg || 'Offline')}</span>${last}`;
-  return (Sync.cfg.last ? 'Up to date' : 'Connected') + last + lock;
+  const s = Sync.state, last = Sync.cfg.last ? ` · 上次同步 ${ago(Sync.cfg.last)}` : '', lock = vaultScope('sync') ? ' · 已加密' : '';
+  if (!Sync.on) return '未连接';
+  if (s === 'busy') return '正在同步…';
+  if (s === 'error' || s === 'offline') return `<span class="bad">${esc(Sync.msg || '离线')}</span>${last}`;
+  return (Sync.cfg.last ? '已是最新' : '已连接') + last + lock;
 }
 /* the little padlock on the cloud: shown whenever encryption is on (closed = unlocked and working, open = the key is missing, so sync is paused) */
 const encMark = () => (vaultOn() ? `<i class="encb${Vault.key ? '' : ' warn'}" aria-hidden="true">${ic(Vault.key ? 'lock' : 'unlock', 10)}</i>` : '');
-const encTip = () => (!vaultOn() ? '' : !Vault.key ? ' · Encryption is on but locked' : vaultScope('sync') ? ' · Encrypted end to end' : vaultScope('local') ? ' · Encrypted on this device' : ' · Encryption is on');
+const encTip = () => (!vaultOn() ? '' : !Vault.key ? ' · 加密已开启但已锁定' : vaultScope('sync') ? ' · 端到端加密' : vaultScope('local') ? ' · 已在此设备上加密' : ' · 加密已开启');
 function syncBadge() {
   if (!Sync.on) return '';
-  const s = Sync.state, tip = (s === 'busy' ? 'Syncing…' : s === 'error' || s === 'offline' ? Sync.msg || 'Offline' : Sync.cfg.last ? 'Synced ' + ago(Sync.cfg.last) : 'Sync') + encTip();
-  return `<button class="ib sync ${s}${vaultOn() ? ' enc' : ''}" id="syncb" data-act="syncnow" title="${esc(tip)}" aria-label="Sync now${esc(encTip())}">${ic(s === 'error' || s === 'offline' ? 'cloud-off' : s === 'busy' ? 'refresh' : 'cloud', 18)}${encMark()}</button>`;
+  const s = Sync.state, tip = (s === 'busy' ? '正在同步…' : s === 'error' || s === 'offline' ? Sync.msg || '离线' : Sync.cfg.last ? '已同步 ' + ago(Sync.cfg.last) : '同步') + encTip();
+  return `<button class="ib sync ${s}${vaultOn() ? ' enc' : ''}" id="syncb" data-act="syncnow" title="${esc(tip)}" aria-label="立即同步${esc(encTip())}">${ic(s === 'error' || s === 'offline' ? 'cloud-off' : s === 'busy' ? 'refresh' : 'cloud', 18)}${encMark()}</button>`;
 }
 function paintSync() {
   const b = $('#syncb'); if (b && b.outerHTML !== undefined) b.outerHTML = syncBadge();
@@ -485,18 +485,18 @@ async function connectSync(d) {
   if (!d.provider) return disconnectSync();
   if (d.provider === 'webdav') {
     d.webdav.url = d.webdav.url.trim();
-    if (!/^https?:\/\/\S+$/i.test(d.webdav.url)) { toast('Enter the full server address, starting with https://'); return false; }
+    if (!/^https?:\/\/\S+$/i.test(d.webdav.url)) { toast('请输入完整的服务器地址，以 https:// 开头'); return false; }
   }
-  if (d.provider === 'file' && !d.file.path && !d.file.name) { toast('Choose a file first'); return false; }
+  if (d.provider === 'file' && !d.file.path && !d.file.name) { toast('请先选择文件'); return false; }
   if (d.provider === 'git') {
     d.git.base = d.git.base.trim() || 'https://api.github.com';
-    if (!/^[\w.-]+\/[\w.-]+$/.test(d.git.repo.trim())) { toast('Enter the repository as owner/name'); return false; }
-    if (!d.git.token.trim()) { toast('Paste an access token that can write to the repository'); return false; }
+    if (!/^[\w.-]+\/[\w.-]+$/.test(d.git.repo.trim())) { toast('请以 owner/name 格式输入仓库'); return false; }
+    if (!d.git.token.trim()) { toast('请粘贴可向仓库写入的访问令牌'); return false; }
     if (!d.git.path.trim()) d.git.path = 'opentick.json';
   }
   if (d.provider === 's3') {
-    if (!/^https?:\/\/\S+$/i.test(d.s3.endpoint.trim())) { toast('Enter the service endpoint, starting with https://'); return false; }
-    if (!d.s3.bucket.trim() || !d.s3.access.trim() || !d.s3.secret.trim()) { toast('Bucket, access key and secret key are all needed'); return false; }
+    if (!/^https?:\/\/\S+$/i.test(d.s3.endpoint.trim())) { toast('请输入服务终端节点，以 https:// 开头'); return false; }
+    if (!d.s3.bucket.trim() || !d.s3.access.trim() || !d.s3.secret.trim()) { toast('存储桶、访问密钥和秘密密钥均为必填'); return false; }
     if (!d.s3.key.trim()) d.s3.key = 'opentick.json';
   }
   Object.assign(c, { provider: d.provider, auto: d.auto, webdav: d.webdav, file: d.file, git: d.git, s3: d.s3, rev: null, fp: null, encSeen: false, downgrade: false, seal: '' });
@@ -510,7 +510,7 @@ function disconnectSync() {
   return true;
 }
 async function pickSyncFile(d) {
-  const T = TAURI(), i = await askMenu('Sync file', [{ label: 'Use an existing file' }, { label: 'Create a new file' }]);
+  const T = TAURI(), i = await askMenu('同步文件', [{ label: '使用现有文件' }, { label: '创建新文件' }]);
   if (i == null) return;
   const types = [{ description: 'JSON', accept: { 'application/json': ['.json'] } }];
   try {
@@ -523,36 +523,36 @@ async function pickSyncFile(d) {
       await idb('readwrite', s => s.put(h, 'file-handle'));
       d.file = { path: '', name: h.name };
     }
-  } catch (e) { if (e.name !== 'AbortError') toast('Could not choose the file: ' + (e.message || e)); }
+  } catch (e) { if (e.name !== 'AbortError') toast('无法选择文件：' + (e.message || e)); }
 }
 async function undoMerge() {
   const raw = await premergeLoad();
-  if (!raw) { toast('Nothing to undo'); return; }
-  if (!await askConfirm('Put your data back the way it was before the last sync brought in changes? Newer changes made since then are lost on this device and the other devices are updated to match.', 'Undo')) return;
-  replaceAll(JSON.parse(raw)); histNote('import', 'Restored the data from before the last sync', 'import'); save(); U.sel = null; render(); toast('Restored'); syncNow();
+  if (!raw) { toast('没有可撤销的内容'); return; }
+  if (!await askConfirm('将你的数据恢复到上次同步引入更改之前的状态？此后在此设备上所做的较新更改将丢失，其他设备也会更新为一致状态。', '撤销')) return;
+  replaceAll(JSON.parse(raw)); histNote('import', '已恢复上次同步之前的数据', 'import'); save(); U.sel = null; render(); toast('已恢复'); syncNow();
 }
 
 /* ---------- dialog ---------- */
-const syncFormGit = fld => fld('Repository (owner/name)', 'git.repo', 'text', 'me/opentick-data') + fld('Access token', 'git.token', 'password', 'ghp_… or a Gitea token') + fld('File in the repository', 'git.path', 'text', 'opentick.json') + fld('Branch (blank = default)', 'git.branch', 'text', 'main') + fld('API address', 'git.base', 'url', 'https://api.github.com')
-  + '<p class="hint">Use a private repository made for this. GitHub: a fine-grained token with “Contents: read and write” on that repository. Gitea / Forgejo / Codeberg: set the API address to https://your-host/api/v1. The token stays on this device; each sync that changes something is one commit.</p>';
-const syncFormS3 = fld => fld('Endpoint', 's3.endpoint', 'url', 'https://s3.us-east-1.amazonaws.com') + fld('Region', 's3.region', 'text', 'us-east-1 (auto for R2)') + fld('Bucket', 's3.bucket') + fld('Object name', 's3.key', 'text', 'opentick.json') + fld('Access key ID', 's3.access') + fld('Secret access key', 's3.secret', 'password')
-  + `<p class="hint">Works with AWS S3, Cloudflare R2 (endpoint https://ACCOUNT.r2.cloudflarestorage.com, region auto), Backblaze B2, Wasabi and MinIO. Use a key limited to this bucket. The secret stays on this device.${TAURI() && TAURI().http ? '' : ' In a browser the bucket needs a CORS rule (allow GET and PUT, expose ETag); the desktop and mobile apps do not.'}</p>`;
+const syncFormGit = fld => fld('仓库（owner/name）', 'git.repo', 'text', 'me/opentick-data') + fld('访问令牌', 'git.token', 'password', 'ghp_… 或 Gitea 令牌') + fld('仓库中的文件', 'git.path', 'text', 'opentick.json') + fld('分支（留空 = 默认分支）', 'git.branch', 'text', 'main') + fld('API 地址', 'git.base', 'url', 'https://api.github.com')
+  + '<p class="hint">请使用为此专门创建的私有仓库。GitHub：使用对该仓库具有“Contents：读取和写入”权限的细粒度令牌。Gitea / Forgejo / Codeberg：将 API 地址设为 https://your-host/api/v1。令牌保留在此设备上；每次产生更改的同步都会生成一次提交。</p>';
+const syncFormS3 = fld => fld('终端节点', 's3.endpoint', 'url', 'https://s3.us-east-1.amazonaws.com') + fld('区域', 's3.region', 'text', 'us-east-1（R2 使用 auto）') + fld('存储桶', 's3.bucket') + fld('对象名称', 's3.key', 'text', 'opentick.json') + fld('访问密钥 ID', 's3.access') + fld('秘密访问密钥', 's3.secret', 'password')
+  + `<p class="hint">适用于 AWS S3、Cloudflare R2（终端节点 https://ACCOUNT.r2.cloudflarestorage.com，区域 auto）、Backblaze B2、Wasabi 和 MinIO。请使用仅限于此存储桶的密钥。秘密密钥保留在此设备上。${TAURI() && TAURI().http ? '' : ' 在浏览器中，存储桶需要 CORS 规则（允许 GET 和 PUT，公开 ETag）；桌面和移动应用不需要。'}</p>`;
 function openSync() {
   const c = Sync.cfg, d = { provider: c.provider, auto: c.auto, webdav: { ...c.webdav }, file: { ...c.file }, git: { ...c.git }, s3: { ...c.s3 }, preset: '' };
   const fld = (label, key, type = 'text', ph = '') => `<label>${label}<input type="${type}" data-sy="${key}" value="${esc(key.split('.').reduce((o, k) => o[k], d))}" placeholder="${esc(ph)}" autocomplete="${type === 'password' ? 'new-password' : 'off'}" spellcheck="false" autocapitalize="off"></label>`;
   const draw = () => {
     const web = !(TAURI() && TAURI().http);
     const body = d.provider === 'git' ? syncFormGit(fld) : d.provider === 's3' ? syncFormS3(fld) : d.provider === 'webdav'
-      ? `<label>Service<select data-sy="preset">${DAV_PRESETS.map(([k, n]) => `<option value="${k}"${d.preset === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` + fld('Server address', 'webdav.url', 'url', 'https://cloud.example.com/remote.php/dav/files/me/') + fld('Folder', 'webdav.folder', 'text', 'OpenTick') + fld('Username', 'webdav.user') + fld('Password (use an app password)', 'webdav.pass', 'password')
-        + `<p class="hint">Works with Nextcloud, ownCloud, Synology, Apache/nginx WebDAV and more. The password is stored on this device only.${web ? ' In a browser the server must allow CORS (see the README); the desktop and mobile apps don’t need that.' : ''}</p>`
+      ? `<label>服务<select data-sy="preset">${DAV_PRESETS.map(([k, n]) => `<option value="${k}"${d.preset === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` + fld('服务器地址', 'webdav.url', 'url', 'https://cloud.example.com/remote.php/dav/files/me/') + fld('文件夹', 'webdav.folder', 'text', 'OpenTick') + fld('用户名', 'webdav.user') + fld('密码（请使用应用密码）', 'webdav.pass', 'password')
+        + `<p class="hint">适用于 Nextcloud、ownCloud、Synology、Apache/nginx WebDAV 等。密码仅存储在此设备上。${web ? ' 在浏览器中，服务器必须允许 CORS（见 README）；桌面和移动应用不需要。' : ''}</p>`
       : d.provider === 'file'
-        ? `<label>File<div class="filerow"><span>${esc(d.file.path || d.file.name || 'None chosen')}</span><button data-m="pickfile">Choose…</button></div></label><p class="hint">Pick a file inside a folder that Syncthing, Dropbox, OneDrive, iCloud Drive or a Nextcloud client already keeps in sync.</p>`
-        : '<p class="hint">Sync keeps your tasks, lists, tag colours, timetable, habits and focus history identical on all your devices. Changes made on different devices are merged; the most recent edit to a task wins.</p>';
-    openModal(`<h3>Sync</h3><div class="form one"><label>Provider<select data-sy="provider">${opts([['', 'Off'], ['webdav', 'WebDAV (Nextcloud, Box, pCloud…)'], ['git', 'Git repository (GitHub, Gitea…)'], ['s3', 'S3 storage (AWS, R2, B2, MinIO…)'], ...(fileSupported() ? [['file', 'File or synced folder']] : [])], d.provider)}</select></label>${body}
-${d.provider ? `<label class="inl"><input type="checkbox" data-sy="auto"${d.auto ? ' checked' : ''}> Sync automatically</label>` : ''}</div>
+        ? `<label>文件<div class="filerow"><span>${esc(d.file.path || d.file.name || '未选择')}</span><button data-m="pickfile">选择…</button></div></label><p class="hint">请选择位于 Syncthing、Dropbox、OneDrive、iCloud Drive 或 Nextcloud 客户端已保持同步的文件夹中的文件。</p>`
+        : '<p class="hint">同步使你的任务、清单、标签颜色、课程表、习惯和专注历史记录在所有设备上保持一致。在不同设备上所做的更改会被合并；对任务的最新编辑优先。</p>';
+    openModal(`<h3>同步</h3><div class="form one"><label>服务提供方<select data-sy="provider">${opts([['', '关闭'], ['webdav', 'WebDAV（Nextcloud、Box、pCloud…）'], ['git', 'Git 仓库（GitHub、Gitea…）'], ['s3', 'S3 存储（AWS、R2、B2、MinIO…）'], ...(fileSupported() ? [['file', '文件或已同步文件夹']] : [])], d.provider)}</select></label>${body}
+${d.provider ? `<label class="inl"><input type="checkbox" data-sy="auto"${d.auto ? ' checked' : ''}> 自动同步</label>` : ''}</div>
 <p class="hint" id="sy-status">${syncStatusText()}</p>
-<div class="mrow"><button class="pri" data-m="save">${d.provider ? 'Save &amp; sync' : 'Save'}</button>${Sync.on ? '<button data-m="now">Sync now</button><button data-m="undo">Undo last merge</button><button class="danger" data-m="off">Disconnect</button>' : ''}</div>
-<div class="mact"><button data-m="close">Close</button></div>`, m => {
+<div class="mrow"><button class="pri" data-m="save">${d.provider ? '保存并同步' : '保存'}</button>${Sync.on ? '<button data-m="now">立即同步</button><button data-m="undo">撤销上次合并</button><button class="danger" data-m="off">断开连接</button>' : ''}</div>
+<div class="mact"><button data-m="close">关闭</button></div>`, m => {
       const upd = e => {
         const el = e.target, k = el.dataset.sy; if (!k) return;
         if (k === 'provider') { d.provider = el.value; draw(); }
@@ -571,7 +571,7 @@ ${d.provider ? `<label class="inl"><input type="checkbox" data-sy="auto"${d.auto
         else if (a === 'save') { if (await connectSync(d)) { if (!d.provider) closeModal(); else draw(); } }
         else if (a === 'now') syncNow(true);
         else if (a === 'undo') { closeModal(); undoMerge(); }
-        else if (a === 'off') { disconnectSync(); closeModal(); toast('Sync turned off'); }
+        else if (a === 'off') { disconnectSync(); closeModal(); toast('同步已关闭'); }
       };
     }, 'wide');
   };
