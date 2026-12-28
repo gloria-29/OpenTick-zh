@@ -18,7 +18,7 @@
    Stored on this device only (never uploaded by sync, never in a backup): localStorage opentick.libacct.v1 = { site, device, label, at, share, sent } and the key in IndexedDB. */
 const LA_KEY = 'opentick.libacct.v1', LA_IDB = 'libacct-key';
 const LA = { timeout: 10000, busy: false, timer: 0, debounce: 0, every: 24 * 3600e3 };
-const LA_CATS = [['bug', 'Something does not work'], ['broken', 'It is broken or will not add'], ['docs', 'The words or instructions are wrong'], ['compat', 'It does not work with my version or device'], ['security', 'It does something dangerous (security)'], ['harmful', 'It is harmful or against the rules'], ['other', 'Something else']];
+const LA_CATS = [['bug', '某项功能不正常'], ['broken', '已损坏或无法添加'], ['docs', '文字或说明有误'], ['compat', '与我的版本或设备不兼容'], ['security', '有危险行为（安全问题）'], ['harmful', '有害或违反规则'], ['other', '其他问题']];
 const laSite = u => (typeof pkstUrlOk === 'function' ? pkstUrlOk(u) : '');
 const laHost = u => { try { return new URL(u).host; } catch (e) { return ''; } };
 const laHex = bytes => Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
@@ -44,7 +44,7 @@ function laPlatform() {
   if (typeof isAndroidApp === 'function' && isAndroidApp() || /Android/i.test(ua)) return 'android';
   if (/iPhone|iPad|iPod/i.test(ua)) return 'ios'; if (/Win/i.test(ua)) return 'windows'; if (/Mac/i.test(ua)) return 'macos'; if (/Linux|X11/i.test(ua)) return 'linux'; return 'web';
 }
-const LA_PLAT = { windows: 'Windows', macos: 'Mac', linux: 'Linux', android: 'Android', ios: 'iPhone or iPad', web: 'Browser' };
+const LA_PLAT = { windows: 'Windows', macos: 'Mac', linux: 'Linux', android: 'Android', ios: 'iPhone 或 iPad', web: '浏览器' };
 
 // one request to the service. Never throws: { status, data } with status 0 when it could not be reached
 async function laCall(site, method, path, { body, headers = {} } = {}) {
@@ -69,22 +69,22 @@ async function laSigned(c, method, path, obj) {
 /* ---------- linking ---------- */
 // the library's own service address: asks for the public index file (the person just pressed something that needs it)
 async function laLibrarySite() { try { const ix = await pkIndex(); return laSite(ix && (ix.service || ix.usage)); } catch (e) { return ''; } }
-function laDefaultName() { return LA_PLAT[laPlatform()] || 'This device'; }
+function laDefaultName() { return LA_PLAT[laPlatform()] || '此设备'; }
 async function lacctLink({ code, site, name }) {
-  if (laCfg()) return { ok: false, error: 'This device is already linked. Unlink it first.' };
-  if (!laCan()) return { ok: false, error: 'This device cannot make the key that linking needs.' };
-  const c = typeof pkCode === 'function' ? pkCode(code) : ''; if (!c) return { ok: false, error: 'A code is 8 letters and digits, like K7QM-3XRD.' };
-  const own = await laLibrarySite(); if (!own) return { ok: false, error: 'The library has no sign-in service right now, or it could not be reached.' };
-  if (site && laSite(site) !== own) { logW('library', 'a pairing link named another address and was refused'); return { ok: false, error: 'That code is for a different service than the one the library publishes (' + laHost(site) + '), so OpenTick will not use it.' }; }
+  if (laCfg()) return { ok: false, error: '此设备已关联。请先取消关联。' };
+  if (!laCan()) return { ok: false, error: '此设备无法生成关联所需的密钥。' };
+  const c = typeof pkCode === 'function' ? pkCode(code) : ''; if (!c) return { ok: false, error: '代码为 8 位字母和数字，例如 K7QM-3XRD。' };
+  const own = await laLibrarySite(); if (!own) return { ok: false, error: '扩展包库目前没有登录服务，或无法连接。' };
+  if (site && laSite(site) !== own) { logW('library', 'a pairing link named another address and was refused'); return { ok: false, error: '该代码指向的服务与扩展包库公布的服务不同（' + laHost(site) + '），OpenTick 不会使用它。' }; }
   const label = (laClean(name, 30) || laDefaultName()) + ' (OpenTick ' + APP_VERSION + ')';
-  let pair; try { pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']); } catch (e) { return { ok: false, error: 'This device could not make the key.' }; }
-  let pub; try { const j = await crypto.subtle.exportKey('jwk', pair.publicKey); pub = { kty: j.kty, crv: j.crv, x: j.x, y: j.y }; } catch (e) { return { ok: false, error: 'This device could not make the key.' }; }
-  try { await laKeyPut(pair.privateKey); } catch (e) { return { ok: false, error: 'This device could not keep the key, so it cannot be linked.' }; }
+  let pair; try { pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']); } catch (e) { return { ok: false, error: '此设备无法生成密钥。' }; }
+  let pub; try { const j = await crypto.subtle.exportKey('jwk', pair.publicKey); pub = { kty: j.kty, crv: j.crv, x: j.x, y: j.y }; } catch (e) { return { ok: false, error: '此设备无法生成密钥。' }; }
+  try { await laKeyPut(pair.privateKey); } catch (e) { return { ok: false, error: '此设备无法保存密钥，因此无法关联。' }; }
   const r = await laCall(own, 'POST', '/v1/pair/complete', { body: JSON.stringify({ code: c, publicKey: pub, label, proof: await laSign(pair.privateKey, 'pair:' + c) }) });
   const dev = r.status === 200 && r.data && /^dev_[0-9A-HJKMNP-TV-Z]{20}$/.test(r.data.device || '') ? r.data.device : '';
   if (!dev) {
     await laKeyDel(); logW('library', 'linking failed', { status: r.status });
-    return { ok: false, error: r.status === 0 ? 'The library could not be reached. Check the connection and try again.' : r.status === 404 ? 'That code is not valid any more. Get a new one on the website.' : r.status === 409 ? 'This device is already linked to another library account. Unlink it there first.' : r.status === 429 ? 'Too many tries just now. Wait a few minutes.' : (laErr(r) || 'The library did not accept the code.') };
+    return { ok: false, error: r.status === 0 ? '无法连接扩展包库。请检查连接后重试。' : r.status === 404 ? '该代码已失效。请在网站上获取新代码。' : r.status === 409 ? '此设备已关联到另一个扩展包库账号。请先在那边取消关联。' : r.status === 429 ? '刚刚尝试次数过多。请等几分钟。' : (laErr(r) || '扩展包库未接受该代码。') };
   }
   laSave({ site: own, device: dev, label, at: Date.now(), share: false, sent: null }); logI('library', 'device linked', { host: laHost(own) });
   return { ok: true, label };
@@ -114,8 +114,8 @@ async function lacctPush(force) {
     const r = await laSigned(c, 'PUT', '/v1/me/installed', { packs: list, bundles: [] }); LA.busy = false;
     const now = laCfg(); if (!now || !now.share) return; // unlinked, or switched off, while the request was out
     if (r.status === 200) { laSave({ ...now, sent: { at: Date.now(), n: list.length, ok: true, k, why: '' } }); logI('library', 'installed packs sent', { count: list.length }); return; }
-    if (r.status === 401 && /not linked/i.test(laErr(r))) { await laKeyDel(); laSave(null); logW('library', 'this device is no longer linked at the service'); if (typeof toast === 'function') toast('This device was removed from your library account, so it is unlinked here too'); return; }
-    const why = r.status === 401 && /clock/i.test(laErr(r)) ? 'This device’s clock is too far off.' : r.status === 0 ? 'The library could not be reached.' : r.status === 429 ? 'The library is busy.' : 'The library did not take it (' + r.status + ').';
+    if (r.status === 401 && /not linked/i.test(laErr(r))) { await laKeyDel(); laSave(null); logW('library', 'this device is no longer linked at the service'); if (typeof toast === 'function') toast('此设备已从你的扩展包库账号中移除，因此这里也已取消关联'); return; }
+    const why = r.status === 401 && /clock/i.test(laErr(r)) ? '此设备的时钟偏差过大。' : r.status === 0 ? '无法连接扩展包库。' : r.status === 429 ? '扩展包库正忙。' : '扩展包库未接收（' + r.status + '）。';
     laSave({ ...now, sent: { at: Date.now(), n: list.length, ok: false, k: '', why } }); logW('library', 'sending installed packs failed', { status: r.status });
     clearTimeout(LA.timer); LA.timer = setTimeout(() => lacctPush(false), 10 * 60e3); if (LA.timer && LA.timer.unref) LA.timer.unref();
   } catch (e) { LA.busy = false; logW('library', 'sending installed packs failed', { err: e }); }
@@ -134,21 +134,21 @@ const laSay = (el, t, bad) => { if (!el) return; el.textContent = t || ''; el.cl
 // the consent screen: from a link (code and site given) or from Settings (the person types the code)
 function lacctOffer(given, back) {
   const own = given && given.site ? laHost(given.site) : '', fromLink = !!(given && given.code);
-  if (laCfg()) { toast('This device is already linked to the library'); return; }
-  openModal(`<h3>${ic('user', 18)} Link this device to the library</h3>`
-    + `<p class="hint">${fromLink ? 'The library website asked to link this device' + (own ? ' (<b>' + esc(own) + '</b>)' : '') + '.' : 'Type the code the library website shows when you press <b>Sign in</b>.'} Linking lets you <b>rate packs on the website</b> and, only if you turn it on afterwards, lets the website show which library packs you already have.</p>`
-    + `<label class="fld" style="display:block;margin:6px 0"><span class="hint">Code from the website</span><input id="la-c" class="pkl-in" value="${esc(given && given.code ? given.code : '')}" placeholder="XXXX-XXXX" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code from the website"></label>`
-    + `<label class="fld" style="display:block;margin:6px 0"><span class="hint">Name of this device (shown on the website)</span><input id="la-n" style="width:100%" value="${esc(laDefaultName())}" maxlength="30" autocomplete="off" aria-label="Name of this device"></label>`
-    + `<details class="pkst-d"><summary>Exactly what happens</summary><div class="hint"><p style="margin-top:6px">This device makes a <b>key</b>. Its private half stays on this device, cannot be read back out, and is never synced or backed up. OpenTick sends the code, the public half of the key, and the device name above, and proves it holds the key by signing the code.</p><p>The website then knows a random account id, your name if you give one there, this device’s name and its public key. <b>Not</b> your tasks, notes, sync account, passphrase, encryption keys or anything you wrote. There is no password and no e-mail address. You can unlink here at any time, and delete the account on the website.</p><p>OpenTick only links to the service the library itself publishes. A code for any other address is refused.</p></div></details>`
+  if (laCfg()) { toast('此设备已关联到扩展包库'); return; }
+  openModal(`<h3>${ic('user', 18)} 将此设备关联到扩展包库</h3>`
+    + `<p class="hint">${fromLink ? '扩展包库网站请求关联此设备' + (own ? '（<b>' + esc(own) + '</b>）' : '') + '。' : '请输入在扩展包库网站点击<b>登录</b>后显示的代码。'}关联后，你可以<b>在网站上为扩展包评分</b>；之后若开启相应选项，网站还能显示你已拥有的扩展包库扩展包。</p>`
+    + `<label class="fld" style="display:block;margin:6px 0"><span class="hint">网站上的代码</span><input id="la-c" class="pkl-in" value="${esc(given && given.code ? given.code : '')}" placeholder="XXXX-XXXX" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="网站上的代码"></label>`
+    + `<label class="fld" style="display:block;margin:6px 0"><span class="hint">此设备名称（显示在网站上）</span><input id="la-n" style="width:100%" value="${esc(laDefaultName())}" maxlength="30" autocomplete="off" aria-label="此设备名称"></label>`
+    + `<details class="pkst-d"><summary>具体会发生什么</summary><div class="hint"><p style="margin-top:6px">此设备会生成一对<b>密钥</b>。私钥留在本设备上，无法读出，也绝不会同步或备份。OpenTick 会发送代码、公钥和上面的设备名称，并通过对代码签名来证明持有私钥。</p><p>网站随后会知道一个随机账号 id、你在网站上填写的名字（如有）、此设备名称及其公钥。<b>不会</b>知道你的任务、笔记、同步账号、口令、加密密钥或你写的任何内容。没有密码，也没有电子邮箱。你可以随时在这里取消关联，并在网站上删除账号。</p><p>OpenTick 只会关联到扩展包库自己公布的服务。指向其他地址的代码会被拒绝。</p></div></details>`
     + `<p class="pkl-msg" id="la-e" role="status"></p>`
-    + `<div class="mact"><button type="button" data-m="no">Cancel</button><button type="button" class="pri" data-m="ok" id="la-ok">Link this device</button></div>`, m => {
+    + `<div class="mact"><button type="button" data-m="no">取消</button><button type="button" class="pri" data-m="ok" id="la-ok">关联此设备</button></div>`, m => {
     const e = $('#la-e', m), ok = $('#la-ok', m), cin = $('#la-c', m); let busy = false;
     const go = async () => {
-      if (busy) return; busy = true; ok.disabled = true; laSay(e, 'Linking…');
+      if (busy) return; busy = true; ok.disabled = true; laSay(e, '正在关联…');
       try {
         const r = await lacctLink({ code: cin.value, site: given && given.site, name: $('#la-n', m).value }); if (!m.isConnected) return;
         if (!r.ok) return laSay(e, r.error, true);
-        closeModal(); toast('This device is linked to the library'); if (typeof back === 'function') back();
+        closeModal(); toast('此设备已关联到扩展包库'); if (typeof back === 'function') back();
       } finally { busy = false; ok.disabled = false; }
     };
     m.onclick = ev => { const b = ev.target.closest('[data-m]'); if (!b) { if (ev.target.classList.contains('mback')) { closeModal(); if (typeof back === 'function') back(); } return; } if (b.dataset.m === 'ok') go(); else { closeModal(); if (typeof back === 'function') back(); } };
@@ -160,17 +160,17 @@ function lacctOffer(given, back) {
 /* ---------- Settings → Sections & packs ---------- */
 function lacctSettingsHtml() {
   const c = laCfg(), can = laCan();
-  const head = `<h4 class="mh">Library account</h4><p class="hint" style="margin-top:0">Optional. Linking this device lets you <b>rate and review packs on the library website</b> and see there which packs you already have. You never need it to browse, add or update packs. Nothing is sent until you link a device, and your tasks, notes, sync account and passphrase are never involved.</p>`;
-  if (!c) return head + `<div class="pk-r pkst-r"><span class="pk-ic">${ic('user', 18)}</span><span class="pk-n"><b>Not linked</b><small>${can ? 'Press <b>Sign in</b> on the library website, then type the code here or open its link.' : 'This device cannot make the key that linking needs.'}</small></span><button type="button" class="btn sm${can ? ' pri' : ''}" data-m="lalink"${can ? '' : ' disabled'}>Link this device…</button></div>`;
-  const s = c.sent, line = c.share ? (s ? (s.ok ? `Last sent ${esc(fmtStamp(s.at, { year: true }))}: ${plural(s.n, 'pack')}.` : `Could not send: ${esc(s.why)} It is tried again later.`) : 'Not sent yet.') : 'Not shared. The website cannot see which packs you have.';
-  return head + `<div class="pk-r pkst-r"><span class="pk-ic">${ic('user', 18)}</span><span class="pk-n"><b>Linked</b><small>${esc(c.label || 'This device')} · the library service at ${esc(laHost(c.site))}${c.at ? ' · since ' + esc(new Date(c.at).toLocaleDateString()) : ''}</small></span><button type="button" class="btn sm" data-m="launlink">Unlink</button></div>`
-    + `<label class="chkl"><input type="checkbox" data-lacct="share"${c.share ? ' checked' : ''}> Share installed packs with my library account</label><p class="hint">${line} Off by default. When on, OpenTick sends the <b>library id and version</b> of each pack from the library that is on this device (for example <code>reading-tracker</code> 1.2.0), and nothing a pack holds or that you wrote. It works the same with encryption on, and nothing is sent while the app is locked. Turning it off empties the list at the library.</p>`
-    + `<details class="pkst-d"><summary>Exactly what is kept at the library</summary><div class="hint"><p style="margin-top:6px">A random account id, your name if you chose one on the website, this device’s name and the public half of its key, your reviews, and (only if the box above is ticked) the list of library packs and versions. No e-mail, no password, no IP address, no tasks or notes. Unlinking here deletes the key from this device and removes this device at the library. <b>Delete my account</b> on the website removes everything at once.</p></div></details>`;
+  const head = `<h4 class="mh">扩展包库账号</h4><p class="hint" style="margin-top:0">可选。关联此设备后，你可以<b>在扩展包库网站上为扩展包评分和评价</b>，并在那里查看已拥有的扩展包。浏览、添加或更新扩展包从来不需要它。在关联设备之前不会发送任何内容，你的任务、笔记、同步账号和口令也绝不会涉及。</p>`;
+  if (!c) return head + `<div class="pk-r pkst-r"><span class="pk-ic">${ic('user', 18)}</span><span class="pk-n"><b>未关联</b><small>${can ? '在扩展包库网站点击<b>登录</b>，然后在此输入代码或打开其链接。' : '此设备无法生成关联所需的密钥。'}</small></span><button type="button" class="btn sm${can ? ' pri' : ''}" data-m="lalink"${can ? '' : ' disabled'}>关联此设备…</button></div>`;
+  const s = c.sent, line = c.share ? (s ? (s.ok ? `上次发送 ${esc(fmtStamp(s.at, { year: true }))}：${s.n} 个扩展包。` : `发送失败：${esc(s.why)}稍后会重试。`) : '尚未发送。') : '未共享。网站看不到你拥有哪些扩展包。';
+  return head + `<div class="pk-r pkst-r"><span class="pk-ic">${ic('user', 18)}</span><span class="pk-n"><b>已关联</b><small>${esc(c.label || '此设备')} · 扩展包库服务 ${esc(laHost(c.site))}${c.at ? ' · 自 ' + esc(new Date(c.at).toLocaleDateString()) + ' 起' : ''}</small></span><button type="button" class="btn sm" data-m="launlink">取消关联</button></div>`
+    + `<label class="chkl"><input type="checkbox" data-lacct="share"${c.share ? ' checked' : ''}> 与我的扩展包库账号共享已安装的扩展包</label><p class="hint">${line}默认关闭。开启后，OpenTick 会发送此设备上每个来自扩展包库的扩展包的<b>扩展包库 id 和版本</b>（例如 <code>reading-tracker</code> 1.2.0），不会发送扩展包保存的或你写的任何内容。开启加密时同样如此，应用锁定时不会发送任何内容。关闭后会清空扩展包库那边的列表。</p>`
+    + `<details class="pkst-d"><summary>扩展包库具体保存什么</summary><div class="hint"><p style="margin-top:6px">一个随机账号 id、你在网站上填写的名字（如有）、此设备名称及其公钥、你的评价，以及（仅当勾选上面的框时）扩展包库扩展包及版本列表。没有电子邮箱、密码、IP 地址、任务或笔记。在这里取消关联会删除本设备上的密钥，并从扩展包库移除此设备。网站上的<b>删除我的账号</b>会一次性移除全部内容。</p></div></details>`;
 }
 function lacctAct(a, b, m, back) {
   if (a === 'lalink') { closeModal(); lacctOffer(null, back); return true; }
   if (a === 'launlink') {
-    (async () => { if (!(await askConfirm('Unlink this device from the library account? Your ratings stay on the website until you delete your account there.', 'Unlink'))) return; const r = await lacctUnlink(); toast(r.told ? 'This device is unlinked' : 'Unlinked here. The library could not be reached, so remove this device on the website too'); if (typeof back === 'function') back(); })(); return true;
+    (async () => { if (!(await askConfirm('将此设备与扩展包库账号取消关联吗？你的评分会留在网站上，直到你在那里删除账号。', '取消关联'))) return; const r = await lacctUnlink(); toast(r.told ? '此设备已取消关联' : '已在此处取消关联。无法连接扩展包库，请也在网站上移除此设备'); if (typeof back === 'function') back(); })(); return true;
   }
   return false;
 }
@@ -181,7 +181,7 @@ function lacctChange(el, m) {
 
 /* ---------- report a problem with a library pack or bundle ---------- */
 // the two small links on a pack or bundle that came from the library (a screen for a pack that came from a file has neither: there is nobody to report it to)
-function lacctLinksHtml(entry) { return entry && entry.code ? `<p class="hint pkl-links"><button type="button" class="btn sm" data-m="pkweb">${ic('external-link', 12)} Open on the website</button> <button type="button" class="btn sm" data-m="pkreport">${ic('flag', 12)} Report a problem</button></p>` : ''; }
+function lacctLinksHtml(entry) { return entry && entry.code ? `<p class="hint pkl-links"><button type="button" class="btn sm" data-m="pkweb">${ic('external-link', 12)} 在网站上打开</button> <button type="button" class="btn sm" data-m="pkreport">${ic('flag', 12)} 报告问题</button></p>` : ''; }
 // a click on one of them (true if it was one). The website page of a pack is the library's address with the pack's code after a #; a report closes this screen and comes back to it.
 function lacctLinkClick(b, entry, o, reopen) {
   const a = b && b.dataset ? b.dataset.m : ''; if (!entry || !entry.code) return false;
@@ -193,36 +193,36 @@ function lacctLinkClick(b, entry, o, reopen) {
 // Resolves to { msg, bad, done, fallback }: the sentence to show, whether it is an error, whether it was sent, and whether GitHub's own form should open instead.
 // Nothing about the person or their data is sent: what they wrote, and (only if they left it ticked) the OpenTick version, the platform, the pack format and the pack's own warnings.
 async function lacctSendReport(o, f) {
-  if (!o || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(o.id || '')) return { msg: 'That pack cannot be reported from here.', bad: true };
+  if (!o || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(o.id || '')) return { msg: '无法从这里报告该扩展包。', bad: true };
   const site = await laLibrarySite();
-  if (!site) return { msg: 'The library has no report service right now, so GitHub’s own form will open instead.', fallback: true };
+  if (!site) return { msg: '扩展包库目前没有报告服务，将改为打开 GitHub 的表单。', fallback: true };
   const warnings = (Array.isArray(o.warnings) ? o.warnings : []).map(w => laClean(w, 120)).filter(Boolean).slice(0, 10), plat = laPlatform(), cat = LA_CATS.some(c => c[0] === f.category) ? f.category : 'other', text = String(f.description || '').trim().slice(0, 2000);
   const diag = f.details ? { app: APP_VERSION, platform: plat, ...(o.format ? { format: +o.format || 1 } : {}), ...(warnings.length ? { warnings } : {}) } : undefined;
   const body = { kind: o.kind === 'bundle' ? 'bundle' : 'pack', id: o.id, version: /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(o.version || '') ? o.version : 'unknown', category: cat, ...(text ? { description: text } : {}), ...(diag ? { diagnostics: diag } : {}) };
   const r = await laCall(site, 'POST', '/v1/issues', { body: JSON.stringify(body) }), d = r.data || {};
-  if (r.status === 0) return { msg: 'The library could not be reached. Try again later.', bad: true };
-  if (r.status === 429) return { msg: 'You have sent a few reports just now. Please try again later.', bad: true };
-  if (r.status !== 200 && r.status !== 202) return { msg: laErr(r) || 'The report was not accepted.', bad: true };
+  if (r.status === 0) return { msg: '无法连接扩展包库。请稍后重试。', bad: true };
+  if (r.status === 429) return { msg: '你刚刚已发送了几份报告。请稍后重试。', bad: true };
+  if (r.status !== 200 && r.status !== 202) return { msg: laErr(r) || '报告未被接受。', bad: true };
   logI('library', 'problem report sent', { kind: body.kind, category: body.category, private: d.private === true });
-  return { done: true, msg: d.private ? 'Thank you. This report was kept private.' : d.duplicate ? 'This was already reported today. Thank you.' : d.queued ? 'Thank you. The report is saved and will be passed on shortly.' : 'Thank you. The report is public on GitHub' + (Number.isInteger(d.issue) ? ' as issue #' + d.issue : '') + '.' };
+  return { done: true, msg: d.private ? '谢谢。此报告已保密保存。' : d.duplicate ? '今天已报告过此问题。谢谢。' : d.queued ? '谢谢。报告已保存，稍后会转交。' : '谢谢。此报告已在 GitHub 上公开' + (Number.isInteger(d.issue) ? '，为 issue #' + d.issue : '') + '。' };
 }
 // the screen. o as above
 function lacctReport(o, back) {
   if (!o || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(o.id || '')) return;
   const warnings = (Array.isArray(o.warnings) ? o.warnings : []).map(w => laClean(w, 120)).filter(Boolean).slice(0, 10), plat = laPlatform();
-  openModal(`<h3>${ic('flag', 18)} Report a problem with ${esc(o.name || o.id)}</h3>`
-    + `<p class="hint">Reports other than security ones become <b>public issues</b> on the library’s GitHub, so the author and the maintainers can see and answer them. <b>Write nothing private.</b></p>`
-    + `<label class="fld" style="display:block;margin:6px 0"><span class="hint">What kind of problem?</span><select id="lr-c" style="width:100%">${LA_CATS.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select></label>`
-    + `<p class="hint" id="lr-s" hidden>A security report is <b>not made public</b>. It is kept privately for the maintainers. Please also use GitHub’s private vulnerability reporting, which lets us reply to you.</p>`
-    + `<label class="fld" style="display:block;margin:6px 0"><span class="hint">Tell us more (optional)</span><textarea id="lr-d" rows="4" maxlength="2000" aria-label="Tell us more" placeholder="What happened, and what did you expect?"></textarea></label>`
-    + `<label class="chkl"><input type="checkbox" id="lr-x" checked> Include technical details</label><p class="hint">OpenTick ${esc(APP_VERSION)}, ${esc(LA_PLAT[plat])}${o.format ? ', pack format ' + esc(o.format) : ''}${warnings.length ? ', and ' + plural(warnings.length, 'warning') + ' OpenTick shows for this pack' : ''}. Nothing from your data is ever sent.</p>`
+  openModal(`<h3>${ic('flag', 18)} 报告 ${esc(o.name || o.id)} 的问题</h3>`
+    + `<p class="hint">除安全报告外，其他报告都会成为扩展包库 GitHub 上的<b>公开 issue</b>，作者和维护者可以看到并回复。<b>请勿写入任何私人内容。</b></p>`
+    + `<label class="fld" style="display:block;margin:6px 0"><span class="hint">是什么问题？</span><select id="lr-c" style="width:100%">${LA_CATS.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select></label>`
+    + `<p class="hint" id="lr-s" hidden>安全报告<b>不会公开</b>，只会私下保存给维护者。也请使用 GitHub 的私密漏洞报告功能，这样我们才能回复你。</p>`
+    + `<label class="fld" style="display:block;margin:6px 0"><span class="hint">详细说明（可选）</span><textarea id="lr-d" rows="4" maxlength="2000" aria-label="详细说明" placeholder="发生了什么？你期望的结果是什么？"></textarea></label>`
+    + `<label class="chkl"><input type="checkbox" id="lr-x" checked> 附带技术详情</label><p class="hint">OpenTick ${esc(APP_VERSION)}, ${esc(LA_PLAT[plat])}${o.format ? '，扩展包格式 ' + esc(o.format) : ''}${warnings.length ? '，以及 OpenTick 为此扩展包显示的 ' + warnings.length + ' 条警告' : ''}。绝不会发送你的任何数据。</p>`
     + `<p class="pkl-msg" id="lr-e" role="status"></p>`
-    + `<div class="mact"><button type="button" data-m="no">Close</button><button type="button" class="pri" data-m="ok" id="lr-ok">Send the report</button></div>`, m => {
+    + `<div class="mact"><button type="button" data-m="no">关闭</button><button type="button" class="pri" data-m="ok" id="lr-ok">发送报告</button></div>`, m => {
     const e = $('#lr-e', m), ok = $('#lr-ok', m); let busy = false;
     $('#lr-c', m).onchange = ev => { $('#lr-s', m).hidden = ev.target.value !== 'security'; };
     const fallback = () => { const u = 'https://github.com/' + (typeof PKL !== 'undefined' ? PKL.repo : 'JebbyCodes/OpenTick-Packs') + '/issues/new?template=pack-problem.yml&title=' + encodeURIComponent('[' + o.id + '] '); if (typeof openExternal === 'function') openExternal(u); };
     const go = async () => {
-      if (busy) return; busy = true; ok.disabled = true; laSay(e, 'Sending…');
+      if (busy) return; busy = true; ok.disabled = true; laSay(e, '正在发送…');
       try {
         const r = await lacctSendReport(o, { category: $('#lr-c', m).value, description: $('#lr-d', m).value, details: $('#lr-x', m).checked }); if (!m.isConnected) return;
         laSay(e, r.msg, r.bad); if (r.fallback) fallback(); if (r.done) ok.hidden = true;
