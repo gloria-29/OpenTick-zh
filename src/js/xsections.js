@@ -13,13 +13,13 @@
 function xsStr(v, n) { return String(v == null ? '' : v).trim().slice(0, n); }
 function xsFid() { return 'f' + Math.random().toString(36).slice(2, 7); }
 function xsNormalise(s) {
-  s.name = xsStr(s.name, 40) || 'Section'; s.icon = typeof s.icon === 'string' ? s.icon.slice(0, 40) : ''; s.color = typeof s.color === 'string' && s.color ? s.color.slice(0, 20) : '#4772fa';
-  s.title = xsStr(s.title, 30) || 'Name';
+  s.name = xsStr(s.name, 40) || '分区'; s.icon = typeof s.icon === 'string' ? s.icon.slice(0, 40) : ''; s.color = typeof s.color === 'string' && s.color ? s.color.slice(0, 20) : '#4772fa';
+  s.title = xsStr(s.title, 30) || '名称';
   const seen = {}, types = ['text', 'note', 'number', 'date', 'check', 'select', 'rating', 'url', 'tags', 'multiselect', 'calculated', 'reference'];
   const raw = (Array.isArray(s.fields) ? s.fields : []).filter(f => f && typeof f === 'object').slice(0, 24);
   s.fields = raw.map(f => {
     let id = /^[\w-]{1,24}$/.test(f.id || '') ? f.id : xsFid(); while (seen[id]) id = xsFid(); seen[id] = 1;
-    const type = types.includes(f.type) ? f.type : 'text', o = { id, name: xsStr(f.name, 40) || 'Field', type };
+    const type = types.includes(f.type) ? f.type : 'text', o = { id, name: xsStr(f.name, 40) || '字段', type };
     if (type === 'select' || type === 'multiselect') o.opts = [...new Set((Array.isArray(f.opts) ? f.opts : []).map(x => xsStr(x, 40)).filter(Boolean))].slice(0, 30);
     if (type === 'calculated') o.formula = xfdFormula(f.formula);
     if (type === 'reference') o.ref = saRefCfg(f.ref, s.id); // which section it points at, one record or several (secaccess.js, secref.js)
@@ -52,7 +52,7 @@ function xeNormalise(e) {
   return e;
 }
 
-const XS_TYPES = [['text', 'Text', 'A short line'], ['note', 'Long text', 'Several lines'], ['number', 'Number', 'Amounts, counts, prices'], ['date', 'Date', 'A day'], ['check', 'Tick box', 'Yes or no'], ['select', 'Choice', 'One of your own options'], ['multiselect', 'Several choices', 'Any of your own options'], ['rating', 'Rating', 'One to five stars'], ['url', 'Link', 'A web address'], ['tags', 'Tags', 'Several words'], ['reference', 'Reference', 'Points at a record in another section'], ['calculated', 'Calculated', 'Worked out from other fields']];
+const XS_TYPES = [['text', '文本', '一行短文字'], ['note', '长文本', '多行文字'], ['number', '数字', '金额、数量、价格'], ['date', '日期', '某一天'], ['check', '勾选框', '是或否'], ['select', '单选', '从自定义选项中选一个'], ['multiselect', '多选', '从自定义选项中任意选'], ['rating', '评分', '一到五星'], ['url', '链接', '网址'], ['tags', '标签', '多个词'], ['reference', '引用', '指向另一分区中的记录'], ['calculated', '计算字段', '由其他字段算出']];
 const csecEntries = () => S.csections.filter(s => !pksHidden(s)).map(s => [s.id, s.name, s.icon || 'layers', [s.id]]); // what ui.js adds to SECTIONS (a switched-off pack's sections are put away: packstate.js)
 const csecOn = page => S.csections.some(s => s.id === page && !pksHidden(s));
 const xsById = id => S.csections.find(s => s.id === id) || null;
@@ -62,19 +62,19 @@ const xsField = (s, id) => s.fields.find(f => f.id === id) || null;
 
 /* ---------- templates: the quick way to start ---------- */
 const XS_TEMPLATES = [
-  { id: 'blank', name: 'Blank', icon: 'layers', color: '#4772fa', desc: 'Start with nothing and add the fields you want.', title: 'Name', fields: [] },
-  { id: 'reading', name: 'Reading list', icon: 'book-open', color: '#8e5cf7', desc: 'Books and articles with a status and a rating.', title: 'Title', view: 'cards', group: 'Status', fields: [{ name: 'Author', type: 'text' }, { name: 'Status', type: 'select', opts: ['To read', 'Reading', 'Finished'] }, { name: 'Rating', type: 'rating' }, { name: 'Link', type: 'url' }] },
-  { id: 'watch', name: 'Watchlist', icon: 'film', color: '#e5484d', desc: 'Films and series to watch, and what you thought.', title: 'Title', view: 'list', checkable: true, fields: [{ name: 'Kind', type: 'select', opts: ['Film', 'Series', 'Documentary'] }, { name: 'Where', type: 'text' }, { name: 'Rating', type: 'rating' }] },
-  { id: 'gifts', name: 'Gift ideas', icon: 'gift', color: '#e255a1', desc: 'Who it is for, what it costs, whether it is bought.', title: 'Idea', view: 'table', fields: [{ name: 'For', type: 'text' }, { name: 'Price', type: 'number' }, { name: 'Link', type: 'url' }, { name: 'Bought', type: 'check' }] },
-  { id: 'recipes', name: 'Recipes', icon: 'utensils', color: '#f4a62a', desc: 'Dishes to cook with time, servings and a source.', title: 'Dish', view: 'cards', fields: [{ name: 'Minutes', type: 'number' }, { name: 'Serves', type: 'number' }, { name: 'Source', type: 'url' }, { name: 'Ingredients', type: 'note' }] },
-  { id: 'expenses', name: 'Expenses', icon: 'wallet', color: '#34b36b', desc: 'Money spent, by date and category.', title: 'What for', view: 'table', sort: { f: 'Date', dir: 'desc' }, fields: [{ name: 'Amount', type: 'number' }, { name: 'Date', type: 'date' }, { name: 'Category', type: 'select', opts: ['Food', 'Travel', 'Bills', 'Fun', 'Other'] }] },
-  { id: 'workouts', name: 'Workout log', icon: 'dumbbell', color: '#12a9c7', desc: 'Sessions with how long and how it felt.', title: 'Session', view: 'list', sort: { f: 'Date', dir: 'desc' }, fields: [{ name: 'Date', type: 'date' }, { name: 'Type', type: 'select', opts: ['Run', 'Gym', 'Swim', 'Walk', 'Yoga'] }, { name: 'Minutes', type: 'number' }, { name: 'Felt', type: 'rating' }] },
-  { id: 'places', name: 'Places to visit', icon: 'map', color: '#458588', desc: 'Somewhere to go one day, ticked off when you have.', title: 'Place', view: 'list', checkable: true, fields: [{ name: 'Where', type: 'text' }, { name: 'Link', type: 'url' }] },
+  { id: 'blank', name: '空白', icon: 'layers', color: '#4772fa', desc: '从零开始，添加你想要的字段。', title: '名称', fields: [] },
+  { id: 'reading', name: '阅读清单', icon: 'book-open', color: '#8e5cf7', desc: '书籍和文章，带状态与评分。', title: '标题', view: 'cards', group: '状态', fields: [{ name: '作者', type: 'text' }, { name: '状态', type: 'select', opts: ['待读', '在读', '已读完'] }, { name: '评分', type: 'rating' }, { name: '链接', type: 'url' }] },
+  { id: 'watch', name: '观影清单', icon: 'film', color: '#e5484d', desc: '想看的电影和剧集，以及你的评价。', title: '标题', view: 'list', checkable: true, fields: [{ name: '类型', type: 'select', opts: ['电影', '剧集', '纪录片'] }, { name: '在哪看', type: 'text' }, { name: '评分', type: 'rating' }] },
+  { id: 'gifts', name: '礼物想法', icon: 'gift', color: '#e255a1', desc: '送给谁、多少钱、买了没有。', title: '想法', view: 'table', fields: [{ name: '送给', type: 'text' }, { name: '价格', type: 'number' }, { name: '链接', type: 'url' }, { name: '已购买', type: 'check' }] },
+  { id: 'recipes', name: '食谱', icon: 'utensils', color: '#f4a62a', desc: '要做的菜，带耗时、份量和出处。', title: '菜名', view: 'cards', fields: [{ name: '分钟', type: 'number' }, { name: '份量', type: 'number' }, { name: '出处', type: 'url' }, { name: '食材', type: 'note' }] },
+  { id: 'expenses', name: '支出', icon: 'wallet', color: '#34b36b', desc: '花掉的钱，按日期和类别记录。', title: '用途', view: 'table', sort: { f: '日期', dir: 'desc' }, fields: [{ name: '金额', type: 'number' }, { name: '日期', type: 'date' }, { name: '类别', type: 'select', opts: ['餐饮', '出行', '账单', '娱乐', '其他'] }] },
+  { id: 'workouts', name: '运动记录', icon: 'dumbbell', color: '#12a9c7', desc: '每次运动的时长和感受。', title: '运动', view: 'list', sort: { f: '日期', dir: 'desc' }, fields: [{ name: '日期', type: 'date' }, { name: '类型', type: 'select', opts: ['跑步', '健身房', '游泳', '散步', '瑜伽'] }, { name: '分钟', type: 'number' }, { name: '感受', type: 'rating' }] },
+  { id: 'places', name: '想去的地方', icon: 'map', color: '#458588', desc: '将来想去的地方，去过就勾掉。', title: '地点', view: 'list', checkable: true, fields: [{ name: '在哪', type: 'text' }, { name: '链接', type: 'url' }] },
 ];
 // a template (or a pack's section) as a section record: field names stand in for ids until here, so group and sort can name a field
 function xsFromTemplate(t) {
   const fields = (t.fields || []).map(f => ({ ...f, id: xsFid() })), byName = n => (fields.find(f => f.name === n) || {}).id || '';
-  return xsNormalise({ id: 'x-' + uid(), name: t.name === 'Blank' ? 'My section' : t.name, icon: t.icon, color: t.color, title: t.title, fields, view: t.view || 'list', checkable: !!t.checkable, group: t.group ? byName(t.group) : '', sort: t.sort && t.sort.f && t.sort.f !== 'created' && t.sort.f !== 'title' ? { f: byName(t.sort.f), dir: t.sort.dir } : t.sort || {}, created: Date.now() });
+  return xsNormalise({ id: 'x-' + uid(), name: t.id === 'blank' ? '我的分区' : t.name, icon: t.icon, color: t.color, title: t.title, fields, view: t.view || 'list', checkable: !!t.checkable, group: t.group ? byName(t.group) : '', sort: t.sort && t.sort.f && t.sort.f !== 'created' && t.sort.f !== 'title' ? { f: byName(t.sort.f), dir: t.sort.dir } : t.sort || {}, created: Date.now() });
 }
 
 /* ---------- values ---------- */
@@ -87,7 +87,7 @@ function xsShow(f, v, live) {
   if (v == null || v === '' || (Array.isArray(v) && !v.length)) return '';
   if (f.type === 'reference') return srefShow(v, live); // the records' titles as they are now; clickable only where it is not inside a button (secref.js)
   if (f.type === 'check') return v ? `<span class="xs-ok">${ic('check', 14)}</span>` : '';
-  if (f.type === 'rating') return `<span class="xs-st" role="img" aria-label="${+v} out of 5">${xsStars(Math.max(0, Math.min(5, +v || 0)))}</span>`;
+  if (f.type === 'rating') return `<span class="xs-st" role="img" aria-label="5 星中的 ${+v} 星">${xsStars(Math.max(0, Math.min(5, +v || 0)))}</span>`;
   if (f.type === 'date') return /^\d{4}-\d\d-\d\d$/.test(v) ? esc(xfdText(f, v)) : esc(v);
   if (f.type === 'url') { const h = xsHref(String(v)); return h ? `<a href="${esc(h)}" target="_blank" rel="noopener noreferrer">${esc(xsHost(String(v)))}</a>` : esc(v); }
   if (f.type === 'select') return `<span class="xs-chip">${esc(v)}</span>`;
@@ -102,10 +102,10 @@ function xsShow(f, v, live) {
 }
 // one cell of an entry as the screen shows it: what the field is worth now (hidden: nothing; calculated: the result, or a flag when its formula does not work)
 function xsCell(s, e, f, st, live) {
-  if (f.type === 'calculated') { const c = st && st.calc[f.id]; if (c && c.err && st.vis[f.id]) return `<span class="xs-cerr" title="${esc(c.err)}" aria-label="Formula problem: ${esc(c.err)}">${ic('alert', 13)}</span>`; }
+  if (f.type === 'calculated') { const c = st && st.calc[f.id]; if (c && c.err && st.vis[f.id]) return `<span class="xs-cerr" title="${esc(c.err)}" aria-label="公式有问题：${esc(c.err)}">${ic('alert', 13)}</span>`; }
   return xsShow(f, xfdShown(s, e, f, st), live);
 }
-const xsPlain = (f, v) => (f.type === 'check' ? (v ? 'Yes' : '') : f.type === 'reference' ? xfdText(f, v) : Array.isArray(v) ? v.join(' ') : v == null ? '' : String(v));
+const xsPlain = (f, v) => (f.type === 'check' ? (v ? '是' : '') : f.type === 'reference' ? xfdText(f, v) : Array.isArray(v) ? v.join(' ') : v == null ? '' : String(v));
 // compare two entries on a field (empty values always sort last). `val(e, id)` reads a field the way the screen sees it (a calculated field, a hidden one).
 function xsCmp(s, a, b, val) {
   const k = s.sort.f, dir = s.sort.dir === 'asc' ? 1 : -1, rd = val || ((e, id) => e.vals[id]);
@@ -131,39 +131,39 @@ function xsAttention(s) { return xsEntries(s).filter(e => xfdProblems(s, e.vals)
 
 /* ---------- the page ---------- */
 const xsPeople = e => { const ps = ctOf(e); return ps.length ? `<span class="xs-pp">${ps.slice(0, 3).map(c => `<span title="${esc(c.name)}">${ctAvatar(c, 18)}</span>`).join('')}${ps.length > 3 ? `<small>+${ps.length - 3}</small>` : ''}</span>` : ''; };
-const xsFlag = (s, e, st) => { const p = xfdProblems(s, e.vals, st || undefined); return p.length ? `<span class="xs-warn" title="${esc(p.slice(0, 3).map(x => x.msg).join(' '))}" role="img" aria-label="Needs attention: ${esc(p.slice(0, 3).map(x => x.msg).join(' '))}">${ic('alert', 14)}</span>` : ''; };
+const xsFlag = (s, e, st) => { const p = xfdProblems(s, e.vals, st || undefined); return p.length ? `<span class="xs-warn" title="${esc(p.slice(0, 3).map(x => x.msg).join(' '))}" role="img" aria-label="需要注意：${esc(p.slice(0, 3).map(x => x.msg).join(' '))}">${ic('alert', 14)}</span>` : ''; };
 const xsView = s => (typeof pkuView === 'function' ? pkuView(s) : s.view); // the view in use (a pack may offer only some)
 function xsEntryHtml(s, e, board) {
-  const tick = s.checkable ? `<button type="button" class="chk${e.done ? ' on' : ''}" data-act="xsdone" data-id="${esc(e.id)}" aria-label="${e.done ? 'Mark as not done' : 'Mark as done'}" aria-pressed="${!!e.done}">${e.done ? ic('check', 13) : ''}</button>` : '';
+  const tick = s.checkable ? `<button type="button" class="chk${e.done ? ' on' : ''}" data-act="xsdone" data-id="${esc(e.id)}" aria-label="${e.done ? '标为未完成' : '标为已完成'}" aria-pressed="${!!e.done}">${e.done ? ic('check', 13) : ''}</button>` : '';
   const st = xfdStateOf(s, e), flag = xfdRules(s) ? xsFlag(s, e, st) : '', vals = s.fields.map(f => [f, xsCell(s, e, f, st)]).filter(x => x[1]);
   if (typeof pkuCard === 'function' && s.ui && (board || (xsView(s) === 'cards' && s.ui.card))) return pkuCard(s, e, tick, flag, board); // the pack's own card (packui.js)
-  if (xsView(s) === 'cards') return `<article class="xs-card${e.done ? ' fin' : ''}" style="--c:${esc(s.color)}" data-eid="${esc(e.id)}"><div class="xs-ch">${tick}<button type="button" class="xs-t" data-act="xsedit" data-id="${esc(e.id)}"><b>${esc(e.title || 'Untitled')}</b></button>${flag}${xsPeople(e)}</div>${vals.length ? `<dl class="xs-dl">${vals.map(([f, h]) => `<div><dt>${esc(f.name)}</dt><dd>${f.type === 'reference' ? xsCell(s, e, f, st, true) : h}</dd></div>`).join('')}</dl>` : ''}${e.notes ? `<p class="xs-n">${esc(xsNoteLine(e.notes).slice(0, 160))}</p>` : ''}</article>`;
-  return `<div class="xs-row${e.done ? ' fin' : ''}" data-eid="${esc(e.id)}">${tick}<button type="button" class="xs-t" data-act="xsedit" data-id="${esc(e.id)}"><b>${esc(e.title || 'Untitled')}</b><span class="xs-v">${vals.slice(0, 4).map(([f, h]) => `<span title="${esc(f.name)}">${h}</span>`).join('')}</span></button>${flag}${xsPeople(e)}</div>`;
+  if (xsView(s) === 'cards') return `<article class="xs-card${e.done ? ' fin' : ''}" style="--c:${esc(s.color)}" data-eid="${esc(e.id)}"><div class="xs-ch">${tick}<button type="button" class="xs-t" data-act="xsedit" data-id="${esc(e.id)}"><b>${esc(e.title || '无标题')}</b></button>${flag}${xsPeople(e)}</div>${vals.length ? `<dl class="xs-dl">${vals.map(([f, h]) => `<div><dt>${esc(f.name)}</dt><dd>${f.type === 'reference' ? xsCell(s, e, f, st, true) : h}</dd></div>`).join('')}</dl>` : ''}${e.notes ? `<p class="xs-n">${esc(xsNoteLine(e.notes).slice(0, 160))}</p>` : ''}</article>`;
+  return `<div class="xs-row${e.done ? ' fin' : ''}" data-eid="${esc(e.id)}">${tick}<button type="button" class="xs-t" data-act="xsedit" data-id="${esc(e.id)}"><b>${esc(e.title || '无标题')}</b><span class="xs-v">${vals.slice(0, 4).map(([f, h]) => `<span title="${esc(f.name)}">${h}</span>`).join('')}</span></button>${flag}${xsPeople(e)}</div>`;
 }
 function xsTableHtml(s, l) {
   const rules = xfdRules(s);
-  return `<div class="xs-tw"><table class="xs-tb"><thead><tr>${s.checkable ? '<th class="xs-c"></th>' : ''}<th>${esc(s.title)}</th>${s.fields.map(f => `<th>${esc(f.name)}</th>`).join('')}<th class="xs-c"></th></tr></thead><tbody>${l.map(e => { const st = xfdStateOf(s, e); return `<tr class="${e.done ? 'fin' : ''}" data-eid="${esc(e.id)}">${s.checkable ? `<td class="xs-c"><button type="button" class="chk${e.done ? ' on' : ''}" data-act="xsdone" data-id="${esc(e.id)}" aria-label="${e.done ? 'Mark as not done' : 'Mark as done'}" aria-pressed="${!!e.done}">${e.done ? ic('check', 13) : ''}</button></td>` : ''}<td><button type="button" class="xs-t" data-act="xsedit" data-id="${esc(e.id)}"><b>${esc(e.title || 'Untitled')}</b></button>${rules ? xsFlag(s, e, st) : ''}</td>${s.fields.map(f => `<td>${xsCell(s, e, f, st, true)}</td>`).join('')}<td class="xs-c">${xsPeople(e)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  return `<div class="xs-tw"><table class="xs-tb"><thead><tr>${s.checkable ? '<th class="xs-c"></th>' : ''}<th>${esc(s.title)}</th>${s.fields.map(f => `<th>${esc(f.name)}</th>`).join('')}<th class="xs-c"></th></tr></thead><tbody>${l.map(e => { const st = xfdStateOf(s, e); return `<tr class="${e.done ? 'fin' : ''}" data-eid="${esc(e.id)}">${s.checkable ? `<td class="xs-c"><button type="button" class="chk${e.done ? ' on' : ''}" data-act="xsdone" data-id="${esc(e.id)}" aria-label="${e.done ? '标为未完成' : '标为已完成'}" aria-pressed="${!!e.done}">${e.done ? ic('check', 13) : ''}</button></td>` : ''}<td><button type="button" class="xs-t" data-act="xsedit" data-id="${esc(e.id)}"><b>${esc(e.title || '无标题')}</b></button>${rules ? xsFlag(s, e, st) : ''}</td>${s.fields.map(f => `<td>${xsCell(s, e, f, st, true)}</td>`).join('')}<td class="xs-c">${xsPeople(e)}</td></tr>`; }).join('')}</tbody></table></div>`;
 }
 function xsBodyHtml(s) {
   const l = xsVisible(s), all = xsEntries(s).length, v = xsView(s), top = all && typeof pkuSummary === 'function' ? pkuSummary(s) : '';
-  if (!l.length) return `${top}<div class="empty">${iconAny(s.icon, 40, 'layers')}<p>${(U.xsAttn || {})[s.id] ? 'Nothing needs attention any more.' : all ? 'Nothing matches this search.' : s.ui && s.ui.empty ? esc(s.ui.empty) : `Nothing in ${esc(s.name)} yet.`}</p>${all ? '' : `<button class="btn pri" data-act="xsadd">${ic('plus', 15)} Add the first one</button>`}</div>`;
+  if (!l.length) return `${top}<div class="empty">${iconAny(s.icon, 40, 'layers')}<p>${(U.xsAttn || {})[s.id] ? '没有需要处理的内容了。' : all ? '没有符合此搜索的内容。' : s.ui && s.ui.empty ? esc(s.ui.empty) : `${esc(s.name)} 中尚无内容。`}</p>${all ? '' : `<button class="btn pri" data-act="xsadd">${ic('plus', 15)} 添加第一条</button>`}</div>`;
   const wrap = a => (v === 'table' ? xsTableHtml(s, a) : `<div class="${v === 'cards' ? 'xs-grid' : 'xs-list'}">${a.map(e => xsEntryHtml(s, e)).join('')}</div>`), g = xsField(s, s.group);
   if (v === 'board') return top + pkuBoard(s, l); // one column per choice (packui.js)
   if (!g) return top + wrap(l);
-  const keys = g.type === 'check' ? [true, false] : [...g.opts, ''], lab = k => (g.type === 'check' ? (k ? g.name : 'Not ' + g.name.toLowerCase()) : k || 'No ' + g.name.toLowerCase());
+  const keys = g.type === 'check' ? [true, false] : [...g.opts, ''], lab = k => (g.type === 'check' ? (k ? g.name : '非' + g.name) : k || '无' + g.name);
   const gv = xfdAdvanced(s) ? e => xfdShown(s, e, g, xfdState(s, e.vals)) : e => e.vals[g.id], mine = l.map(e => [e, gv(e)]);
   return top + keys.map(k => { const part = mine.filter(([, v]) => (g.type === 'check' ? !!v === k : (v || '') === k)).map(x => x[0]); return part.length ? `<h3 class="hh xs-h">${esc(lab(k))}<span class="fcnt">${part.length}</span></h3>${wrap(part)}` : ''; }).join('');
 }
 function renderCustomSection() {
   const s = xsById(U.page); if (!s) { U.page = 'tasks'; renderMain(); return; }
-  const views = typeof pkuViews === 'function' ? pkuViews(s) : [['list', 'List', 'list'], ['cards', 'Cards', 'grid'], ['table', 'Table', 'table']], cur = xsView(s), sorts = [['created', 'Newest added'], ['title', s.title], ...s.fields.filter(f => f.type !== 'note').map(f => [f.id, f.name])];
-  const groups = [['', 'No grouping'], ...s.fields.filter(f => f.type === 'select' || f.type === 'check').map(f => [f.id, 'Group by ' + f.name])];
-  const bad = xfdRules(s) ? xsAttention(s) : 0, attnOn = !!(U.xsAttn || {})[s.id], attn = bad || attnOn ? `<button type="button" class="btn sm xs-attn${attnOn ? ' on' : ''}" data-act="xsattn" aria-pressed="${attnOn}">${ic('alert', 14)} ${bad} ${bad === 1 ? 'needs' : 'need'} attention</button>` : '';
-  const tools = (views.length > 1 ? `<div class="seg" role="group" aria-label="View">${views.map(([k, n, i]) => `<button type="button" class="${cur === k ? 'on' : ''}" data-act="xsview" data-v="${k}" title="${n}" aria-label="${n}" aria-pressed="${cur === k}">${ic(i, 15)}</button>`).join('')}</div>` : '')
-    + `<select data-xsf="sort" title="Sort by" aria-label="Sort by">${opts(sorts, s.sort.f)}</select><button class="ib" data-act="xsdir" title="${s.sort.dir === 'asc' ? 'Ascending' : 'Descending'}" aria-label="Reverse the order">${ic(s.sort.dir === 'asc' ? 'arrow-up' : 'arrow-down', 16)}</button>`
-    + `<button class="ib" data-act="xsset" title="Edit this section" aria-label="Edit this section">${ic('sliders', 18)}</button><button class="btn pri" data-act="xsadd">${ic('plus', 16)}<span class="hide-m"> Add</span></button>`;
+  const views = typeof pkuViews === 'function' ? pkuViews(s) : [['list', '列表', 'list'], ['cards', '卡片', 'grid'], ['table', '表格', 'table']], cur = xsView(s), sorts = [['created', '最近添加'], ['title', s.title], ...s.fields.filter(f => f.type !== 'note').map(f => [f.id, f.name])];
+  const groups = [['', '不分组'], ...s.fields.filter(f => f.type === 'select' || f.type === 'check').map(f => [f.id, '按' + f.name + '分组'])];
+  const bad = xfdRules(s) ? xsAttention(s) : 0, attnOn = !!(U.xsAttn || {})[s.id], attn = bad || attnOn ? `<button type="button" class="btn sm xs-attn${attnOn ? ' on' : ''}" data-act="xsattn" aria-pressed="${attnOn}">${ic('alert', 14)} ${bad} 项需要注意</button>` : '';
+  const tools = (views.length > 1 ? `<div class="seg" role="group" aria-label="视图">${views.map(([k, n, i]) => `<button type="button" class="${cur === k ? 'on' : ''}" data-act="xsview" data-v="${k}" title="${n}" aria-label="${n}" aria-pressed="${cur === k}">${ic(i, 15)}</button>`).join('')}</div>` : '')
+    + `<select data-xsf="sort" title="排序方式" aria-label="排序方式">${opts(sorts, s.sort.f)}</select><button class="ib" data-act="xsdir" title="${s.sort.dir === 'asc' ? '升序' : '降序'}" aria-label="反转顺序">${ic(s.sort.dir === 'asc' ? 'arrow-up' : 'arrow-down', 16)}</button>`
+    + `<button class="ib" data-act="xsset" title="编辑此分区" aria-label="编辑此分区">${ic('sliders', 18)}</button><button class="btn pri" data-act="xsadd">${ic('plus', 16)}<span class="hide-m"> 添加</span></button>`;
   $('#main').innerHTML = topHtml(esc(s.name), tools)
-    + `<div class="body xs-body"${typeof pkuLookAttr === 'function' ? pkuLookAttr(s) : ''}>${typeof pkuHeader === 'function' ? pkuHeader(s) : ''}${typeof pksyBar === 'function' ? pksyBar(s) : ''}<div class="pe-filters"><div class="search hs">${ic('search', 16)}<input id="xs-q" placeholder="Search ${esc(s.name)}" autocomplete="off" value="${esc((U.xsQ || {})[s.id] || '')}"></div>${groups.length > 1 ? `<select data-xsf="group" aria-label="Group">${opts(groups, s.group)}</select>` : ''}${attn}</div><div id="xs-list">${xsBodyHtml(s)}</div></div>`;
+    + `<div class="body xs-body"${typeof pkuLookAttr === 'function' ? pkuLookAttr(s) : ''}>${typeof pkuHeader === 'function' ? pkuHeader(s) : ''}${typeof pksyBar === 'function' ? pksyBar(s) : ''}<div class="pe-filters"><div class="search hs">${ic('search', 16)}<input id="xs-q" placeholder="搜索${esc(s.name)}" autocomplete="off" value="${esc((U.xsQ || {})[s.id] || '')}"></div>${groups.length > 1 ? `<select data-xsf="group" aria-label="分组">${opts(groups, s.group)}</select>` : ''}${attn}</div><div id="xs-list">${xsBodyHtml(s)}</div></div>`;
 }
 document.addEventListener('input', e => { if (e.target && e.target.id === 'xs-q') { const s = xsById(U.page); if (!s) return; (U.xsQ = U.xsQ || {})[s.id] = e.target.value; const l = $('#xs-list'); if (l) l.innerHTML = xsBodyHtml(s); } });
 document.addEventListener('change', e => {
@@ -180,8 +180,8 @@ function xsReadEntry(m, s, st) {
 }
 function xsEditEntry(s, e, preset = {}) {
   const isNew = !e, st = JSON.parse(JSON.stringify(e || xeNormalise({ id: uid(), sid: s.id, title: '', ...preset, vals: { ...xfdStart(s), ...(preset.vals || {}) } }))); let ctl = null;
-  const people = S.contacts.length ? `<details class="pe-pp"${st.contactIds.length ? ' open' : ''}><summary>${ic('contact', 14)} People${st.contactIds.length ? ` <span class="fcnt">${st.contactIds.length}</span>` : ''}</summary><div class="pe-pl">${S.contacts.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => `<label class="chkl"><input type="checkbox" data-cp="${esc(c.id)}"${st.contactIds.includes(c.id) ? ' checked' : ''}> ${ctAvatar(c, 18)} ${esc(c.name)}</label>`).join('')}</div></details>` : '';
-  openModal(`<h3>${isNew ? 'New entry' : 'Edit entry'} · ${esc(s.name)}</h3><div class="form one xs-form">${xfuTemplatePicker(s)}<div id="xs-core" class="xs-core">${xfuCoreHtml(s, st)}</div>${people}${isNew || typeof pkpEntryBlock !== 'function' ? '' : pkpEntryBlock(s, e)}${isNew || !s.packId || typeof pkrEntryBlock !== 'function' ? '' : pkrEntryBlock(s, e)}</div><div class="mact">${isNew ? '' : '<button type="button" class="danger" data-m="del">Delete</button>'}<span class="sp"></span><button type="button" data-m="no">Cancel</button><button type="button" class="pri" data-m="save">${isNew ? 'Add' : 'Save'}</button></div>`, m => {
+  const people = S.contacts.length ? `<details class="pe-pp"${st.contactIds.length ? ' open' : ''}><summary>${ic('contact', 14)} 相关人员${st.contactIds.length ? ` <span class="fcnt">${st.contactIds.length}</span>` : ''}</summary><div class="pe-pl">${S.contacts.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => `<label class="chkl"><input type="checkbox" data-cp="${esc(c.id)}"${st.contactIds.includes(c.id) ? ' checked' : ''}> ${ctAvatar(c, 18)} ${esc(c.name)}</label>`).join('')}</div></details>` : '';
+  openModal(`<h3>${isNew ? '新建条目' : '编辑条目'} · ${esc(s.name)}</h3><div class="form one xs-form">${xfuTemplatePicker(s)}<div id="xs-core" class="xs-core">${xfuCoreHtml(s, st)}</div>${people}${isNew || typeof pkpEntryBlock !== 'function' ? '' : pkpEntryBlock(s, e)}${isNew || !s.packId || typeof pkrEntryBlock !== 'function' ? '' : pkrEntryBlock(s, e)}</div><div class="mact">${isNew ? '' : '<button type="button" class="danger" data-m="del">删除</button>'}<span class="sp"></span><button type="button" data-m="no">取消</button><button type="button" class="pri" data-m="save">${isNew ? '添加' : '保存'}</button></div>`, m => {
     const first = $('[data-k=title]', m); if (first && !narrow(700)) first.focus();
     ctl = xfuInit(m, s, st); // live fields: what is shown, what the formulas give, what is wrong (xfform.js)
     if (!isNew && s.packId && typeof pkrEntryChange === 'function') m.onchange = e2 => { pkrEntryChange(e2, m, s, e); }; // reminders of this entry (packrem.js)
@@ -192,9 +192,9 @@ function xsEditEntry(s, e, preset = {}) {
       const star = e2.target.closest('[data-star]'); if (star) { const r = star.closest('[data-xr]'), n = +star.dataset.star; r.dataset.v = n; $$('[data-star]', r).forEach(b => { const i = +b.dataset.star; if (i) { b.classList.toggle('on', i <= n); b.setAttribute('aria-checked', String(i === n)); } }); return; }
       const b = e2.target.closest('[data-m]'); if (!b) { if (e2.target.classList.contains('mback')) closeModal(); return; }
       if (b.dataset.m === 'no') closeModal();
-      else if (b.dataset.m === 'del') { if (await askConfirm('Delete this entry?' + (srefIncoming('sec:' + s.id, e.id) ? ` ${plural(srefIncoming('sec:' + s.id, e.id), 'reference')} elsewhere point${srefIncoming('sec:' + s.id, e.id) === 1 ? 's' : ''} at it and will show as “Deleted item”.` : ''))) { S.centries = S.centries.filter(x => x !== e); save(); closeModal(); sfx('undo'); renderMain(); } }
+      else if (b.dataset.m === 'del') { if (await askConfirm('删除此条目？' + (srefIncoming('sec:' + s.id, e.id) ? `另有 ${srefIncoming('sec:' + s.id, e.id)} 处引用指向它，删除后将显示为“已删除的条目”。` : ''))) { S.centries = S.centries.filter(x => x !== e); save(); closeModal(); sfx('undo'); renderMain(); } }
       else if (b.dataset.m === 'save') {
-        xsReadEntry(m, s, st); if (!st.title.trim() && !s.fields.some(f => st.vals[f.id] !== undefined && !xfdIsDefault(f, st.vals[f.id])) && !st.notes.trim()) { toast('Fill in at least a ' + s.title.toLowerCase()); return; }
+        xsReadEntry(m, s, st); if (!st.title.trim() && !s.fields.some(f => st.vals[f.id] !== undefined && !xfdIsDefault(f, st.vals[f.id])) && !st.notes.trim()) { toast('请至少填写' + s.title); return; }
         if (!xfuCheck(m, s, st, ctl)) return; // a shown field that breaks a rule: say which, and stay here
         st.title = st.title.trim(); xeNormalise(st);
         if (isNew) { S.centries.push(st); sfx('add'); } else Object.assign(e, st);
@@ -206,7 +206,7 @@ function xsEditEntry(s, e, preset = {}) {
 
 /* ---------- making and changing a section ---------- */
 function xsNew() { // step one: pick a starting point
-  openModal(`<h3>New section</h3><p class="hint">A section is a list of things with the details you choose. Pick a starting point; everything can be changed after.</p><div class="xs-tpls">${XS_TEMPLATES.map(t => `<button type="button" class="xs-tpl" style="--c:${t.color}" data-tpl="${t.id}"><span>${iconAny(t.icon, 22)}</span><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></button>`).join('')}</div>${typeof packsImportHtml === 'function' ? packsImportHtml() : ''}<div class="mact"><span class="sp"></span><button type="button" data-m="no">Cancel</button></div>`, m => {
+  openModal(`<h3>新建分区</h3><p class="hint">分区是一个清单，其中的条目带有你选定的详情。先选一个起点，之后一切都可以修改。</p><div class="xs-tpls">${XS_TEMPLATES.map(t => `<button type="button" class="xs-tpl" style="--c:${t.color}" data-tpl="${t.id}"><span>${iconAny(t.icon, 22)}</span><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></button>`).join('')}</div>${typeof packsImportHtml === 'function' ? packsImportHtml() : ''}<div class="mact"><span class="sp"></span><button type="button" data-m="no">取消</button></div>`, m => {
     m.onclick = e => {
       const t = e.target.closest('[data-tpl]'); if (t) { closeModal(); xsEditSection(null, xsFromTemplate(XS_TEMPLATES.find(x => x.id === t.dataset.tpl))); return; }
       const b = e.target.closest('[data-m]'); if (!b) { if (e.target.classList.contains('mback')) closeModal(); return; }
@@ -215,17 +215,17 @@ function xsNew() { // step one: pick a starting point
   }, 'wide xs-modal');
 }
 function xsFieldRows(st, s) {
-  return st.fields.map((f, i) => { const x = xfeFieldExtras(st, f, i, s); return `<div class="xs-fr" data-fr="${i}"><input data-fn value="${esc(f.name)}" placeholder="Field name" maxlength="40" aria-label="Field name"><select data-ft aria-label="Field type">${opts(XS_TYPES.map(t => [t[0], t[1]]), f.type)}</select><span class="xs-fb">${x.btn}<button type="button" class="ib sm" data-m="fup" data-i="${i}"${i ? '' : ' disabled'} title="Move up" aria-label="Move up">${ic('up', 14)}</button><button type="button" class="ib sm" data-m="fdn" data-i="${i}"${i < st.fields.length - 1 ? '' : ' disabled'} title="Move down" aria-label="Move down">${ic('down', 14)}</button><button type="button" class="ib sm" data-m="frm" data-i="${i}" title="Remove this field" aria-label="Remove field">${ic('x', 14)}</button></span>${f.type === 'select' || f.type === 'multiselect' ? `<input class="xs-fo" data-fo value="${esc((f.opts || []).join(', '))}" placeholder="Options, separated by commas" aria-label="Options">` : ''}${x.tail}</div>`; }).join('');
+  return st.fields.map((f, i) => { const x = xfeFieldExtras(st, f, i, s); return `<div class="xs-fr" data-fr="${i}"><input data-fn value="${esc(f.name)}" placeholder="字段名称" maxlength="40" aria-label="字段名称"><select data-ft aria-label="字段类型">${opts(XS_TYPES.map(t => [t[0], t[1]]), f.type)}</select><span class="xs-fb">${x.btn}<button type="button" class="ib sm" data-m="fup" data-i="${i}"${i ? '' : ' disabled'} title="上移" aria-label="上移">${ic('up', 14)}</button><button type="button" class="ib sm" data-m="fdn" data-i="${i}"${i < st.fields.length - 1 ? '' : ' disabled'} title="下移" aria-label="下移">${ic('down', 14)}</button><button type="button" class="ib sm" data-m="frm" data-i="${i}" title="移除此字段" aria-label="移除字段">${ic('x', 14)}</button></span>${f.type === 'select' || f.type === 'multiselect' ? `<input class="xs-fo" data-fo value="${esc((f.opts || []).join(', '))}" placeholder="选项（以逗号分隔）" aria-label="选项">` : ''}${x.tail}</div>`; }).join('');
 }
 function xsSectionBody(st, isNew, s) {
-  return `<div class="form one"><label><span>Name</span><input data-k="name" value="${esc(st.name)}" maxlength="40" autocomplete="off"></label>`
-    + `<div class="lbl"><span>Icon</span><button type="button" class="btn fd-ic" data-m="icon">${iconAny(st.icon, 18, 'layers')}<span>${st.icon ? 'Change icon' : 'Choose an icon'}</span></button></div>`
-    + `<div class="lbl"><span>Colour</span><div class="sw" data-sw>${COLORS.map(([c, n]) => `<button type="button" style="--c:${c}" class="${c === st.color ? 'on' : ''}" data-c="${c}" title="${n}" aria-label="${n}"></button>`).join('')}</div></div>`
-    + `<label><span>What each entry is called</span><input data-k="title" value="${esc(st.title)}" maxlength="30" placeholder="Title, Name, Dish…"></label>`
-    + `<div class="pe-sec"><b>Fields</b><small class="hint">The details every entry can have. The sliders button opens a field's description, rules, look and conditions.</small><div id="xs-fields">${xsFieldRows(st, s)}</div><button type="button" class="btn sm" data-m="fadd">${ic('plus', 13)} Add a field</button></div>`
+  return `<div class="form one"><label><span>名称</span><input data-k="name" value="${esc(st.name)}" maxlength="40" autocomplete="off"></label>`
+    + `<div class="lbl"><span>图标</span><button type="button" class="btn fd-ic" data-m="icon">${iconAny(st.icon, 18, 'layers')}<span>${st.icon ? '更换图标' : '选择图标'}</span></button></div>`
+    + `<div class="lbl"><span>颜色</span><div class="sw" data-sw>${COLORS.map(([c, n]) => `<button type="button" style="--c:${c}" class="${c === st.color ? 'on' : ''}" data-c="${c}" title="${n}" aria-label="${n}"></button>`).join('')}</div></div>`
+    + `<label><span>每条条目的称呼</span><input data-k="title" value="${esc(st.title)}" maxlength="30" placeholder="标题、名称、菜名…"></label>`
+    + `<div class="pe-sec"><b>字段</b><small class="hint">每条条目可以有的详情。滑杆按钮可打开字段的说明、规则、显示方式和条件。</small><div id="xs-fields">${xsFieldRows(st, s)}</div><button type="button" class="btn sm" data-m="fadd">${ic('plus', 13)} 添加字段</button></div>`
     + xfeGroupsHtml(st) + xfeTemplatesHtml(st)
-    + `<label class="chkl"><input type="checkbox" data-k="checkable"${st.checkable ? ' checked' : ''}> Each entry has a tick box (like a to-do)</label>`
-    + `<label><span>Show entries as</span><select data-k="view">${opts([['list', 'A list'], ['cards', 'Cards'], ['table', 'A table']], st.view)}</select></label>${st.pack ? `<p class="hint">From the pack “${esc(st.pack)}”.</p>` : ''}</div>`;
+    + `<label class="chkl"><input type="checkbox" data-k="checkable"${st.checkable ? ' checked' : ''}> 每条条目都有勾选框（类似待办事项）</label>`
+    + `<label><span>条目显示方式</span><select data-k="view">${opts([['list', '列表'], ['cards', '卡片'], ['table', '表格']], st.view)}</select></label>${st.pack ? `<p class="hint">来自扩展包“${esc(st.pack)}”。</p>` : ''}</div>`;
 }
 function xsReadSection(m, st) {
   st.name = $('[data-k=name]', m).value; st.title = $('[data-k=title]', m).value; st.checkable = $('[data-k=checkable]', m).checked; st.view = $('[data-k=view]', m).value;
@@ -242,7 +242,7 @@ function xsReadSection(m, st) {
 function xsEditSection(s, draft) {
   const isNew = !s, st = draft || JSON.parse(JSON.stringify(s)); if (!draft) { xfeOpen.f.clear(); xfeOpen.t.clear(); }
   const paint = m => { $('#xs-body', m).innerHTML = xsSectionBody(st, isNew, s); };
-  openModal(`<h3>${isNew ? 'New section' : 'Edit section'}</h3><div id="xs-body">${xsSectionBody(st, isNew, s)}</div><div class="mact">${isNew ? '' : '<button type="button" class="danger" data-m="del">Delete</button><button type="button" data-m="export">Export…</button>'}<span class="sp"></span><button type="button" data-m="no">Cancel</button><button type="button" class="pri" data-m="save">${isNew ? 'Create' : 'Save'}</button></div>`, m => {
+  openModal(`<h3>${isNew ? '新建分区' : '编辑分区'}</h3><div id="xs-body">${xsSectionBody(st, isNew, s)}</div><div class="mact">${isNew ? '' : '<button type="button" class="danger" data-m="del">删除</button><button type="button" data-m="export">导出…</button>'}<span class="sp"></span><button type="button" data-m="no">取消</button><button type="button" class="pri" data-m="save">${isNew ? '创建' : '保存'}</button></div>`, m => {
     const first = $('[data-k=name]', m); if (first && !narrow(700)) { first.focus(); if (isNew) first.select(); }
     m.onchange = e => { if (xfeInput(e, m, st, s)) return; if (e.target.matches && (e.target.matches('[data-ft]') || xfeRepaintOn(e.target))) { xsReadSection(m, st); paint(m); } }; // a field turned into a Choice gets its options box; a condition's field or operator redraws its value
     m.oninput = e => { xfeInput(e, m, st, s); }; // the formula preview follows the typing
@@ -253,25 +253,25 @@ function xsEditSection(s, draft) {
       xsReadSection(m, st);
       if (xfeClick(b, m, st, paint, s)) return; // details, conditions, groups, templates (xfedit.js)
       if (k === 'icon') { const p = await pickIcon(st.icon || '', st.color); if (p !== null) st.icon = p; xsEditSection(s, st); }
-      else if (k === 'fadd') { if (st.fields.length >= 24) { toast('That is the most fields a section can have'); return; } st.fields.push({ id: xsFid(), name: '', type: 'text' }); paint(m); const r = $$('[data-fn]', m); r[r.length - 1].focus(); }
-      else if (k === 'frm') { const f = st.fields[+b.dataset.i], used = s && xsEntries(s).filter(en => f && en.vals[f.id] != null).length; if (used && !(await askConfirm(`${used} ${used === 1 ? 'entry has' : 'entries have'} a value in “${f.name || 'this field'}”. Remove the field and those values?`, 'Remove'))) { xsEditSection(s, st); return; } if (f) xfeOpen.f.delete(f.id); st.fields.splice(+b.dataset.i, 1); paint(m); }
+      else if (k === 'fadd') { if (st.fields.length >= 24) { toast('已达到一个分区可有的字段上限'); return; } st.fields.push({ id: xsFid(), name: '', type: 'text' }); paint(m); const r = $$('[data-fn]', m); r[r.length - 1].focus(); }
+      else if (k === 'frm') { const f = st.fields[+b.dataset.i], used = s && xsEntries(s).filter(en => f && en.vals[f.id] != null).length; if (used && !(await askConfirm(`有 ${used} 条条目在“${f.name || '此字段'}”中有值。移除此字段及其值吗？`, '移除'))) { xsEditSection(s, st); return; } if (f) xfeOpen.f.delete(f.id); st.fields.splice(+b.dataset.i, 1); paint(m); }
       else if (k === 'fup' || k === 'fdn') { const i = +b.dataset.i, j = i + (k === 'fup' ? -1 : 1); if (j >= 0 && j < st.fields.length) { [st.fields[i], st.fields[j]] = [st.fields[j], st.fields[i]]; paint(m); } }
       else if (k === 'export') { closeModal(); if (typeof packsExportSection === 'function') packsExportSection(s); }
-      else if (k === 'del') { const n = xsEntries(s).length; if (await askConfirm(`Delete “${s.name}”${n ? ` and its ${n} ${n === 1 ? 'entry' : 'entries'}` : ''}? This cannot be undone.${srefIncoming('sec:' + s.id) ? ` ${plural(srefIncoming('sec:' + s.id), 'reference')} in other places point${srefIncoming('sec:' + s.id) === 1 ? 's' : ''} at it and will show as “Missing section”.` : ''}`, 'Delete')) { xsDelete(s); closeModal(); } }
+      else if (k === 'del') { const n = xsEntries(s).length; if (await askConfirm(`删除“${s.name}”${n ? `及其 ${n} 条条目` : ''}吗？此操作无法撤销。${srefIncoming('sec:' + s.id) ? `另有 ${srefIncoming('sec:' + s.id)} 处引用指向它，删除后将显示为“分区已不存在”。` : ''}`, '删除')) { xsDelete(s); closeModal(); } }
       else if (k === 'save') {
-        if (!st.name.trim()) { toast('Give the section a name'); return; }
-        if (st.fields.some(f => !f.name.trim())) { toast('Give every field a name, or remove it'); return; }
-        const noRef = st.fields.find(f => f.type === 'reference' && !(f.ref && f.ref.to)); if (noRef) { toast(`Choose which section “${noRef.name}” points at`); return; }
+        if (!st.name.trim()) { toast('请给分区起个名称'); return; }
+        if (st.fields.some(f => !f.name.trim())) { toast('请给每个字段起名称，或将其移除'); return; }
+        const noRef = st.fields.find(f => f.type === 'reference' && !(f.ref && f.ref.to)); if (noRef) { toast(`请选择“${noRef.name}”指向的分区`); return; }
         const bad = xfeProblem(st); if (bad) { xfeOpen.f.add(bad.fid); paint(m); toast(bad.msg); const x = $(`[data-fx="${bad.fid}"]`, m); if (x && x.scrollIntoView) x.scrollIntoView({ block: 'center' }); return; } // a formula that does not work, a condition that loops
         const toCalc = s ? st.fields.filter(f => f.type === 'calculated' && (s.fields.find(x => x.id === f.id) || {}).type !== 'calculated') : [], lost = toCalc.length ? xsEntries(s).filter(en => toCalc.some(f => en.vals[f.id] != null)).length : 0;
-        if (lost && !(await askConfirm(`${lost} ${lost === 1 ? 'entry has' : 'entries have'} a value in a field that is now calculated. Those values are removed and the formula works the result out instead.`, 'Continue'))) { xsEditSection(s, st); return; }
+        if (lost && !(await askConfirm(`有 ${lost} 条条目在现已改为计算字段的字段中有值。这些值将被移除，改由公式算出结果。`, '继续'))) { xsEditSection(s, st); return; }
         st.name = st.name.trim(); xsNormalise(st);
         if (isNew) { S.csections.push(st); U.page = st.id; U.pinKey = null; }
         else { // a field taken out takes its values with it
           const gone = s.fields.map(f => f.id).filter(id => !st.fields.some(f => f.id === id)); if (gone.length) for (const en of xsEntries(s)) for (const id of gone) delete en.vals[id];
           Object.assign(s, st); for (const key of ['fgroups', 'tpls']) if (!(key in st)) delete s[key]; xsRevalidate(s);
         }
-        save(); closeModal(); sfx(isNew ? 'add' : 'tick'); render(); if (isNew) toast('Section added');
+        save(); closeModal(); sfx(isNew ? 'add' : 'tick'); render(); if (isNew) toast('分区已添加');
       }
     };
   }, 'wide xs-modal');
@@ -279,7 +279,7 @@ function xsEditSection(s, draft) {
 function xsDelete(s) {
   S.centries = S.centries.filter(e => e.sid !== s.id); S.csections = S.csections.filter(x => x !== s);
   const u = S.settings.ui; u.navOrder = (u.navOrder || []).filter(k => k !== 'sec:' + s.id); u.hidePages = (u.hidePages || []).filter(k => k !== s.id);
-  if (U.page === s.id) { U.page = 'tasks'; U.nav = 'today'; } save(); sfx('undo'); toast('Section deleted'); render();
+  if (U.page === s.id) { U.page = 'tasks'; U.nav = 'today'; } save(); sfx('undo'); toast('分区已删除'); render();
 }
 
 const XS_ACT = {
