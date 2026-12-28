@@ -71,7 +71,7 @@ class OpenTickTimetableWidget : OtBaseWidget() {
         val arr = if (day != null) day.optJSONArray("items") else if (off == 0 && have == 0) tt?.optJSONArray("items") else null
         val total = arr?.length() ?: 0
         val label = if (day != null) (if (off == 0) day.optString("sub", "") else day.optString("d", "") + " · " + day.optString("sub", "")) else if (have == 0) (tt?.optString("sub", "") ?: "") else ""
-        head(context, id, rv, th, H, tt?.optString("title", "Timetable")?.ifEmpty { "Timetable" } ?: "Timetable", label, "page", "timetable", "page", "timetable")
+        head(context, id, rv, th, H, tt?.optString("title", "课程表")?.ifEmpty { "课程表" } ?: "课程表", label, "page", "timetable", "page", "timetable")
         val canBack = if (off > 0) th.muted else OtUi.alpha(th.muted, 90)
         val canFwd = if (off < last) th.muted else OtUi.alpha(th.muted, 90)
         OtUi.tint(rv, R.id.ot_tt_prev, canBack)
@@ -89,7 +89,7 @@ class OpenTickTimetableWidget : OtBaseWidget() {
         rv.setOnClickPendingIntent(R.id.ot_tt_nw, dayIntent(context, id, 7, id * 13 + 9))
         val rowsFit = fit(manager, id, 61, 60, ROWS)
         val offText = if (day != null) day.optString("off", "") else if (have == 0) (tt?.optString("off", "") ?: "") else ""
-        val msg = if (beyond) "That day is not in the widget yet.\nOpen OpenTick to refresh it." else if (offText.isNotEmpty()) offText else if (off == 0) "Nothing scheduled today" else "Nothing scheduled"
+        val msg = if (beyond) "小部件中还没有那一天的数据。\n打开 OpenTick 刷新一下。" else if (offText.isNotEmpty()) offText else if (off == 0) "今日没有安排" else "没有安排"
         emptyText(rv, th, H, data, total == 0, msg)
         clearRows(rv, H)
         val nowCal = Calendar.getInstance()
@@ -111,7 +111,7 @@ class OpenTickTimetableWidget : OtBaseWidget() {
             // the room and the teacher each have a line of their own, so neither is cut off by the other
             val room = o.optString("r", o.optString("s", ""))
             val teacher = o.optString("te", "")
-            row.setTextViewText(R.id.ot_rx_room, if (room.isNotEmpty()) room else "No room")
+            row.setTextViewText(R.id.ot_rx_room, if (room.isNotEmpty()) room else "未填教室")
             row.setTextColor(R.id.ot_rx_room, th.muted)
             row.setTextViewText(R.id.ot_rx_who, teacher)
             row.setTextColor(R.id.ot_rx_who, th.muted)
