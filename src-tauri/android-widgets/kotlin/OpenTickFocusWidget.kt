@@ -17,7 +17,7 @@ class OpenTickFocusWidget : OtBaseWidget() {
     override fun fill(context: Context, manager: AppWidgetManager, id: Int, rv: RemoteViews, data: JSONObject?, th: OtTheme) {
         val fc = data?.optJSONObject("fc")
         val min = fc?.optInt("min", 0) ?: 0
-        head(context, id, rv, th, H, "Focus", "$min min today", "focus", "", "page", "focus")
+        head(context, id, rv, th, H, "专注", "今日 $min 分钟", "focus", "", "page", "focus")
         val run = fc?.optBoolean("run", false) ?: false
         val tot = maxOf(1, fc?.optInt("tot", 1500) ?: 1500)
         var left = fc?.optInt("left", tot) ?: tot
@@ -39,7 +39,7 @@ class OpenTickFocusWidget : OtBaseWidget() {
             OtUi.show(rv, R.id.ot_fc_time, false)
         }
         OtUi.tint(rv, R.id.ot_fc_btnbg, th.acc)
-        rv.setTextViewText(R.id.ot_fc_btn, if (run) "Open timer" else "Start focus")
+        rv.setTextViewText(R.id.ot_fc_btn, if (run) "打开计时器" else "开始专注")
         rv.setTextColor(R.id.ot_fc_btn, th.onAcc)
         rv.setOnClickPendingIntent(R.id.ot_fc_btnf, OtUi.appIntent(context, "focus", if (run) "open" else "start", id * 11 + 5))
         rv.setOnClickPendingIntent(R.id.ot_fc_btn, OtUi.appIntent(context, "focus", if (run) "open" else "start", id * 11 + 5))
