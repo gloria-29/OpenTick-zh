@@ -46,18 +46,18 @@ function applyScale(v, opt) {
   return z;
 }
 function scaleSetting(m) { // the slider block inside Settings -> Appearance (also used by the command palette)
-  return `<div class="zsec"><div class="zrow"><label for="zrange">Interface size</label><output id="zval" for="zrange">${zPct(S.settings.ui.scale)}%</output></div>
-<div class="zctl"><button type="button" class="ib" data-zstep="-1" aria-label="Smaller" title="Smaller">${ic('minus')}</button>
-<input id="zrange" type="range" min="${Z_MIN * 100}" max="${Z_MAX * 100}" step="${Z_STEP * 100}" value="${zPct(S.settings.ui.scale)}" aria-valuetext="${zPct(S.settings.ui.scale)} percent" list="zticks">
-<button type="button" class="ib" data-zstep="1" aria-label="Larger" title="Larger">${ic('plus')}</button>
-<button type="button" class="btn" data-zreset${zPct(S.settings.ui.scale) === 100 ? ' disabled' : ''}>Reset</button></div>
+  return `<div class="zsec"><div class="zrow"><label for="zrange">界面大小</label><output id="zval" for="zrange">${zPct(S.settings.ui.scale)}%</output></div>
+<div class="zctl"><button type="button" class="ib" data-zstep="-1" aria-label="缩小" title="缩小">${ic('minus')}</button>
+<input id="zrange" type="range" min="${Z_MIN * 100}" max="${Z_MAX * 100}" step="${Z_STEP * 100}" value="${zPct(S.settings.ui.scale)}" aria-valuetext="${zPct(S.settings.ui.scale)}%" list="zticks">
+<button type="button" class="ib" data-zstep="1" aria-label="放大" title="放大">${ic('plus')}</button>
+<button type="button" class="btn" data-zreset${zPct(S.settings.ui.scale) === 100 ? ' disabled' : ''}>重置</button></div>
 <datalist id="zticks"><option value="80"><option value="100"><option value="150"></datalist>
-<div class="zlab" aria-hidden="true"><span>${Z_MIN * 100}% smaller</span><span>100% default</span><span>${Z_MAX * 100}% larger</span></div>
-<p class="hint">Makes text, buttons and spacing larger or smaller everywhere in OpenTick. It is separate from your browser's zoom and from zooming the Gantt chart. Applied when you let go of the slider.</p></div>`;
+<div class="zlab" aria-hidden="true"><span>${Z_MIN * 100}% 更小</span><span>100% 默认</span><span>${Z_MAX * 100}% 更大</span></div>
+<p class="hint">让 OpenTick 各处的文字、按钮和间距变大或变小。它与浏览器缩放、甘特图缩放相互独立。松开滑块时生效。</p></div>`;
 }
 function scaleBind(m) { // events for the block above
   const r = $('#zrange', m); if (!r) return;
-  const show = v => { const o = $('#zval', m); if (o) o.textContent = v + '%'; r.setAttribute('aria-valuetext', v + ' percent'); };
+  const show = v => { const o = $('#zval', m); if (o) o.textContent = v + '%'; r.setAttribute('aria-valuetext', v + '%'); };
   const commit = v => { S.settings.ui.scale = clampScale(v / 100); save(); applyScale(); const n = $('#zrange', m); if (n) { n.value = String(zPct(S.settings.ui.scale)); show(zPct(S.settings.ui.scale)); } const rs = $('[data-zreset]', m); if (rs) rs.disabled = zPct(S.settings.ui.scale) === 100; };
   r.addEventListener('input', () => show(+r.value));  // while dragging only the number moves: resizing the page under the finger would make the thumb run away
   r.addEventListener('change', () => commit(+r.value));
