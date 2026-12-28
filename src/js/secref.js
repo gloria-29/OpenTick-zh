@@ -9,14 +9,14 @@
      which does not depend on this field.
    Everything is text and plain elements; titles are always escaped. */
 let SREF_CUR = null; // the section whose entry editor is being drawn (xfuControl does not know it)
-const srefWord = x => (x.state === 'missing' ? 'Deleted item' : x.state === 'nosection' ? 'Missing section' : x.state === 'hidden' ? 'In a switched-off section' : 'Unknown');
-const srefTitle = x => (x.state === 'ok' ? `${x.name}: ${x.label}` : x.state === 'missing' ? 'This record was deleted. Remove the reference, or choose another.' : x.state === 'nosection' ? 'The section this pointed at was deleted.' : x.state === 'hidden' ? 'The pack this section belongs to is switched off.' : 'Not a record reference.');
+const srefWord = x => (x.state === 'missing' ? '已删除的条目' : x.state === 'nosection' ? '分区已不存在' : x.state === 'hidden' ? '在已停用的分区中' : '未知');
+const srefTitle = x => (x.state === 'ok' ? `${x.name}: ${x.label}` : x.state === 'missing' ? '此记录已被删除。请移除引用，或另选一条。' : x.state === 'nosection' ? '它指向的分区已被删除。' : x.state === 'hidden' ? '此分区所属的扩展包已停用。' : '不是记录引用。');
 // the chips for a list of references. live: clickable (opens the record); edit: with a remove button (the entry editor)
 function srefChips(list, live, edit) {
   return saRefList(list).map(r => {
     const x = saResolve(r), name = x.state === 'ok' ? esc(x.label) : esc(srefWord(x)), cls = x.state === 'ok' ? 'xs-chip sref' : 'xs-chip sref sref-gone';
     const body = x.state === 'ok' && live ? `<button type="button" class="sref-b" ${edit ? `data-srefgo="${esc(r)}"` : `data-act="srefopen" data-ref="${esc(r)}"`} title="${esc(srefTitle(x))}">${name}</button>` : `<span class="sref-t" title="${esc(srefTitle(x))}">${name}</span>`;
-    return `<span class="${cls}">${body}${edit ? `<button type="button" class="sref-x" data-xrefdel="${esc(r)}" aria-label="Remove ${name}">${ic('x', 11)}</button>` : ''}</span>`;
+    return `<span class="${cls}">${body}${edit ? `<button type="button" class="sref-x" data-xrefdel="${esc(r)}" aria-label="移除 ${name}">${ic('x', 11)}</button>` : ''}</span>`;
   }).join(' ');
 }
 // what xsShow draws for a reference field. `live` only where the chip is NOT inside a button (cards, tables): a button inside a button is not valid
@@ -26,7 +26,7 @@ const srefShow = (v, live) => srefChips(v, live, false);
 function srefOpen(ref) {
   const x = saResolve(ref); if (x.state !== 'ok') { toast(srefTitle(x)); return; }
   if ($('#modal.on')) closeModal();
-  const ad = saAdapter(x.target), rec = ad && ad.find(x.id); if (!rec) { toast('That record was deleted'); return; }
+  const ad = saAdapter(x.target), rec = ad && ad.find(x.id); if (!rec) { toast('该记录已被删除'); return; }
   if (x.target === 'tasks') return openTaskById(x.id);
   if (x.target === 'notes') return openNoteById(x.id);
   if (x.target === 'habits') { U.page = 'habits'; U.sel = null; render(); return openHabit(rec); }
@@ -42,14 +42,14 @@ function srefControl(f, v, a, lab) {
   const s = SREF_CUR, why = s ? saFieldWhy(s, f) : '', list = saRefList(v), multi = !!(f.ref && f.ref.multi), t = s ? saFieldTarget(s, f) : '', ad = t && saAdapter(t), tn = ad ? ad.name : '';
   return `<div class="lbl xs-rf" data-xref="${f.id}" data-multi="${multi ? 1 : 0}" data-v="${esc(JSON.stringify(list))}"${a}><span>${lab}</span><div class="xs-rl" data-xrefl>${srefChips(list, true, true)}</div>`
     + (why ? `<small class="hint">${esc(why)}</small>`
-      : `<div class="xs-rp"><button type="button" class="btn sm" data-xrefopen="${f.id}" aria-expanded="false">${ic('plus', 13)} ${multi || !list.length ? 'Add' : 'Change'}${tn ? ' from ' + esc(tn) : ''}</button></div>`
-        + `<div class="xs-rq" data-xrefq hidden><input type="search" data-xrefs="${f.id}" placeholder="Search ${esc(tn)}" aria-label="Search ${esc(tn)}" autocomplete="off"><div class="xs-rr" data-xrefr></div></div>`) + '</div>';
+      : `<div class="xs-rp"><button type="button" class="btn sm" data-xrefopen="${f.id}" aria-expanded="false">${ic('plus', 13)} ${multi || !list.length ? '添加' : '更换'}${tn ? '（来自' + esc(tn) + '）' : ''}</button></div>`
+        + `<div class="xs-rq" data-xrefq hidden><input type="search" data-xrefs="${f.id}" placeholder="搜索${esc(tn)}" aria-label="搜索${esc(tn)}" autocomplete="off"><div class="xs-rr" data-xrefr></div></div>`) + '</div>';
 }
 const srefVals = w => { try { const l = JSON.parse(w.dataset.v || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
 function srefRun(w, s) { // the results under the search box
   const f = s.fields.find(x => x.id === w.dataset.xref), t = f && saFieldTarget(s, f), box = $('[data-xrefr]', w), q = $('[data-xrefs]', w); if (!box || !t) return;
   const have = new Set(srefVals(w)), r = saSearch(t, q ? q.value : '', { limit: 12 }).filter(x => !have.has(x.ref));
-  box.innerHTML = r.length ? r.map(x => `<button type="button" class="pkp-pick" data-xrefadd="${esc(x.ref)}">${esc(x.label)}</button>`).join('') : `<p class="hint">${q && q.value.trim() ? 'No match.' : have.size ? 'Nothing else to add.' : 'Nothing here yet.'}</p>`;
+  box.innerHTML = r.length ? r.map(x => `<button type="button" class="pkp-pick" data-xrefadd="${esc(x.ref)}">${esc(x.label)}</button>`).join('') : `<p class="hint">${q && q.value.trim() ? '无匹配结果。' : have.size ? '没有其他可添加的内容。' : '这里尚无内容。'}</p>`;
 }
 function srefSet(w, ref, add) {
   const multi = w.dataset.multi === '1'; let l = srefVals(w);
@@ -74,10 +74,10 @@ function srefInit(m, s, form) {
 // a short row under a reference field (always visible: without a target it would be an empty box)
 function srefFieldRow(st, f) {
   const own = 'sec:' + st.id, cur = f.ref && f.ref.to === own ? 'self' : (f.ref && f.ref.to) || '';
-  const slots = st.packId ? saSlotsOf(st.packId).map(x => ['slot:' + x.id, `A section you choose for this pack: ${x.name}`]) : [];
-  const list = [['', 'Choose a section…'], ['self', 'This section (entries of the same kind)'], ...saTargets().filter(t => t.target !== own && !['focus', 'calendar', 'stats', 'history', 'settings', 'files'].includes(t.target)).map(t => [t.target, t.name + (t.kind === 'pack' ? ' (from a pack)' : '')]), ...slots];
-  if (cur && !list.some(x => x[0] === cur)) list.push([cur, cur.startsWith('sec:') ? 'A section that no longer exists' : cur]);
-  return `<div class="xfe-ref"><label class="xfe-r"><span>Points at</span><select data-fd="refto" aria-label="Section ${esc(f.name || 'this field')} points at">${opts(list, cur)}</select></label><label class="chkl"><input type="checkbox" data-fd="refmulti"${f.ref && f.ref.multi ? ' checked' : ''}> Can point at several records</label></div>`;
+  const slots = st.packId ? saSlotsOf(st.packId).map(x => ['slot:' + x.id, `你为此扩展包选择的分区：${x.name}`]) : [];
+  const list = [['', '选择分区…'], ['self', '本分区（同类条目）'], ...saTargets().filter(t => t.target !== own && !['focus', 'calendar', 'stats', 'history', 'settings', 'files'].includes(t.target)).map(t => [t.target, t.name + (t.kind === 'pack' ? '（来自扩展包）' : '')]), ...slots];
+  if (cur && !list.some(x => x[0] === cur)) list.push([cur, cur.startsWith('sec:') ? '已不存在的分区' : cur]);
+  return `<div class="xfe-ref"><label class="xfe-r"><span>指向</span><select data-fd="refto" aria-label="${esc(f.name || '此字段')}指向的分区">${opts(list, cur)}</select></label><label class="chkl"><input type="checkbox" data-fd="refmulti"${f.ref && f.ref.multi ? ' checked' : ''}> 可指向多条记录</label></div>`;
 }
 function srefReadField(r, f) {
   const sel = $('[data-fd="refto"]', r); if (!sel) return;
