@@ -13,16 +13,16 @@ function kbNormalise(b) {
   b.name = String(b.name || '').slice(0, 80); b.icon = typeof b.icon === 'string' ? b.icon : ''; b.color = typeof b.color === 'string' && b.color ? b.color : '#4772fa';
   b.scope = typeof b.scope === 'string' ? b.scope : '';
   b.cols = (Array.isArray(b.cols) ? b.cols : []).filter(c => c && typeof c === 'object').map(c => ({ id: c.id || uid(), name: String(c.name || '').slice(0, 60), color: typeof c.color === 'string' ? c.color : '', done: !!c.done, wip: Number.isFinite(+c.wip) && +c.wip > 0 ? Math.floor(+c.wip) : 0 }));
-  if (!b.cols.length) b.cols = [{ id: uid(), name: 'To do', color: '', done: false, wip: 0 }, { id: uid(), name: 'Done', color: '', done: true, wip: 0 }];
+  if (!b.cols.length) b.cols = [{ id: uid(), name: '待办', color: '', done: false, wip: 0 }, { id: uid(), name: '已完成', color: '', done: true, wip: 0 }];
   b.created = b.created || Date.now();
   return b;
 }
 
 const KB_PRESETS = [
-  ['Simple', 'To do, Doing, Done', [['To do'], ['Doing'], ['Done', 1]]],
-  ['Workflow', 'Backlog, Ready, In progress, Review, Done', [['Backlog'], ['Ready'], ['In progress'], ['Review'], ['Done', 1]]],
-  ['This week', 'This week, Today, Waiting, Done', [['This week'], ['Today'], ['Waiting'], ['Done', 1]]],
-  ['Blank', 'Start with one heading', [['Ideas']]],
+  ['简单', '待办、进行中、已完成', [['待办'], ['进行中'], ['已完成', 1]]],
+  ['工作流', '待处理、就绪、进行中、评审、已完成', [['待处理'], ['就绪'], ['进行中'], ['评审'], ['已完成', 1]]],
+  ['本周', '本周、今天、等待中、已完成', [['本周'], ['今天'], ['等待中'], ['已完成', 1]]],
+  ['空白', '从一个标题列开始', [['想法']]],
 ];
 const kbById = id => S.boards.find(b => b.id === id);
 const kbCol = (b, id) => b.cols.find(c => c.id === id);
@@ -99,54 +99,54 @@ function kbCardHtml(b, t, ci, n) {
   const col = b.cols[ci], tags = (t.tags || []).map(g => (typeof tagChip === 'function' ? tagChip(g) : `<span class="tg">#${esc(g)}</span>`)).join('');
   const l = t.listId !== 'inbox' && S.lists.some(x => x.id === t.listId) ? listOf(t.listId) : null, home = !b.scope || b.scope.startsWith('tag:') || b.scope.startsWith('project:') ? l : null;
   const subs = (t.subtasks || []).length ? `<span class="kcs">${ic('check', 11)} ${t.subtasks.filter(s => s.done).length}/${t.subtasks.length}</span>` : '';
-  return `<div class="kncard p${t.priority}${t.status === 'done' ? ' done' : ''}${U.sel === t.id ? ' sel' : ''}${editedCls(t.id)}" tabindex="0" data-act="open" data-id="${esc(t.id)}" data-col="${esc(col.id)}" role="group" aria-label="${esc(t.title)}, in ${esc(col.name)}">`
+  return `<div class="kncard p${t.priority}${t.status === 'done' ? ' done' : ''}${U.sel === t.id ? ' sel' : ''}${editedCls(t.id)}" tabindex="0" data-act="open" data-id="${esc(t.id)}" data-col="${esc(col.id)}" role="group" aria-label="${esc(t.title)}，位于 ${esc(col.name)}">`
     + `<div class="ttl">${typeof taskIcon === 'function' ? taskIcon(t) : ''}${typeof titleHtml === 'function' ? titleHtml(t) : esc(t.title)}</div>`
     + `<div class="meta">${t.due ? `<span class="due${isOverdue(t) ? ' late' : ''}">${esc(dueLabel(t))}</span>` : ''}${subs}${home ? `<span class="nh" style="--c:${home.color}"><span>${esc(home.name)}</span></span>` : ''}${tags}</div>`
-    + `<button class="ib sm knmv" data-act="knmove" data-id="${esc(t.id)}" title="Move to…" aria-label="Move ${esc(t.title)} to another heading">${ic('more', 14)}</button></div>`;
+    + `<button class="ib sm knmv" data-act="knmove" data-id="${esc(t.id)}" title="移动到…" aria-label="将 ${esc(t.title)} 移动到其他标题列">${ic('more', 14)}</button></div>`;
 }
 function kbColHtml(b, c, ci, list) {
   const over = kbWipOver(b, c, list.length), col = c.color || '';
   return `<section class="knc${c.done ? ' isdone' : ''}${over ? ' wip' : ''}" data-col="${esc(c.id)}" style="${col ? `--kc:${esc(col)}` : ''}" aria-label="${esc(c.name)}">`
-    + `<header class="knh"><span class="knd"></span><b title="${esc(c.name)}">${esc(c.name || 'Untitled')}</b>${c.done ? `<span class="kdn" title="Finishes tasks dropped here">${ic('check', 12)}</span>` : ''}<span class="knn${over ? ' over' : ''}" title="${c.wip ? `Limit ${c.wip}` : ''}">${list.length}${c.wip ? '/' + c.wip : ''}</span><button class="ib sm" data-act="kncolmenu" data-col="${esc(c.id)}" title="Heading options" aria-label="Options for ${esc(c.name)}">${ic('more', 14)}</button></header>`
-    + `<div class="knb" data-col="${esc(c.id)}">${list.map(t => kbCardHtml(b, t, ci)).join('') || '<p class="knempty">Drop cards here</p>'}</div>`
-    + (c.done ? '' : `<input class="knadd" data-col="${esc(c.id)}" placeholder="+ Add a card" autocomplete="off" aria-label="Add a card to ${esc(c.name)}">`) + `</section>`;
+    + `<header class="knh"><span class="knd"></span><b title="${esc(c.name)}">${esc(c.name || '无标题')}</b>${c.done ? `<span class="kdn" title="拖到这里的任务将被标记为已完成">${ic('check', 12)}</span>` : ''}<span class="knn${over ? ' over' : ''}" title="${c.wip ? `上限 ${c.wip}` : ''}">${list.length}${c.wip ? '/' + c.wip : ''}</span><button class="ib sm" data-act="kncolmenu" data-col="${esc(c.id)}" title="标题列选项" aria-label="${esc(c.name)} 的选项">${ic('more', 14)}</button></header>`
+    + `<div class="knb" data-col="${esc(c.id)}">${list.map(t => kbCardHtml(b, t, ci)).join('') || '<p class="knempty">将卡片拖到这里</p>'}</div>`
+    + (c.done ? '' : `<input class="knadd" data-col="${esc(c.id)}" placeholder="+ 添加卡片" autocomplete="off" aria-label="向 ${esc(c.name)} 添加卡片">`) + `</section>`;
 }
 function renderKanbanPage() {
   const b = kbCurrent();
   if (!b) {
-    $('#main').innerHTML = topHtml('Board', '') + `<div class="body"><div class="empty">${ic('columns', 40)}<p>A board for your tasks, with headings of your own. Pick a start, then rename, add or remove headings any time.</p><div class="knpre">${KB_PRESETS.map((p, i) => `<button class="btn" data-act="knnew" data-preset="${i}"><b>${esc(p[0])}</b><small>${esc(p[1])}</small></button>`).join('')}</div></div></div>`;
+    $('#main').innerHTML = topHtml('看板', '') + `<div class="body"><div class="empty">${ic('columns', 40)}<p>为你的任务建一块看板，标题列由你自定义。先选一个起点，之后随时可以重命名、添加或删除标题列。</p><div class="knpre">${KB_PRESETS.map((p, i) => `<button class="btn" data-act="knnew" data-preset="${i}"><b>${esc(p[0])}</b><small>${esc(p[1])}</small></button>`).join('')}</div></div></div>`;
     return;
   }
   const by = kbColumns(b), total = [...by.values()].reduce((a, l) => a + l.length, 0);
-  const tabs = S.boards.map(x => `<button class="knt${x.id === b.id ? ' on' : ''}" data-act="knpick" data-id="${esc(x.id)}" style="--c:${esc(x.color)}" aria-pressed="${x.id === b.id}">${x.icon ? iconAny(x.icon, 14) : ''}<span>${esc(x.name || 'Board')}</span></button>`).join('');
-  const tools = `<button class="ib" data-act="knedit" title="Board settings" aria-label="Board settings">${ic('sliders')}</button><button class="btn pri" data-act="knnew">${ic('plus', 16)}<span class="hide-m"> Board</span></button>`;
-  $('#main').innerHTML = topHtml('Board', tools)
-    + `<div class="knbar"><div class="knts" role="tablist" aria-label="Boards">${tabs}</div><label class="knsc" title="What this board shows">${ic(b.scope.startsWith('tag:') ? 'tag' : b.scope.startsWith('project:') ? 'layers' : 'list', 14)}<select data-kns aria-label="What this board shows">${opts(scopeOptions('Everything'), b.scope)}</select></label><span class="knct">${total} card${total === 1 ? '' : 's'}</span></div>`
-    + `<div class="body knbody"><div class="kn" data-board="${esc(b.id)}">${b.cols.map((c, i) => kbColHtml(b, c, i, by.get(c.id))).join('')}<div class="knc knnewc"><input class="knnew" placeholder="+ Add a heading" autocomplete="off" aria-label="Add a heading"></div></div></div>`;
+  const tabs = S.boards.map(x => `<button class="knt${x.id === b.id ? ' on' : ''}" data-act="knpick" data-id="${esc(x.id)}" style="--c:${esc(x.color)}" aria-pressed="${x.id === b.id}">${x.icon ? iconAny(x.icon, 14) : ''}<span>${esc(x.name || '看板')}</span></button>`).join('');
+  const tools = `<button class="ib" data-act="knedit" title="看板设置" aria-label="看板设置">${ic('sliders')}</button><button class="btn pri" data-act="knnew">${ic('plus', 16)}<span class="hide-m"> 看板</span></button>`;
+  $('#main').innerHTML = topHtml('看板', tools)
+    + `<div class="knbar"><div class="knts" role="tablist" aria-label="看板列表">${tabs}</div><label class="knsc" title="此看板显示的内容">${ic(b.scope.startsWith('tag:') ? 'tag' : b.scope.startsWith('project:') ? 'layers' : 'list', 14)}<select data-kns aria-label="此看板显示的内容">${opts(scopeOptions('全部'), b.scope)}</select></label><span class="knct">${total} 张卡片</span></div>`
+    + `<div class="body knbody"><div class="kn" data-board="${esc(b.id)}">${b.cols.map((c, i) => kbColHtml(b, c, i, by.get(c.id))).join('')}<div class="knc knnewc"><input class="knnew" placeholder="+ 添加标题列" autocomplete="off" aria-label="添加标题列"></div></div></div>`;
 }
 
 /* ---------- dialogs ---------- */
 async function kbBoardForm(b) {
   const isNew = !b, d = b || kbNewBoard('', 0, '');
-  const v = await formDialog({ title: isNew ? 'New board' : 'Board settings', ok: isNew ? 'Create' : 'Save', del: !isNew, fields: [
-    { k: 'name', label: 'Name', type: 'text', v: d.name, ph: 'e.g. Website relaunch' },
-    { k: 'scope', label: 'Shows', type: 'select', v: d.scope, opts: scopeOptions('Everything (all lists)') },
-    ...(isNew ? [{ k: 'preset', label: 'Start from', type: 'select', v: 0, opts: KB_PRESETS.map((p, i) => [i, `${p[0]}: ${p[1]}`]) }] : []),
-    { k: 'icon', label: 'Icon', type: 'icon', v: d.icon },
-    { k: 'color', label: 'Colour', type: 'color', v: d.color },
-  ], check: x => (x.name.trim() ? '' : 'Give the board a name') });
+  const v = await formDialog({ title: isNew ? '新建看板' : '看板设置', ok: isNew ? '创建' : '保存', del: !isNew, fields: [
+    { k: 'name', label: '名称', type: 'text', v: d.name, ph: '例如：网站改版上线' },
+    { k: 'scope', label: '显示范围', type: 'select', v: d.scope, opts: scopeOptions('全部（所有清单）') },
+    ...(isNew ? [{ k: 'preset', label: '起始模板', type: 'select', v: 0, opts: KB_PRESETS.map((p, i) => [i, `${p[0]}：${p[1]}`]) }] : []),
+    { k: 'icon', label: '图标', type: 'icon', v: d.icon },
+    { k: 'color', label: '颜色', type: 'color', v: d.color },
+  ], check: x => (x.name.trim() ? '' : '请为看板起个名字') });
   if (!v) return null;
   if (v._del) { S.boards = S.boards.filter(x => x !== b); for (const t of S.tasks) if (t.kb && t.kb[b.id] !== undefined) { t.kb = { ...t.kb }; delete t.kb[b.id]; if (!Object.keys(t.kb).length) delete t.kb; } save(); return { deleted: true }; }
   if (isNew) { const nb = kbNewBoard(v.name.trim(), +v.preset, v.scope); nb.icon = v.icon || ''; nb.color = v.color; S.boards.push(nb); S.settings.ui.board = nb.id; save(); return nb; }
   Object.assign(b, kbNormalise({ ...b, name: v.name.trim(), scope: v.scope, icon: v.icon || '', color: v.color })); save(); return b;
 }
 async function kbColForm(b, c) {
-  const v = await formDialog({ title: 'Heading', ok: 'Save', fields: [
-    { k: 'name', label: 'Name', type: 'text', v: c.name, ph: 'e.g. In review' },
-    { k: 'color', label: 'Colour', type: 'color', v: c.color || '' },
-    { k: 'done', label: 'Cards dropped here are finished', type: 'check', v: c.done },
-    { k: 'wip', label: 'Limit (cards at once, 0 = none)', type: 'number', v: c.wip || 0, min: 0, max: 99 },
-  ], check: x => (x.name.trim() ? '' : 'Give the heading a name') });
+  const v = await formDialog({ title: '标题列', ok: '保存', fields: [
+    { k: 'name', label: '名称', type: 'text', v: c.name, ph: '例如：评审中' },
+    { k: 'color', label: '颜色', type: 'color', v: c.color || '' },
+    { k: 'done', label: '拖到这里的卡片标记为已完成', type: 'check', v: c.done },
+    { k: 'wip', label: '上限（同时存在的卡片数，0 = 不限）', type: 'number', v: c.wip || 0, min: 0, max: 99 },
+  ], check: x => (x.name.trim() ? '' : '请为标题列起个名字') });
   if (!v) return false;
   c.name = v.name.trim(); c.color = v.color || ''; c.done = !!v.done; c.wip = Math.max(0, Math.floor(+v.wip || 0)); save(); return true;
 }
@@ -154,27 +154,27 @@ async function kbColForm(b, c) {
 const KB_ACT = {
   knpick(el) { S.settings.ui.board = el.dataset.id; save(); renderMain(); },
   async knnew(el) {
-    if (el && el.dataset && el.dataset.preset !== undefined) { const b = kbNewBoard(S.boards.length ? 'Board ' + (S.boards.length + 1) : 'My board', +el.dataset.preset); S.boards.push(b); S.settings.ui.board = b.id; save(); renderMain(); return; }
+    if (el && el.dataset && el.dataset.preset !== undefined) { const b = kbNewBoard(S.boards.length ? '看板 ' + (S.boards.length + 1) : '我的看板', +el.dataset.preset); S.boards.push(b); S.settings.ui.board = b.id; save(); renderMain(); return; }
     const b = await kbBoardForm(null); if (b) { sfx('add'); renderMain(); }
   },
   async knedit() { const b = kbCurrent(); if (!b) return; const r = await kbBoardForm(b); if (r) { if (r.deleted) S.settings.ui.board = ''; renderMain(); } },
   async kncolmenu(el) {
     const b = kbCurrent(), c = b && kbCol(b, el.dataset.col); if (!c) return; const i = b.cols.indexOf(c);
-    const items = [{ label: 'Rename, colour, limit…' }, { label: 'Move left', disabled: i === 0 }, { label: 'Move right', disabled: i === b.cols.length - 1 }, { label: 'Delete heading', danger: true, disabled: b.cols.length < 2 }];
-    const r = await askMenu(c.name || 'Heading', items); if (r == null) return;
+    const items = [{ label: '重命名、颜色、上限…' }, { label: '左移', disabled: i === 0 }, { label: '右移', disabled: i === b.cols.length - 1 }, { label: '删除标题列', danger: true, disabled: b.cols.length < 2 }];
+    const r = await askMenu(c.name || '标题列', items); if (r == null) return;
     if (r === 0) { if (!(await kbColForm(b, c))) return; }
     else if (r === 1 || r === 2) { const j = i + (r === 1 ? -1 : 1); if (j < 0 || j >= b.cols.length) return; b.cols.splice(j, 0, b.cols.splice(i, 1)[0]); save(); }
     else if (r === 3) {
-      if (b.cols.length < 2) { toast('A board needs at least one heading'); return; }
+      if (b.cols.length < 2) { toast('看板至少需要一个标题列'); return; }
       const n = kbColumns(b).get(c.id).length;
       for (const t of S.tasks) if (t.kb && t.kb[b.id] === c.id) { t.kb = { ...t.kb }; delete t.kb[b.id]; }
-      b.cols.splice(i, 1); save(); toast(n ? `Deleted “${c.name}”. Its ${n} card${n === 1 ? '' : 's'} moved to “${(b.cols.find(x => !x.done) || b.cols[0]).name}”` : `Deleted “${c.name}”`);
+      b.cols.splice(i, 1); save(); toast(n ? `已删除“${c.name}”，其中 ${n} 张卡片已移至“${(b.cols.find(x => !x.done) || b.cols[0]).name}”` : `已删除“${c.name}”`);
     }
     renderMain(); renderSide();
   },
   async knmove(el) {
     const b = kbCurrent(), t = getT(el.dataset.id); if (!b || !t) return;
-    const cur = kbColOf(b, t), r = await askMenu('Move to', b.cols.map(c => ({ label: c.name + (cur && cur.id === c.id ? ' ✓' : ''), color: c.color || b.color })));
+    const cur = kbColOf(b, t), r = await askMenu('移动到', b.cols.map(c => ({ label: c.name + (cur && cur.id === c.id ? ' ✓' : ''), color: c.color || b.color })));
     if (r == null) return; kbMove(b, t, b.cols[r].id, null); sfx('sched'); renderMain(); renderSide();
   },
 };
@@ -202,7 +202,7 @@ document.addEventListener('keydown', e => {
     let moved = false;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') moved = kbMoveStep(b, t, e.key === 'ArrowLeft' ? -1 : 1);
     else { const c = kbColOf(b, t), l = c ? kbColumns(b).get(c.id) : [], i = l.findIndex(x => x.id === t.id), j = i + (e.key === 'ArrowUp' ? -1 : 1); if (i >= 0 && j >= 0 && j < l.length) { const ref = e.key === 'ArrowUp' ? l[j].id : (l[j + 1] ? l[j + 1].id : null); moved = kbMove(b, t, c.id, ref); } }
-    if (moved) { sfx('sched'); const c = kbColOf(b, t); toast(`Moved “${t.title.slice(0, 40)}” to “${c ? c.name : ''}”`); renderMain(); renderSide(); const r = $(`#main .kncard[data-id="${t.id}"]`); if (r) r.focus(); }
+    if (moved) { sfx('sched'); const c = kbColOf(b, t); toast(`已将“${t.title.slice(0, 40)}”移至“${c ? c.name : ''}”`); renderMain(); renderSide(); const r = $(`#main .kncard[data-id="${t.id}"]`); if (r) r.focus(); }
   }
 });
 
