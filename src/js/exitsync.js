@@ -41,9 +41,9 @@ function exEl() {
   if (el) return el;
   el = document.createElement('div'); el.id = 'exit-sync'; el.className = 'exs'; el.hidden = true; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'exs-t'); el.setAttribute('aria-describedby', 'exs-d');
   el.innerHTML = '<div class="exs-card" tabindex="-1"><div class="exs-spin" aria-hidden="true"></div><h2 id="exs-t"></h2><p id="exs-d" aria-live="polite"></p><div class="exs-bar" aria-hidden="true"><i></i></div>'
-    + '<div class="exs-act"><button type="button" class="btn" data-exs="stay">Stay open</button><button type="button" class="btn" data-exs="quit">Exit now</button></div>'
-    + '<div class="exs-ask" hidden><h2 id="exs-at">Exit before syncing finishes?</h2><p id="exs-ad">Your latest changes (if there are any) are saved on this device, but they have not been synced yet. They will sync the next time you open OpenTick.</p>'
-    + '<div class="exs-act"><button type="button" class="btn pri" data-exs="keep">Keep syncing</button><button type="button" class="btn" data-exs="force">Exit anyway</button></div></div></div>';
+    + '<div class="exs-act"><button type="button" class="btn" data-exs="stay">保持打开</button><button type="button" class="btn" data-exs="quit">立即退出</button></div>'
+    + '<div class="exs-ask" hidden><h2 id="exs-at">同步完成前退出？</h2><p id="exs-ad">你的最新更改（如有）已保存在此设备上，但尚未同步。下次打开 OpenTick 时会同步。</p>'
+    + '<div class="exs-act"><button type="button" class="btn pri" data-exs="keep">继续同步</button><button type="button" class="btn" data-exs="force">仍然退出</button></div></div></div>';
   el.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-exs]'); if (!b) return; const k = b.dataset.exs;
     if (k === 'quit') exAskQuit(); else if (k === 'force') exQuit(); else if (k === 'keep') exAskBack(); else exStay();
@@ -54,7 +54,7 @@ function exEl() {
   });
   document.body.appendChild(el); return el;
 }
-/* "Exit now": while the sync is still being sent, the person is asked first, because leaving now means the latest changes are only on this device until the next start.
+/* "立即退出": while the sync is still being sent, the person is asked first, because leaving now means the latest changes are only on this device until the next start.
    (Nothing left to send, or a screen that is already saying it could not sync: it just exits.) */
 function exAskQuit() {
   const el = document.getElementById('exit-sync'); if (!el || el.hidden) return exQuit();
@@ -94,33 +94,33 @@ async function exLeave() {
   if (EX.run) return; const mine = ++EX.seq; EX.run = mine; const t0 = Date.now(), budget = Sync.state === 'error' || Sync.state === 'offline' ? 6000 : EX_MAX /* the last sync failed: one short try */, left = () => budget - (Date.now() - t0), live = () => EX.run === mine;
   const wait = exDirty(); // (writes any edit that is waiting)
   let shown = false, soon = 0;
-  const label = (typeof PROVIDERS !== 'undefined' && Sync.on && (PROVIDERS[Sync.cfg.provider] || {}).label) || 'your sync location';
-  if (wait) { shown = true; exShow('Syncing your changes…', 'OpenTick closes as soon as they are saved to ' + label + '.', 'busy'); }
-  else soon = setTimeout(() => { if (live() && !EX.quitting) { shown = true; exShow('Saving…', 'OpenTick closes as soon as your last change is written.', 'busy'); } }, 350); // only if it takes a moment
+  const label = (typeof PROVIDERS !== 'undefined' && Sync.on && (PROVIDERS[Sync.cfg.provider] || {}).label) || '你的同步位置';
+  if (wait) { shown = true; exShow('正在同步你的更改…', '保存到以下位置后 OpenTick 即会关闭：' + label + '.', 'busy'); }
+  else soon = setTimeout(() => { if (live() && !EX.quitting) { shown = true; exShow('正在保存…', '你的最后一项更改写入后，OpenTick 即会关闭。', 'busy'); } }, 350); // only if it takes a moment
   let ok = true, why = '';
   try {
     flush(); await Promise.race([vDrain(), exWait(Math.min(6000, left()))]);
     for (let n = 0; wait && live() && n < 3 && left() > 0; n++) {
-      if (Sync.busy && !(await exUntilIdle(left()))) { ok = false; why = 'It is taking longer than expected.'; break; }
+      if (Sync.busy && !(await exUntilIdle(left()))) { ok = false; why = '耗时比预期更长。'; break; }
       if (!exDirty()) break;
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) { ok = false; why = 'You are offline.'; break; }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) { ok = false; why = '你当前处于离线状态。'; break; }
       await Promise.race([syncNow(), exWait(Math.max(1, left()))]);
       if (Sync.busy) { await exUntilIdle(Math.max(1, left())); }
-      if (Sync.state === 'error' || Sync.state === 'offline') { ok = false; why = Sync.msg || 'The sync did not finish.'; break; }
+      if (Sync.state === 'error' || Sync.state === 'offline') { ok = false; why = Sync.msg || '同步未完成。'; break; }
     }
-    if (wait && ok && exDirty()) { ok = false; why = 'It is taking longer than expected.'; }
-  } catch (e) { ok = false; why = 'The sync did not finish.'; }
+    if (wait && ok && exDirty()) { ok = false; why = '耗时比预期更长。'; }
+  } catch (e) { ok = false; why = '同步未完成。'; }
   clearTimeout(soon);
   if (!live()) return; // the person chose to stay
-  if (ok) { if (shown) exShow('All synced', 'Closing…', 'done'); await exWait(shown ? 350 : 0); if (live()) exQuit(); return; }
-  exShow('Closing without syncing', why + ' Your changes are saved on this device and will sync the next time OpenTick opens.', 'warn');
+  if (ok) { if (shown) exShow('已全部同步', '正在关闭…', 'done'); await exWait(shown ? 350 : 0); if (live()) exQuit(); return; }
+  exShow('未同步即关闭', why + ' 你的更改已保存在此设备上，下次打开 OpenTick 时会同步。', 'warn');
   EX.timer = setTimeout(() => { if (live()) exQuit(); }, 3500);
 }
 // the shell asks (the window's close button, or Quit in the tray menu)
 function exAsked(id) {
   const T = typeof TAURI === 'function' ? TAURI() : null;
   try { if (id && T && T.core && T.core.invoke) T.core.invoke('bg_exit_ack', { id }).catch(() => {}); } catch (e) { /* the shell leaves on its own after a few seconds */ }
-  if (EX.run) { exAskQuit(); return; } // asked to close again while it is working: the same question as pressing Exit now
+  if (EX.run) { exAskQuit(); return; } // asked to close again while it is working: the same question as pressing 立即退出
   exLeave();
 }
 // tells the shell whether to ask first: while sync is on (something may be unsent) or the data is encrypted here (the last write must land)
