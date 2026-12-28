@@ -15,7 +15,7 @@ function pklShots(e) {
   const raw = e && Array.isArray(e.shots) ? e.shots : [], out = [], seen = new Set();
   for (const s of raw.slice(0, 12)) {
     const id = pklShotId(s && s.id); if (!id || seen.has(id)) continue; seen.add(id);
-    out.push({ id, name: String(s.name == null ? id : s.name).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || id, kind: s.kind === 'pack' ? 'pack' : 'app' });
+    out.push({ id, name: ({ dark: '深色', light: '浅色', glass: '玻璃' })[id] && s.kind !== 'pack' ? ({ dark: '深色', light: '浅色', glass: '玻璃' })[id] : String(s.name == null ? id : s.name).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || id, kind: s.kind === 'pack' ? 'pack' : 'app' });
     if (out.length >= 8) break;
   }
   return out;
@@ -60,8 +60,8 @@ function pklSiteUrl(code) {
 function pkshotBlock(entry) {
   const s = entry && pkshotsOn() ? pklShots(entry) : []; if (!s.length || !entry.id || !pklShotUrl(entry.id, s[0].id)) return '';
   const want = pklLookNow(), cur = s.find(x => x.id === want) || s[0];
-  const tabs = s.length > 1 ? `<div class="pks-tabs" role="group" aria-label="Look">${s.map(x => `<button type="button" class="pks-t" data-shot="${esc(x.id)}" aria-pressed="${x.id === cur.id}">${esc(x.name)}</button>`).join('')}</div>` : '';
-  return `<figure class="pks" data-pks="${esc(entry.id)}">${tabs}<img class="pks-img" alt="${esc(entry.name || entry.id)} in the ${esc(cur.name)} look" src="${esc(pklShotUrl(entry.id, cur.id))}" width="960" height="600" decoding="async"><figcaption class="hint">${ic('camera', 12)} A picture the library made in a real OpenTick${s.length > 1 ? '. The buttons show the other looks' : ''}.</figcaption></figure>`;
+  const tabs = s.length > 1 ? `<div class="pks-tabs" role="group" aria-label="外观">${s.map(x => `<button type="button" class="pks-t" data-shot="${esc(x.id)}" aria-pressed="${x.id === cur.id}">${esc(x.name)}</button>`).join('')}</div>` : '';
+  return `<figure class="pks" data-pks="${esc(entry.id)}">${tabs}<img class="pks-img" alt="${esc(entry.name || entry.id)}，${esc(cur.name)}外观" src="${esc(pklShotUrl(entry.id, cur.id))}" width="960" height="600" decoding="async"><figcaption class="hint">${ic('camera', 12)} 扩展包库在真实 OpenTick 中制作的图片${s.length > 1 ? '。按钮可显示其他外观' : ''}。</figcaption></figure>`;
 }
 // after the screen is on show: the buttons change the picture; a picture that cannot be loaded (offline, not made yet) takes its block away
 function pkshotWire(m, entry) {
@@ -73,20 +73,20 @@ function pkshotWire(m, entry) {
     const b = e.target.closest && e.target.closest('[data-shot]'); if (!b) return; e.stopPropagation();
     const id = pklShotId(b.dataset.shot), s = shots.find(x => x.id === id); if (!s) return;
     for (const x of fig.querySelectorAll('[data-shot]')) x.setAttribute('aria-pressed', String(x === b));
-    img.src = pklShotUrl(entry.id, id); img.alt = `${entry.name || entry.id} in the ${s.name} look`;
+    img.src = pklShotUrl(entry.id, id); img.alt = `${entry.name || entry.id}，${s.name}外观`;
   });
 }
 
 // Settings → Sections & packs
 function pkshotSettingsHtml() {
   const on = pkshotsOn();
-  return `<div class="pk-r pkst-r"><span class="pk-ic">${ic('camera', 18)}</span><span class="pk-n"><b>Pictures in the library: ${on ? 'on' : 'off'}</b><small>${on ? 'A pack’s screen shows a picture of it in a real OpenTick when you open it. That asks the library for one small image.' : 'No pictures are asked for. The library works as before.'}</small></span>`
-    + `<button type="button" class="btn sm${on ? '' : ' pri'}" data-m="pkshots" aria-pressed="${on}">${on ? 'Turn off' : 'Turn on'}</button></div>`;
+  return `<div class="pk-r pkst-r"><span class="pk-ic">${ic('camera', 18)}</span><span class="pk-n"><b>扩展包库图片：${on ? '开' : '关'}</b><small>${on ? '打开扩展包页面时，会显示它在真实 OpenTick 中的图片。这会向扩展包库请求一张小图。' : '不会请求图片。扩展包库照常工作。'}</small></span>`
+    + `<button type="button" class="btn sm${on ? '' : ' pri'}" data-m="pkshots" aria-pressed="${on}">${on ? '关闭' : '开启'}</button></div>`;
 }
 function pkshotAct(a, b, m, back) {
   if (a !== 'pkshots') return false;
   prefSet('pkShots', !pkshotsOn());
-  toast(pkshotsOn() ? 'Pictures in the library are on' : 'Pictures in the library are off. None will be asked for.');
+  toast(pkshotsOn() ? '扩展包库图片已开启' : '扩展包库图片已关闭。不会请求任何图片。');
   if (typeof back === 'function') back();
   return true;
 }
