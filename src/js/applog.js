@@ -19,8 +19,8 @@
      logE / logW / logI / logD / logT (area, message, ctx)    shorthands.   ctx.err may be an Error: its name, message (redacted) and stack (paths removed) are written.
    Areas used: app, storage, sync, crypto, backup, cloud, packs, import, render, files, bridge, bg. */
 const LG_KEY = 'opentick.log.v1', LG_LV = ['off', 'error', 'warn', 'info', 'debug', 'trace'], LG_MB = [1, 2, 5, 10];
-const LG_NAME = { off: 'Off', error: 'Errors', warn: 'Warnings', info: 'Information', debug: 'Debug', trace: 'Trace' };
-const LG_DESC = { off: 'Nothing is written.', error: 'Only when something goes wrong (the default: a normal session writes nothing).', warn: 'Problems and things that were skipped or retried.', info: 'Also what the app does: start, sync, backup, pack and import results.', debug: 'Also the steps inside those, for tracking a problem down.', trace: 'Everything the app can say. Large, and slower: for a short test only.' };
+const LG_NAME = { off: '关闭', error: '错误', warn: '警告', info: '信息', debug: '调试', trace: '跟踪' };
+const LG_DESC = { off: '不写入任何内容。', error: '仅在出现问题时写入（默认：正常会话不写入任何内容）。', warn: '问题，以及被跳过或重试的事项。', info: '还包括应用的活动：启动、同步、备份、打包和导入结果。', debug: '还包括上述活动内部的步骤，用于追踪问题。', trace: '应用能记录的全部内容。体积大且较慢：仅用于短时间测试。' };
 const LG = { c: null, q: [], t: 0, busy: false, sink: null, session: false, rep: null, win: { at: 0, n: 0, drop: 0 }, err: '' };
 const LG_FLOOD = 300; // lines per minute, then they are counted instead of written
 
@@ -91,7 +91,7 @@ function otLog(level, area, message, ctx) {
   try {
     if (!lgOn(level)) return;
     const now = Date.now(), w = LG.win;
-    if (now - w.at > 60000) { if (w.drop) LG.q.push(lgLine(now, 'warn', 'app', `${w.drop} log lines were dropped (too many in a minute)`, null)); w.at = now; w.n = 0; w.drop = 0; }
+    if (now - w.at > 60000) { if (w.drop) LG.q.push(lgLine(now, 'warn', 'app', `${w.drop} 行日志已被丢弃（一分钟内过多）`, null)); w.at = now; w.n = 0; w.drop = 0; }
     const c = lgCtx(ctx), key = level + '|' + area + '|' + message + '|' + JSON.stringify(c || null); // folded only when the whole line would be the same, so two events that differ in what they say are both kept
     if (LG.rep && LG.rep.key === key && now - LG.rep.at < 2000) { LG.rep.n++; LG.rep.at = now; return lgPlan(false); } // the same line again: counted, written once
     lgFoldRepeat();
@@ -107,7 +107,7 @@ function lgLine(t, level, area, message, c) {
   let ctxs = ''; if (c && Object.keys(c).length) { try { ctxs = ' ' + JSON.stringify(c); } catch (e) { ctxs = ''; } if (ctxs.length > 900) ctxs = ctxs.slice(0, 900) + '…}'; }
   return `${new Date(t).toISOString()} ${lgPad(level)} [${String(area).replace(/[^\w.-]/g, '').slice(0, 16) || 'app'}] ${lgText(message, 300).replace(/\s*\n\s*/g, ' ')}${ctxs}`;
 }
-function lgFoldRepeat() { if (LG.rep && LG.rep.n > 0) LG.q.push(`${new Date(LG.rep.at).toISOString()} ${lgPad('info')} [log] (the line above repeated ${LG.rep.n} more time${LG.rep.n === 1 ? '' : 's'})`); LG.rep = null; }
+function lgFoldRepeat() { if (LG.rep && LG.rep.n > 0) LG.q.push(`${new Date(LG.rep.at).toISOString()} ${lgPad('info')} [log] （上一行又重复了 ${LG.rep.n} 次)`); LG.rep = null; }
 function lgPlan(urgent) {
   if (LG.q.length >= 200) return lgFlush();
   const ms = urgent ? 400 : 3000;
@@ -136,8 +136,8 @@ async function lgFlush() {
   catch (e) { LG.err = lgErrMsg(e && e.message || e); LG.q.unshift(...text.split('\n').filter(Boolean).slice(-100)); LG.q.length > 400 && (LG.q.length = 400); }
   finally { LG.busy = false; }
 }
-const lgHeader = () => `--- OpenTick ${typeof APP_VERSION === 'string' ? 'v' + APP_VERSION : ''} · ${lgPlatform()} · log level ${lgCfg().level} · ${new Date().toISOString()} ---`;
-function lgPlatform() { const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '', T = typeof TAURI === 'function' ? TAURI() : null; return (T ? (/Android/i.test(ua) ? 'Android app' : 'desktop app') : 'browser') + (/Windows/i.test(ua) ? ' (Windows)' : /Mac OS/i.test(ua) ? ' (macOS)' : /Android/i.test(ua) ? '' : /Linux/i.test(ua) ? ' (Linux)' : ''); }
+const lgHeader = () => `--- OpenTick ${typeof APP_VERSION === 'string' ? 'v' + APP_VERSION : ''} · ${lgPlatform()} · 日志级别 ${lgCfg().level} · ${new Date().toISOString()} ---`;
+function lgPlatform() { const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '', T = typeof TAURI === 'function' ? TAURI() : null; return (T ? (/Android/i.test(ua) ? 'Android 应用' : '桌面应用') : '浏览器') + (/Windows/i.test(ua) ? ' (Windows)' : /Mac OS/i.test(ua) ? ' (macOS)' : /Android/i.test(ua) ? '' : /Linux/i.test(ua) ? ' (Linux)' : ''); }
 const lgBytes = s => (typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(s).length : s.length);
 
 /* ---------- where it goes ---------- */
@@ -170,7 +170,7 @@ async function lgFileSink(T) {
 function lgIdbSink() {
   const META = 'log:meta', get = k => idb('readonly', s => s.get(k)), meta = async () => (await get(META)) || { seq: 0, chunks: [] };
   return {
-    kind: 'browser', where: 'inside this browser (Export log saves it as a file)',
+    kind: 'browser', where: '在此浏览器内（“导出日志”可将其保存为文件）',
     async write(text, cap) {
       const m = await meta(), len = text.length, last = m.chunks[m.chunks.length - 1];
       if (last && last[1] < 16384) { const prev = (await get(last[0])) || ''; await idb('readwrite', s => s.put(prev + text, last[0])); last[1] += len; }
@@ -189,17 +189,17 @@ function lgIdbSink() {
 async function lgReadAll() { await lgFlush(); const s = await lgOpen(); return s.read(); }
 async function lgClear() { LG.q = []; LG.rep = null; LG.session = false; const s = await lgOpen(); await s.clear(); }
 async function lgExport() {
-  const body = await lgReadAll(); let rep = ''; try { rep = diagText(await diagCollect({ identifiers: false })) + '\n'; } catch (e) { rep = `(the device report could not be made: ${lgErrMsg(e && e.message || e)})\n\n`; }
-  const head = `OpenTick diagnostic log\nExported ${new Date().toISOString()} · ${lgPlatform()} · level ${lgCfg().level}\nIt holds no note, task or other record text and no passphrases, tokens or keys (see Settings → Diagnostic log), but read it before you share it.\n\n${rep}--- log ---\n`;
+  const body = await lgReadAll(); let rep = ''; try { rep = diagText(await diagCollect({ identifiers: false })) + '\n'; } catch (e) { rep = `（无法生成设备报告：${lgErrMsg(e && e.message || e)})\n\n`; }
+  const head = `OpenTick 诊断日志\n导出于 ${new Date().toISOString()} · ${lgPlatform()} · 级别 ${lgCfg().level}\n它不包含笔记、任务或其他记录的文本，也不包含口令、令牌或密钥（见“设置 → 诊断日志”），但分享前请先阅读。\n\n${rep}--- 日志 ---\n`;
   const name = `opentick-${new Date().toISOString().slice(0, 10)}.log`;
-  return saveBlob(name, new Blob([head + (body || '(the log is empty)\n')], { type: 'text/plain' }));
+  return saveBlob(name, new Blob([head + (body || '（日志为空）\n')], { type: 'text/plain' }));
 }
 
 /* ---------- the program's own failures ---------- */
 function lgInstall() {
   if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
-  window.addEventListener('error', e => { if (e && (e.error || e.message)) logE('app', 'uncaught error', { err: e.error || e.message, at: e.filename ? String(e.filename).split('/').pop() + ':' + e.lineno : '' }); });
-  window.addEventListener('unhandledrejection', e => logE('app', 'unhandled promise rejection', { err: e && e.reason }));
+  window.addEventListener('error', e => { if (e && (e.error || e.message)) logE('app', '未捕获的错误', { err: e.error || e.message, at: e.filename ? String(e.filename).split('/').pop() + ':' + e.lineno : '' }); });
+  window.addEventListener('unhandledrejection', e => logE('app', '未处理的 Promise 拒绝', { err: e && e.reason }));
   const bye = () => { lgFlush(); }; window.addEventListener('pagehide', bye);
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') bye(); });
 }
@@ -213,41 +213,41 @@ function logT(area, msg, ctx) { otLog('trace', area, msg, ctx); }
 /* ---------- Settings ---------- */
 function logSettingsHtml() {
   const c = lgCfg(), T = typeof TAURI === 'function' ? TAURI() : null;
-  return `<h4 class="mh">Diagnostic log</h4><div class="lgp" id="lgp">
-<p class="hint">A log file for finding out what went wrong. ${T ? 'It is saved in OpenTick’s data folder on this device.' : 'This browser keeps it inside the browser; Export log saves it as a file.'} It never contains the text of your notes, tasks or other records, and never passphrases, tokens or keys, at any level. It stays on this device: nothing is synced or sent anywhere.</p>
-<div class="row"><label for="lg-lv">Detail</label><select id="lg-lv" data-lg="level">${LG_LV.map(l => `<option value="${l}"${c.level === l ? ' selected' : ''}>${LG_NAME[l]}</option>`).join('')}</select></div>
+  return `<h4 class="mh">诊断日志</h4><div class="lgp" id="lgp">
+<p class="hint">用于查明问题原因的日志文件。${T ? '它保存在此设备上 OpenTick 的数据文件夹中。' : '此浏览器将其保存在浏览器内部；“导出日志”可将其保存为文件。'} 无论级别如何，它绝不包含你的笔记、任务或其他记录的文本，也绝不包含口令、令牌或密钥。它保留在此设备上：不会同步或发送到任何地方。</p>
+<div class="row"><label for="lg-lv">详细程度</label><select id="lg-lv" data-lg="level">${LG_LV.map(l => `<option value="${l}"${c.level === l ? ' selected' : ''}>${LG_NAME[l]}</option>`).join('')}</select></div>
 <p class="hint" id="lg-desc">${esc(LG_DESC[c.level])}</p>
-<div class="row"><label for="lg-mb">Largest size</label><select id="lg-mb" data-lg="mb">${LG_MB.map(n => `<option value="${n}"${c.mb === n ? ' selected' : ''}>${n} MB</option>`).join('')}</select></div>
-<p class="hint">When it is full, the older half is dropped, so the log never grows beyond this. <span id="lg-st"></span></p>
-${typeof isAndroidApp === 'function' && isAndroidApp() ? `<label class="chkl"><input type="checkbox" data-lg="logcat"${c.logcat ? ' checked' : ''}> <span>Also write the log to Android’s system log (logcat)</span></label><p class="hint">Lets a developer follow the app live with <code>adb logcat -s RustStdoutStderr:V</code> (or save it below). Same redacted lines as the file; off by default.</p>` : ''}
-<div class="dgrid"><button data-m="lg-export">${ic('download', 18)}<span><b>Export log…</b><small>Save the log as a .log file to look at or send</small></span></button>
-${T ? `<button data-m="lg-show">${ic('folder', 18)}<span><b>Show log file</b><small>Open the folder that holds it</small></span></button>` : ''}
-<button data-m="lg-clear">${ic('trash', 18)}<span><b>Clear log</b><small>Delete what has been written so far</small></span></button>
-${typeof isAndroidApp === 'function' && isAndroidApp() ? `<button data-m="lg-logcat">${ic('download', 18)}<span><b>Save logcat…</b><small>This app’s own recent system log lines, redacted</small></span></button>` : ''}</div>
-<details class="diag-d" id="diag-d"><summary>Device information for a bug report</summary><p class="hint">The same report as in About: version, device, OS, features, sync and backup state and the last problems. Pasting it into a GitHub issue helps a lot. It has no names, accounts, servers, paths or content unless you turn on “Show identifiers”.</p>${diagPanelHtml()}</details></div>`;
+<div class="row"><label for="lg-mb">最大大小</label><select id="lg-mb" data-lg="mb">${LG_MB.map(n => `<option value="${n}"${c.mb === n ? ' selected' : ''}>${n} MB</option>`).join('')}</select></div>
+<p class="hint">日志写满时，较旧的一半会被删除，因此日志不会超过此大小。 <span id="lg-st"></span></p>
+${typeof isAndroidApp === 'function' && isAndroidApp() ? `<label class="chkl"><input type="checkbox" data-lg="logcat"${c.logcat ? ' checked' : ''}> <span>同时将日志写入 Android 系统日志（logcat）</span></label><p class="hint">让开发者可以使用 <code>adb logcat -s RustStdoutStderr:V</code> 实时跟踪应用（或在下方保存）。内容与文件相同，均已脱敏；默认关闭。</p>` : ''}
+<div class="dgrid"><button data-m="lg-export">${ic('download', 18)}<span><b>导出日志…</b><small>将日志保存为 .log 文件以便查看或发送</small></span></button>
+${T ? `<button data-m="lg-show">${ic('folder', 18)}<span><b>显示日志文件</b><small>打开存放它的文件夹</small></span></button>` : ''}
+<button data-m="lg-clear">${ic('trash', 18)}<span><b>清除日志</b><small>删除迄今已写入的内容</small></span></button>
+${typeof isAndroidApp === 'function' && isAndroidApp() ? `<button data-m="lg-logcat">${ic('download', 18)}<span><b>保存 logcat…</b><small>此应用自身最近的系统日志行，已脱敏</small></span></button>` : ''}</div>
+<details class="diag-d" id="diag-d"><summary>用于错误报告的设备信息</summary><p class="hint">与“关于”中的报告相同：版本、设备、操作系统、功能、同步与备份状态以及最近的问题。将其粘贴到 GitHub issue 中会很有帮助。除非你开启“显示标识符”，否则它不包含名称、账号、服务器、路径或内容。</p>${diagPanelHtml()}</details></div>`;
 }
 async function lgStatus(m) {
   const dd = $('#diag-d', m || document); if (dd && !dd.__bound) { dd.__bound = true; dd.addEventListener('toggle', () => { if (dd.open) diagPanelBind(dd); }); }
   const el = $('#lg-st', m || document); if (!el) return;
-  try { const s = await lgOpen(), n = await s.size(); el.textContent = `Now ${n < 1024 ? n + ' bytes' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB'} · ${s.kind === 'file' ? s.where : s.where}` + (LG.err ? ` · last write failed: ${LG.err}` : ''); }
-  catch (e) { el.textContent = 'The log could not be opened: ' + lgErrMsg(e && e.message || e); }
+  try { const s = await lgOpen(), n = await s.size(); el.textContent = `当前 ${n < 1024 ? n + ' 字节' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB'} · ${s.kind === 'file' ? s.where : s.where}` + (LG.err ? ` · 上次写入失败：${LG.err}` : ''); }
+  catch (e) { el.textContent = '无法打开日志：' + lgErrMsg(e && e.message || e); }
 }
 function logSettingsChange(el, m) {
   const k = el.dataset && el.dataset.lg; if (!k) return false;
-  if (k === 'level') { const was = lgCfg().level; lgSetCfg({ level: el.value }); const d = $('#lg-desc', m || document); if (d) d.textContent = LG_DESC[lgCfg().level]; if (was !== lgCfg().level) logI('app', 'log level changed', { from: was, to: lgCfg().level }); }
+  if (k === 'level') { const was = lgCfg().level; lgSetCfg({ level: el.value }); const d = $('#lg-desc', m || document); if (d) d.textContent = LG_DESC[lgCfg().level]; if (was !== lgCfg().level) logI('app', '日志级别已更改', { from: was, to: lgCfg().level }); }
   else if (k === 'mb') lgSetCfg({ mb: +el.value });
-  else if (k === 'logcat') { lgSetCfg({ logcat: !!el.checked }); logI('app', 'logcat mirror ' + (el.checked ? 'on' : 'off')); }
+  else if (k === 'logcat') { lgSetCfg({ logcat: !!el.checked }); logI('app', 'logcat 镜像' + (el.checked ? 'on' : 'off')); }
   lgStatus(m); return true;
 }
 function logSettingsAct(a, b, m) {
-  if (a === 'lg-export') { lgExport().then(ok => { if (ok) toast('Log saved'); }).catch(e => toast('Could not save the log: ' + lgErrMsg(e && e.message || e))); return true; }
-  if (a === 'lg-show') { lgFlush().then(() => lgOpen()).then(s => s.reveal()).then(ok => { if (!ok) toast('This build cannot open the folder'); }).catch(e => toast('Could not open the folder: ' + lgErrMsg(e && e.message || e))); return true; }
+  if (a === 'lg-export') { lgExport().then(ok => { if (ok) toast('日志已保存'); }).catch(e => toast('无法保存日志：' + lgErrMsg(e && e.message || e))); return true; }
+  if (a === 'lg-show') { lgFlush().then(() => lgOpen()).then(s => s.reveal()).then(ok => { if (!ok) toast('此版本无法打开该文件夹'); }).catch(e => toast('无法打开文件夹：' + lgErrMsg(e && e.message || e))); return true; }
   if (a === 'lg-logcat') {
-    (async () => { const raw = await diagLogcat(1500); if (raw == null) { toast('logcat is not available in this build (it needs the Android app shell from 0.12.0)'); return; }
+    (async () => { const raw = await diagLogcat(1500); if (raw == null) { toast('此版本无法使用 logcat（需要 0.12.0 起的 Android 应用外壳）'); return; }
       const body = raw.split('\n').map(l => diagTxt(l, 400)).join('\n'), day = new Date().toISOString().slice(0, 10);
-      await saveBlob(`opentick-logcat-${day}.txt`, new Blob([`OpenTick logcat · saved ${new Date().toISOString()} · ${lgPlatform()}\nOnly this app's own lines (its process), each one run through the log's redaction. Read it before you share it.\n\n${body}\n`], { type: 'text/plain' })); })().catch(e => toast('Could not save logcat: ' + lgErrMsg(e && e.message || e)));
+      await saveBlob(`opentick-logcat-${day}.txt`, new Blob([`OpenTick logcat · 保存于 ${new Date().toISOString()} · ${lgPlatform()}\n仅包含此应用自身的日志行（其进程），每一行都经过日志脱敏处理。分享前请先阅读。\n\n${body}\n`], { type: 'text/plain' })); })().catch(e => toast('无法保存 logcat：' + lgErrMsg(e && e.message || e)));
     return true;
   }
-  if (a === 'lg-clear') { askConfirm('Clear the diagnostic log? Everything written to it so far is deleted.', 'Clear').then(ok => { if (ok) lgClear().then(() => { toast('Log cleared'); lgStatus(m); }).catch(e => toast('Could not clear the log: ' + lgErrMsg(e && e.message || e))); }); return true; }
+  if (a === 'lg-clear') { askConfirm('清除诊断日志？迄今写入的全部内容都会被删除。', '清除').then(ok => { if (ok) lgClear().then(() => { toast('日志已清除'); lgStatus(m); }).catch(e => toast('无法清除日志：' + lgErrMsg(e && e.message || e))); }); return true; }
   return false;
 }
