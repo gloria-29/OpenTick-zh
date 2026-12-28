@@ -37,7 +37,7 @@ let llLast = { code: '', at: 0 };
 function llHandleUrl(raw) {
   const r = llParse(raw); if (!r) return false;
   if (typeof WIDGET !== 'undefined' && WIDGET) return true;
-  if (r.bad) { if (typeof toast === 'function') toast(r.pair ? 'That link does not hold a valid sign-in code' : 'That link does not hold a valid pack code'); return true; }
+  if (r.bad) { if (typeof toast === 'function') toast(r.pair ? '该链接不含有效的登录代码' : '该链接不含有效的扩展包代码'); return true; }
   if (r.pair) { // only OFFERS to link: nothing happens until the person has read who asked and pressed the button
     if (llLast.code === r.pair.code && Date.now() - llLast.at < 4000) return true; llLast = { code: r.pair.code, at: Date.now() };
     const go = n => { if (typeof Vault !== 'undefined' && Vault.locked && n < 60) setTimeout(() => go(n + 1), 1500); else if (typeof lacctOffer === 'function') lacctOffer(r.pair); };
@@ -52,7 +52,7 @@ function llHandleUrl(raw) {
 const llSwitchShown = () => typeof desktopApp === 'function' && desktopApp() && !/Mac/i.test((typeof navigator !== 'undefined' && (navigator.platform || navigator.userAgent)) || '');
 function llSettingsHtml() {
   if (!llSwitchShown()) return '';
-  return `<label class="chkl"><input type="checkbox" data-ll="open"${llCfg().open ? ' checked' : ''}> Open library links in this app</label><p class="hint">Lets the library website’s <b>Open with app</b> button start OpenTick on this computer. A link only opens “Add a pack by code” with the code filled in; nothing is added until you look the pack over and confirm. (Integrations also turn this on.) Stays on this device.</p>`;
+  return `<label class="chkl"><input type="checkbox" data-ll="open"${llCfg().open ? ' checked' : ''}> 在此应用中打开扩展包库链接</label><p class="hint">让扩展包库网站的<b>用应用打开</b>按钮能在这台电脑上启动 OpenTick。链接只会打开“用代码添加扩展包”并填好代码；在你查看扩展包并确认之前，不会添加任何内容。（开启集成也会打开此项。）仅保存在此设备上。</p>`;
 }
 if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
   document.addEventListener('change', e => { const t = e && e.target; if (t && t.dataset && t.dataset.ll === 'open') llSet(!!t.checked); });
