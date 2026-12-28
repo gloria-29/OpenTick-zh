@@ -17,7 +17,7 @@ import android.widget.RemoteViews
 object OtUi {
     const val ACTION_ACT = "__PACKAGE__.WIDGET_ACT"
     /** Shown instead of data while encryption is on and the person has not allowed a readable summary for widgets. */
-    const val LOCKED = "Locked: open OpenTick"
+    const val LOCKED = "已锁定：请打开 OpenTick"
 
     private fun flags(): Int =
         if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE else PendingIntent.FLAG_UPDATE_CURRENT
