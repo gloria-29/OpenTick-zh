@@ -1,3 +1,5 @@
+[简体中文](README.zh-CN.md)
+
 <div align="center">
   <img src="docs/images/banner.png" alt="OpenTick" width="250">
 
