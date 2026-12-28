@@ -31,30 +31,30 @@ function ganttRows(sel) {
 }
 
 /* ---------- table columns ---------- */
-const gtMD = x => { const d = pYmd(x); return `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`; };
-const gtSigned = n => (n > 0 ? `+${n} d` : n < 0 ? `−${-n} d` : '0 d');
+const gtMD = x => { const d = pYmd(x); return `${MONTHS[d.getMonth()].slice(0, 3)}${d.getDate()}日`; };
+const gtSigned = n => (n > 0 ? `+${n} 天` : n < 0 ? `−${-n} 天` : '0 天');
 function gtPct(d) { if (d.done) return 100; if (!d.ps || !d.pe) return null; return Math.max(0, Math.min(999, Math.round((dayDiff(d.today, d.ps) + 1) / (dayDiff(d.pe, d.ps) + 1) * 100))); }
 function gtStatus(d) {
-  if (d.done) return d.ae && d.pe && d.ae > d.pe ? ['Completed late', 'late'] : ['Completed', 'done'];
-  if (d.pe && d.today > d.pe) return ['Overdue', 'over'];
-  if (d.as || (d.ps && d.today >= d.ps)) return ['In progress', 'prog'];
-  return ['Not started', ''];
+  if (d.done) return d.ae && d.pe && d.ae > d.pe ? ['逾期完成', 'late'] : ['已完成', 'done'];
+  if (d.pe && d.today > d.pe) return ['已过期', 'over'];
+  if (d.as || (d.ps && d.today >= d.ps)) return ['进行中', 'prog'];
+  return ['未开始', ''];
 }
 const GT_COLS = {
-  plan: ['Plan', 122, d => (d.ps ? (d.single || d.ps === d.pe ? gtMD(d.pe) : `${gtMD(d.ps)} – ${gtMD(d.pe)}`) : '')],
-  planStart: ['Start planned', 96, d => (d.ps ? gtMD(d.ps) : '')],
-  planEnd: ['End planned', 96, d => (d.pe ? gtMD(d.pe) : '')],
-  actual: ['Actual', 122, d => (d.as ? (d.ae ? (d.as === d.ae ? gtMD(d.ae) : `${gtMD(d.as)} – ${gtMD(d.ae)}`) : `${gtMD(d.as)} – …`) : '')],
-  actualStart: ['Start actual', 96, d => (d.as ? gtMD(d.as) : '')],
-  actualEnd: ['End actual', 96, d => (d.ae ? gtMD(d.ae) : d.as ? 'ongoing' : '')],
-  planDays: ['Planned days', 86, d => (d.ps ? dayDiff(d.pe, d.ps) + 1 : '')],
-  actualDays: ['Actual days', 86, d => (d.as ? dayDiff(d.ae || d.today, d.as) + 1 : '')],
-  progress: ['Progress', 76, d => { const p = gtPct(d); return p == null ? '' : p + '%'; }],
-  variance: ['Variance', 82, d => { if (!d.pe) return ''; if (d.done && d.ae) return gtSigned(dayDiff(d.ae, d.pe)); return d.today > d.pe ? gtSigned(dayDiff(d.today, d.pe)) : ''; }],
-  status: ['Status', 116, d => gtStatus(d)[0]],
-  notes: ['Notes', 200, (d, x) => mdPlain(String((x && x.notes) || '').replace(/\n+/g, ' ')).slice(0, 140)],
-  priority: ['Priority', 78, (d, x) => (x && x.priority ? PRIO[x.priority] : '')],
-  tags: ['Tags', 120, (d, x) => ((x && x.tags) || []).map(g => '#' + g).join(' ')],
+  plan: ['计划', 122, d => (d.ps ? (d.single || d.ps === d.pe ? gtMD(d.pe) : `${gtMD(d.ps)} – ${gtMD(d.pe)}`) : '')],
+  planStart: ['计划开始', 96, d => (d.ps ? gtMD(d.ps) : '')],
+  planEnd: ['计划结束', 96, d => (d.pe ? gtMD(d.pe) : '')],
+  actual: ['实际', 122, d => (d.as ? (d.ae ? (d.as === d.ae ? gtMD(d.ae) : `${gtMD(d.as)} – ${gtMD(d.ae)}`) : `${gtMD(d.as)} – …`) : '')],
+  actualStart: ['实际开始', 96, d => (d.as ? gtMD(d.as) : '')],
+  actualEnd: ['实际结束', 96, d => (d.ae ? gtMD(d.ae) : d.as ? '进行中' : '')],
+  planDays: ['计划天数', 86, d => (d.ps ? dayDiff(d.pe, d.ps) + 1 : '')],
+  actualDays: ['实际天数', 86, d => (d.as ? dayDiff(d.ae || d.today, d.as) + 1 : '')],
+  progress: ['进度', 76, d => { const p = gtPct(d); return p == null ? '' : p + '%'; }],
+  variance: ['偏差', 82, d => { if (!d.pe) return ''; if (d.done && d.ae) return gtSigned(dayDiff(d.ae, d.pe)); return d.today > d.pe ? gtSigned(dayDiff(d.today, d.pe)) : ''; }],
+  status: ['状态', 116, d => gtStatus(d)[0]],
+  notes: ['备注', 200, (d, x) => mdPlain(String((x && x.notes) || '').replace(/\n+/g, ' ')).slice(0, 140)],
+  priority: ['优先级', 78, (d, x) => (x && x.priority ? PRIO[x.priority] : '')],
+  tags: ['标签', 120, (d, x) => ((x && x.tags) || []).map(g => '#' + g).join(' ')],
 };
 // any extra key of a chart row (kept on the task as `gx`) is a column of its own: "x:owner", "x:cost"…
 const gtHuman = k => String(k).replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase());
@@ -72,11 +72,11 @@ function gtSetCols(cols) { const g = S.settings.gantt; g.cols = cols; g.nameW = 
 function openGtCols() {
   const draw = () => {
     const on = gtCols(), rest = gtAllCols().filter(k => !on.includes(k)), g = S.settings.gantt;
-    return `<h3>Table columns</h3><p class="hint">Tick the columns to show; the order here is the order in the table. You can also drag a column heading sideways.</p>
-<div class="vlist">${[...on, ...rest].map((k, i) => `<div class="vrow"><label><input type="checkbox" data-gc="${k}"${on.includes(k) ? ' checked' : ''}> ${esc(gtCol(k)[0])}</label><span>${on.includes(k) ? `<button class="ib sm" data-gm="${k}" data-d="-1"${i ? '' : ' disabled'} title="Move left">${ic('up', 14)}</button><button class="ib sm" data-gm="${k}" data-d="1"${i < on.length - 1 ? '' : ' disabled'} title="Move right">${ic('down', 14)}</button>` : ''}</span></div>`).join('')}</div>
-<div class="mrow"><label class="chkl"><input type="checkbox" data-gx="hatch"${g.hatch !== false ? ' checked' : ''}> Striped actual bars</label><label class="chkl"><input type="checkbox" data-gx="progress"${g.progress !== false ? ' checked' : ''}> Open tasks as progress bar</label></div>
-<div class="mrow"><label class="chkl"><input type="checkbox" data-gx="lanes"${g.lanes !== false ? ' checked' : ''}> Plan and actual on separate lanes</label></div>
-<div class="mrow"><button data-gq="pva">Plan vs actual</button><button data-gq="all">Show all</button><button data-gq="reset">Reset</button><button data-gq="none">Hide all</button></div><div class="mact"><button class="pri" data-gq="ok">Done</button></div>`;
+    return `<h3>表格列</h3><p class="hint">勾选要显示的列；这里的顺序就是表格中的顺序。也可以横向拖动列标题。</p>
+<div class="vlist">${[...on, ...rest].map((k, i) => `<div class="vrow"><label><input type="checkbox" data-gc="${k}"${on.includes(k) ? ' checked' : ''}> ${esc(gtCol(k)[0])}</label><span>${on.includes(k) ? `<button class="ib sm" data-gm="${k}" data-d="-1"${i ? '' : ' disabled'} title="左移">${ic('up', 14)}</button><button class="ib sm" data-gm="${k}" data-d="1"${i < on.length - 1 ? '' : ' disabled'} title="右移">${ic('down', 14)}</button>` : ''}</span></div>`).join('')}</div>
+<div class="mrow"><label class="chkl"><input type="checkbox" data-gx="hatch"${g.hatch !== false ? ' checked' : ''}> 实际条纹条</label><label class="chkl"><input type="checkbox" data-gx="progress"${g.progress !== false ? ' checked' : ''}> 未完成任务显示为进度条</label></div>
+<div class="mrow"><label class="chkl"><input type="checkbox" data-gx="lanes"${g.lanes !== false ? ' checked' : ''}> 计划与实际分行显示</label></div>
+<div class="mrow"><button data-gq="pva">计划与实际对比</button><button data-gq="all">显示全部</button><button data-gq="reset">重置</button><button data-gq="none">全部隐藏</button></div><div class="mact"><button class="pri" data-gq="ok">完成</button></div>`;
   };
   openModal(draw(), m => {
     const redraw = () => { m.querySelector('.mbox').innerHTML = draw(); };
@@ -122,15 +122,15 @@ function renderGantt() {
   U.gRows = rows; U.gD = D;
   const all = D.filter(Boolean).flatMap(d => [d.ps, d.pe, d.as, d.ae || (d.open ? td : null)]).filter(Boolean).concat([td]);
   const undatedL = S.tasks.filter(t => (U.gList === 'all' || t.listId === U.gList) && !t.deleted && t.status === 'open' && !gtDated(t) && !t.log && !t.slotId);
-  const tools = `<select data-gs="list" title="List">${opts([['all', 'All lists'], ...S.lists.map(l => [l.id, l.name])], U.gList)}</select><select data-gs="scale" title="Scale">${opts([['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year']], g.scale)}</select><select data-gs="mode" title="Show">${opts([['both', 'Plan + actual'], ['plan', 'Plan'], ['actual', 'Actual']], g.mode)}</select>`
-    + `<div class="seg gt-zoom"><button data-act="gzoom" data-d="-1" title="Zoom out (Ctrl + scroll)">${ic('zoom-out', 16)}</button><button data-act="gfit" title="Fit everything in view">${ic('fit', 16)}</button><button data-act="gzoom" data-d="1" title="Zoom in (Ctrl + scroll)">${ic('zoom-in', 16)}</button></div>`
-    + `<button class="ib" data-act="gtoday" title="Scroll to today">${ic('calendar')}</button><button class="ib${tbl ? ' on' : ''}" data-act="gtable" title="Show / hide the table">${ic('table')}</button><button class="ib" data-act="gcols" title="Table columns">${ic('columns')}</button><button class="ib" data-act="gexp" data-v="0" title="Expand all">${ic('expand')}</button><button class="ib" data-act="gexp" data-v="1" title="Collapse all">${ic('collapse')}</button>`
-    + `<button class="ib${gtTrayOn() ? ' on' : ''}" data-act="uitoggle" data-k="gtray" title="Unscheduled tasks panel">${ic('list')}</button>`
-    + `<button class="ib" data-act="gexport" title="Print or export (PNG, SVG, CSV)">${ic('download')}</button><button class="ib${U.gFull ? ' on' : ''}" data-act="gfull" title="Full screen">${ic('focus')}</button><button class="ib" data-act="gmenu" title="More: legend, reset">${ic('more')}</button>`;
+  const tools = `<select data-gs="list" title="清单">${opts([['all', '全部清单'], ...S.lists.map(l => [l.id, l.name])], U.gList)}</select><select data-gs="scale" title="刻度">${opts([['day', '天'], ['week', '周'], ['month', '月'], ['year', '年']], g.scale)}</select><select data-gs="mode" title="显示">${opts([['both', '计划 + 实际'], ['plan', '计划'], ['actual', '实际']], g.mode)}</select>`
+    + `<div class="seg gt-zoom"><button data-act="gzoom" data-d="-1" title="缩小（Ctrl + 滚动）">${ic('zoom-out', 16)}</button><button data-act="gfit" title="适应视图显示全部">${ic('fit', 16)}</button><button data-act="gzoom" data-d="1" title="放大（Ctrl + 滚动）">${ic('zoom-in', 16)}</button></div>`
+    + `<button class="ib" data-act="gtoday" title="滚动到今天">${ic('calendar')}</button><button class="ib${tbl ? ' on' : ''}" data-act="gtable" title="显示 / 隐藏表格">${ic('table')}</button><button class="ib" data-act="gcols" title="表格列">${ic('columns')}</button><button class="ib" data-act="gexp" data-v="0" title="全部展开">${ic('expand')}</button><button class="ib" data-act="gexp" data-v="1" title="全部折叠">${ic('collapse')}</button>`
+    + `<button class="ib${gtTrayOn() ? ' on' : ''}" data-act="uitoggle" data-k="gtray" title="未排期任务面板">${ic('list')}</button>`
+    + `<button class="ib" data-act="gexport" title="打印或导出（PNG、SVG、CSV）">${ic('download')}</button><button class="ib${U.gFull ? ' on' : ''}" data-act="gfull" title="全屏">${ic('focus')}</button><button class="ib" data-act="gmenu" title="更多：图例、重置">${ic('more')}</button>`;
   const old = $('.gt-wrap'), keep = old && !U.gScrollReset ? [old.scrollLeft, old.scrollTop] : null; U.gScrollReset = false;
-  const trayHtml = gtTrayOn() ? `<aside class="gt-tray"><div class="rs rs-l" data-rs="gtray" role="separator" aria-orientation="vertical" tabindex="0" title="Drag to resize · double-click to reset"></div><div class="trh"><b>Unscheduled</b><small>${undatedL.length}</small><button class="ib sm" data-act="uitoggle" data-k="gtray" title="Hide this panel">${ic('x', 14)}</button></div><div class="trl">${undatedL.slice(0, 120).map(t => `<div class="tri p${t.priority}${U.sel === t.id ? ' sel' : ''}" draggable="true" data-act="open" data-id="${t.id}"><div class="ttl">${titleHtml(t)}</div>${U.gList === 'all' ? `<div class="meta"><span class="ln"><i style="background:${listOf(t.listId).color}"></i>${esc(listOf(t.listId).name)}</span></div>` : ''}</div>`).join('') || '<p class="hint">Every open task has a date.</p>'}</div><p class="hint">Drag a task onto the timeline to schedule it.</p></aside>` : '';
+  const trayHtml = gtTrayOn() ? `<aside class="gt-tray"><div class="rs rs-l" data-rs="gtray" role="separator" aria-orientation="vertical" tabindex="0" title="拖动调整大小 · 双击重置"></div><div class="trh"><b>未排期</b><small>${undatedL.length}</small><button class="ib sm" data-act="uitoggle" data-k="gtray" title="隐藏此面板">${ic('x', 14)}</button></div><div class="trl">${undatedL.slice(0, 120).map(t => `<div class="tri p${t.priority}${U.sel === t.id ? ' sel' : ''}" draggable="true" data-act="open" data-id="${t.id}"><div class="ttl">${titleHtml(t)}</div>${U.gList === 'all' ? `<div class="meta"><span class="ln"><i style="background:${listOf(t.listId).color}"></i>${esc(listOf(t.listId).name)}</span></div>` : ''}</div>`).join('') || '<p class="hint">所有未完成任务都有日期。</p>'}</div><p class="hint">将任务拖到时间线上即可排期。</p></aside>` : '';
   if (!rows.some(r => r.k !== 'list')) {
-    $('#main').innerHTML = topHtml('Timeline', tools) + `<div class="gt-body"><div class="empty">${ic('table', 44)}<p>No tasks with dates yet.<br>Give a task a start or due date (task details → “Gantt dates”), or drag one from the panel.</p></div>${trayHtml}</div>`;
+    $('#main').innerHTML = topHtml('时间线', tools) + `<div class="gt-body"><div class="empty">${ic('table', 44)}<p>暂无带日期的任务。<br>为任务设置开始或截止日期（任务详情 → “计划与实际（时间线）”），或从面板中拖入一个。</p></div>${trayHtml}</div>`;
     return;
   }
   const min = addDays(pYmd(all.reduce((a, b) => (a < b ? a : b))), -3), max = addDays(pYmd(all.reduce((a, b) => (a > b ? a : b))), 10), span = dayDiff(ymd(max), ymd(min)) + 1, W = Math.round(span * ppd);
@@ -145,9 +145,9 @@ function renderGantt() {
       if (d.getDate() === 1 || i === 0) { sub += `<span style="left:${x}px">${ppd * 30 < 36 ? MONTHS[d.getMonth()][0] : MONTHS[d.getMonth()].slice(0, 3)}</span>`; if (d.getMonth() === 0 || i === 0) top += `<span style="left:${x}px">${d.getFullYear()}</span>`; }
     } else {
       const left = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() + 1;
-      if (d.getDate() === 1 || (i === 0 && left * ppd >= 130)) top += `<span style="left:${x}px">${MONTHS[d.getMonth()]} ${d.getFullYear()}</span>`;
+      if (d.getDate() === 1 || (i === 0 && left * ppd >= 130)) top += `<span style="left:${x}px">${d.getFullYear()}年${MONTHS[d.getMonth()]}</span>`;
       if (g.scale === 'day') sub += `<span class="${d.getDay() === 0 || d.getDay() === 6 ? 'we' : ''}" style="left:${x}px;width:${Math.round(ppd)}px">${ppd >= 14 ? d.getDate() : ''}</span>`;
-      else if (d.getDay() === ws) sub += `<span style="left:${x}px">${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}</span>`;
+      else if (d.getDay() === ws) sub += `<span style="left:${x}px">${MONTHS[d.getMonth()].slice(0, 3)}${d.getDate()}日</span>`;
     }
   }
   const tX = Math.round(X(td)), bg = g.scale === 'day' ? `background-size:${ppd}px 100%` : g.scale === 'week' ? `background-size:${7 * ppd}px 100%;background-position:${(((ws - min.getDay()) + 7) % 7) * ppd}px 0` : 'background-image:none';
@@ -169,15 +169,15 @@ function renderGantt() {
     }
     // overrun: the stretch after the planned end, for a task that finished late or is still open past its date
     const lateTo = d.ae || (!d.done && d.pe && d.today > d.pe ? d.today : null);
-    if (g.mode !== 'plan' && d.pe && lateTo && lateTo > d.pe) { bars += `<i class="gt-ov" title="${dayDiff(lateTo, d.pe)} d over plan" style="left:${Math.round(X(d.pe) + ppd)}px;width:${Math.round(dayDiff(lateTo, d.pe) * ppd)}px"></i>`; xr = Math.max(xr, X(lateTo) + ppd); }
+    if (g.mode !== 'plan' && d.pe && lateTo && lateTo > d.pe) { bars += `<i class="gt-ov" title="超出计划 ${dayDiff(lateTo, d.pe)} 天" style="left:${Math.round(X(d.pe) + ppd)}px;width:${Math.round(dayDiff(lateTo, d.pe) * ppd)}px"></i>`; xr = Math.max(xr, X(lateTo) + ppd); }
     if (g.table === false && xr) bars += `<span class="gt-lbl" style="left:${Math.round(xr) + 6}px">${isT ? titleHtml(r.t) : esc(r.s.title)}</span>`;
     const st = gtStatus(d);
     return `<div class="gt-r${r.k === 'sub' ? ' gt-s' : ''}${isT && U.sel === r.t.id ? ' sel' : ''}${d.done ? ' fin' : ''}" data-act="open" data-id="${id}" data-i="${i}"><div class="gt-n" style="padding-left:${10 + (r.lv || 0) * 16}px">${r.kids ? `<button class="ib sm" data-act="gtog" data-key="${key}">${ic(U.gcol.has(key) ? 'right' : 'down', 14)}</button>` : '<span class="gt-sp"></span>'}<span class="gt-tt">${isT ? titleHtml(r.t) : esc(r.s.title)}</span>${colHtml(k => (k === 'status' ? `<em class="st ${st[1]}">${esc(st[0])}</em>` : esc(String(gtCol(k)[2](d, x)))))}</div><div class="gt-t" style="width:${W}px;${bg}">${bars}<u style="left:${tX}px"></u></div></div>`;
   }).join('');
-  const heads = cols.map(k => `<span class="gt-c gt-ch" draggable="true" data-gcol="${k}" style="width:${gtCol(k)[1]}px" title="Click for options · drag to reorder" data-act="gcolmenu">${esc(gtCol(k)[0])}</span>`).join('');
-  $('#main').innerHTML = topHtml('Timeline', tools) + (g.legend === false ? '' : gtLegend(g, rows))
-    + `<div class="gt-body"><div class="gt-wrap${tbl ? '' : ' tbl-off'}${lanes ? ' lanes' : ''}" style="--gn:${tbl ? nameW : 30}px;--gr:${lanes ? 44 : 30}px"><div class="gt-in" data-w="${W}" style="width:calc(var(--gn) + ${W}px)"><div class="gt-h"><div class="gt-n gt-hn"><span class="gt-tt">Task</span>${heads}<i class="rs rs-r" data-rs="gname" role="separator" aria-orientation="vertical" tabindex="0" title="Drag to resize the table · double-click to reset"></i></div><div class="gt-t gt-ht" style="width:${W}px"><div class="gt-h1">${top}</div><div class="gt-h2">${sub}</div><u style="left:${tX}px"></u><em class="gt-tl" style="left:${tX}px">Today</em></div></div>${body}</div></div>${trayHtml}</div>`
-    + `<div class="gt-foot hint">${gtSummary(D)}<span class="gt-help">Drag a bar to move it, pull its edges to change the dates. Open a task to edit plan and actual dates.</span></div>`;
+  const heads = cols.map(k => `<span class="gt-c gt-ch" draggable="true" data-gcol="${k}" style="width:${gtCol(k)[1]}px" title="点击查看选项 · 拖动重新排序" data-act="gcolmenu">${esc(gtCol(k)[0])}</span>`).join('');
+  $('#main').innerHTML = topHtml('时间线', tools) + (g.legend === false ? '' : gtLegend(g, rows))
+    + `<div class="gt-body"><div class="gt-wrap${tbl ? '' : ' tbl-off'}${lanes ? ' lanes' : ''}" style="--gn:${tbl ? nameW : 30}px;--gr:${lanes ? 44 : 30}px"><div class="gt-in" data-w="${W}" style="width:calc(var(--gn) + ${W}px)"><div class="gt-h"><div class="gt-n gt-hn"><span class="gt-tt">任务</span>${heads}<i class="rs rs-r" data-rs="gname" role="separator" aria-orientation="vertical" tabindex="0" title="拖动调整表格大小 · 双击重置"></i></div><div class="gt-t gt-ht" style="width:${W}px"><div class="gt-h1">${top}</div><div class="gt-h2">${sub}</div><u style="left:${tX}px"></u><em class="gt-tl" style="left:${tX}px">今天</em></div></div>${body}</div></div>${trayHtml}</div>`
+    + `<div class="gt-foot hint">${gtSummary(D)}<span class="gt-help">拖动条形可移动，拉动边缘可修改日期。打开任务可编辑计划与实际日期。</span></div>`;
   const wrap = $('.gt-wrap');
   if (wrap) {
     if (U.gAnchor) { const a = U.gAnchor; U.gAnchor = null; wrap.scrollLeft = Math.max(0, 2 * X(a) + nameW - wrap.clientWidth); if (keep) wrap.scrollTop = keep[1]; }
@@ -189,18 +189,18 @@ function renderGantt() {
 function gtLegend(g, rows) {
   const item = (cls, label, tip) => `<span class="gl-i" title="${esc(tip || label)}"><i class="lg2 ${cls}"></i>${label}</span>`;
   const plan = g.mode !== 'actual', act = g.mode !== 'plan', lists = U.gList === 'all' ? S.lists.filter(l => rows.some(r => r.k === 'list' && r.l.id === l.id)) : [];
-  return `<div class="gt-legend" role="group" aria-label="Chart key">`
-    + (plan ? item('plan', 'Planned', 'Planned start to due date: drag to move, pull the edges to resize') + item('ms', 'One-day / milestone', 'A task with a single date') : '')
-    + (act ? item('act', 'Actual (finished)', 'Striped: the days the work really took') + item('prog', 'In progress <em>%</em>', 'Dashed: started, not finished. The figure is how much of the plan has elapsed') + item('ov', 'Over plan', 'Red: time after the planned end') : '')
-    + item('today', 'Today')
-    + (lists.length ? `<span class="gl-i muted">Colour = list:</span>` + lists.map(l => `<span class="gl-i"><i class="gl-dot" style="background:${l.color}"></i>${esc(l.name)}</span>`).join('') : '')
+  return `<div class="gt-legend" role="group" aria-label="图表图例">`
+    + (plan ? item('plan', '计划', '计划开始到截止日期：拖动移动，拉动边缘调整') + item('ms', '单日 / 里程碑', '只有一个日期的任务') : '')
+    + (act ? item('act', '实际（已完成）', '条纹：实际花费的天数') + item('prog', '进行中 <em>%</em>', '虚线：已开始，未完成。数字表示计划已流逝的比例') + item('ov', '超出计划', '红色：计划结束之后的时间') : '')
+    + item('today', '今天')
+    + (lists.length ? `<span class="gl-i muted">颜色 = 清单：</span>` + lists.map(l => `<span class="gl-i"><i class="gl-dot" style="background:${l.color}"></i>${esc(l.name)}</span>`).join('') : '')
     + `</div>`;
 }
 // one line of counts above the legend: how the visible tasks are doing
 function gtSummary(D) {
   const c = { n: 0, prog: 0, over: 0, done: 0 };
   for (const d of D) { if (!d) continue; c.n++; const k = gtStatus(d)[1]; if (k === 'prog') c.prog++; else if (k === 'over') c.over++; else if (k === 'done' || k === 'late') c.done++; }
-  return `<span class="gt-sum"><b>${c.n}</b> rows · <span class="st prog">${c.prog} in progress</span> <span class="st over">${c.over} overdue</span> <span class="st done">${c.done} done</span></span>`;
+  return `<span class="gt-sum"><b>${c.n}</b> 行 · <span class="st prog">${c.prog} 个进行中</span> <span class="st over">${c.over} 个已过期</span> <span class="st done">${c.done} 个已完成</span></span>`;
 }
 // the task details panel: planned and actual dates side by side, quick buttons, a mini chart and the numbers
 function gtDetailHtml(t) {
@@ -210,13 +210,13 @@ function gtDetailHtml(t) {
   const lo = [d.ps, d.as].filter(Boolean).sort()[0], hi = [d.pe, d.ae || (d.as ? d.today : null)].filter(Boolean).sort().pop(), span = lo && hi ? dayDiff(hi, lo) + 1 : 0;
   const bar = (a, b, cls) => (a && b && span ? `<i class="gx-b ${cls}" style="left:${(dayDiff(a, lo) / span * 100).toFixed(2)}%;width:${Math.max(1.5, (dayDiff(b, a) + 1) / span * 100).toFixed(2)}%"></i>` : '');
   const late = d.pe && (d.ae || (!done && d.today > d.pe ? d.today : null)); const over = late && late > d.pe ? bar(gtShift(d.pe, 1), late, 'ov') : '';
-  return `<details class="gtd gtx"${t.start || t.astart || done ? ' open' : ''}><summary>Plan &amp; actual (Timeline)</summary>
-<div class="gx-grid"><div class="gx-col"><h5>Plan</h5><label class="gl">Start<input type="date" data-f="start" value="${t.start || ''}"></label><label class="gl">End <small>(due date)</small><input type="date" data-f="due" value="${t.due || ''}"></label></div>
-<div class="gx-col"><h5>Actual</h5><label class="gl">Start<input type="date" data-f="astart" value="${t.astart || ''}"></label><label class="gl">End <small>(completed)</small><input type="date" data-f="aend" value="${done && d.ae ? d.ae : ''}"></label></div></div>
-<div class="chips gx-btns"><button class="btn sm" data-act="gxstart"${t.astart === todayStr() ? ' disabled' : ''}>Started today</button><button class="btn sm" data-act="gxend"${done ? ' disabled' : ''}>Finished today</button><button class="btn sm" data-act="gxclear"${t.astart || done ? '' : ' disabled'}>Clear actual</button></div>
-${span ? `<div class="gx-mini"><div class="gx-row"><span>Plan</span><div>${bar(d.ps, d.pe, 'plan')}</div></div><div class="gx-row"><span>Actual</span><div>${d.as ? bar(d.as, d.ae || d.today, d.open ? 'live' : 'act') : ''}${over}</div></div><div class="gx-ax"><small>${esc(gtMD(lo))}</small><small>${esc(gtMD(hi))}</small></div></div>` : ''}
-<div class="gx-stats"><span class="st ${st[1]}">${esc(st[0])}</span>${pd ? `<span>${pd} d planned</span>` : ''}${ad ? `<span>${ad} d actual</span>` : ''}${vr ? `<span class="${vr[0] === '+' ? 'late' : ''}">${vr} vs plan</span>` : ''}${pct != null && !done ? `<span>${pct}% of plan elapsed</span>` : ''}</div>
-<p class="hint">Setting an actual end completes the task; clearing it reopens it. The same dates appear in the Timeline view.</p></details>`;
+  return `<details class="gtd gtx"${t.start || t.astart || done ? ' open' : ''}><summary>计划与实际（时间线）</summary>
+<div class="gx-grid"><div class="gx-col"><h5>计划</h5><label class="gl">开始<input type="date" data-f="start" value="${t.start || ''}"></label><label class="gl">结束 <small>（截止日期）</small><input type="date" data-f="due" value="${t.due || ''}"></label></div>
+<div class="gx-col"><h5>实际</h5><label class="gl">开始<input type="date" data-f="astart" value="${t.astart || ''}"></label><label class="gl">结束 <small>（完成日期）</small><input type="date" data-f="aend" value="${done && d.ae ? d.ae : ''}"></label></div></div>
+<div class="chips gx-btns"><button class="btn sm" data-act="gxstart"${t.astart === todayStr() ? ' disabled' : ''}>今天开始</button><button class="btn sm" data-act="gxend"${done ? ' disabled' : ''}>今天完成</button><button class="btn sm" data-act="gxclear"${t.astart || done ? '' : ' disabled'}>清除实际日期</button></div>
+${span ? `<div class="gx-mini"><div class="gx-row"><span>计划</span><div>${bar(d.ps, d.pe, 'plan')}</div></div><div class="gx-row"><span>实际</span><div>${d.as ? bar(d.as, d.ae || d.today, d.open ? 'live' : 'act') : ''}${over}</div></div><div class="gx-ax"><small>${esc(gtMD(lo))}</small><small>${esc(gtMD(hi))}</small></div></div>` : ''}
+<div class="gx-stats"><span class="st ${st[1]}">${esc(st[0])}</span>${pd ? `<span>计划 ${pd} 天</span>` : ''}${ad ? `<span>实际 ${ad} 天</span>` : ''}${vr ? `<span class="${vr[0] === '+' ? 'late' : ''}">与计划相差 ${vr}</span>` : ''}${pct != null && !done ? `<span>计划已流逝 ${pct}%</span>` : ''}</div>
+<p class="hint">设置实际结束日期会完成任务；清除它会重新打开任务。相同日期也会显示在时间线视图中。</p></details>`;
 }
 
 /* ---------- drag bars: move / resize the plan, pull the actual's start or end ---------- */
@@ -245,7 +245,7 @@ document.addEventListener('pointerdown', e => {
     let s = d.ps, en = d.pe;
     if (p === 'act') { s = mode === 'r' ? d.as : gtShift(d.as, dd); en = mode === 'r' ? gtShift(d.ae, dd) : d.ae || d.today; if (en < s) en = s; } else if (d.single) { s = en = gtShift(d.pe, dd); }
     else { if (mode !== 'r') s = gtShift(d.ps, dd); if (mode !== 'l') en = gtShift(d.pe, dd); if (mode === 'l' && s > d.pe) s = d.pe; if (mode === 'r' && en < d.ps) en = d.ps; }
-    return s === en ? gtMD(s) : `${gtMD(s)} → ${gtMD(en)} · ${dayDiff(en, s) + 1} d`;
+    return s === en ? gtMD(s) : `${gtMD(s)} → ${gtMD(en)} · ${dayDiff(en, s) + 1} 天`;
   };
   const mv = ev => {
     if (!on && Math.abs(ev.clientX - x0) < 4) return;
@@ -295,7 +295,7 @@ document.addEventListener('dragend', () => { U.gcdrag = null; });
 function gtDrop(e, el) {
   const t = getT(U.drag), m = U.gMeta; if (!t || !m) return false;
   const day = Math.max(0, Math.floor(zy(e.clientX, el.getBoundingClientRect().left) / m.ppd)), d = gtShift(m.min, day);
-  t.start = d; t.due = d; save(); refresh(); toast(`Scheduled “${t.title}” on ${gtMD(d)}`); return true;
+  t.start = d; t.due = d; save(); refresh(); toast(`已将“${t.title}”排期到 ${gtMD(d)}`); return true;
 }
 
 
@@ -309,7 +309,7 @@ const gtX = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 function gtModel() {
   const x = U.gx, g = S.settings.gantt; if (!x || !x.rows.some(r => r.k !== 'list')) return null;
   const cols = gtCols(); let ppd = (GT_PPD[g.scale] || 14) * (g.zoom || 1); if (x.span * ppd > 7000) ppd = 7000 / x.span; // keeps images and prints a sane size
-  return { ...x, g, cols, ppd, lanes: g.mode === 'both' && g.lanes !== false, title: U.gList === 'all' ? 'All lists' : listOf(U.gList).name };
+  return { ...x, g, cols, ppd, lanes: g.mode === 'both' && g.lanes !== false, title: U.gList === 'all' ? '全部清单' : listOf(U.gList).name };
 }
 // rows [a, b) of the chart as one SVG; the title goes on the first page and the key on the last
 function gtSvg(M, o, a = 0, b = M.rows.length, first = true, last = true) {
@@ -323,7 +323,7 @@ function gtSvg(M, o, a = 0, b = M.rows.length, first = true, last = true) {
     + `<defs><pattern id="hx" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.5" height="6" fill="#fff" fill-opacity=".38"/></pattern></defs><rect width="${W}" height="${H}" fill="${T.bg}"/>`;
   if (titleH) o2 += `<text x="${PAD}" y="${PAD + 18}" font-size="18" font-weight="700" fill="${T.text}">${gtX(M.title)}</text>`;
   // header band, weekend shading, and the labels (same rules as the screen)
-  o2 += `<rect x="${PAD}" y="${y0}" width="${tblW + tlW}" height="${headH}" fill="${T.head}"/><text x="${PAD + 10}" y="${y0 + 27}" font-weight="600" fill="${T.muted}">Task</text>`;
+  o2 += `<rect x="${PAD}" y="${y0}" width="${tblW + tlW}" height="${headH}" fill="${T.head}"/><text x="${PAD + 10}" y="${y0 + 27}" font-weight="600" fill="${T.muted}">任务</text>`;
   let cx = PAD + nameW; for (const k of cols) { o2 += `<text x="${cx + 8}" y="${y0 + 27}" font-weight="600" fill="${T.muted}">${gtX(tr(gtCol(k)[0], gtCol(k)[1] - 12))}</text>`; cx += gtCol(k)[1]; }
   const min = pYmd(M.min), ws = +S.settings.weekStart, bodyTop = y0 + headH, bodyH = rows.length * rowH;
   for (let i = 0; i < M.span; i++) {
@@ -333,9 +333,9 @@ function gtSvg(M, o, a = 0, b = M.rows.length, first = true, last = true) {
       if (d.getDate() === 1 || i === 0) { o2 += `<text x="${x.toFixed(1)}" y="${y0 + 38}" fill="${T.muted}" font-size="11">${ppd * 30 < 36 ? MONTHS[d.getMonth()][0] : MONTHS[d.getMonth()].slice(0, 3)}</text>`; if (d.getMonth() === 0 || i === 0) o2 += `<text x="${x.toFixed(1)}" y="${y0 + 15}" font-weight="600" fill="${T.text}">${d.getFullYear()}</text>`; }
     } else {
       const left = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() + 1;
-      if (d.getDate() === 1 || (i === 0 && left * ppd >= 130)) o2 += `<text x="${x.toFixed(1)}" y="${y0 + 15}" font-weight="600" fill="${T.text}">${MONTHS[d.getMonth()]} ${d.getFullYear()}</text>`;
+      if (d.getDate() === 1 || (i === 0 && left * ppd >= 130)) o2 += `<text x="${x.toFixed(1)}" y="${y0 + 15}" font-weight="600" fill="${T.text}">${d.getFullYear()}年${MONTHS[d.getMonth()]}</text>`;
       if (g.scale === 'day') { if (ppd >= 14) o2 += `<text x="${(x + ppd / 2).toFixed(1)}" y="${y0 + 38}" text-anchor="middle" fill="${T.muted}" font-size="11">${d.getDate()}</text>`; }
-      else if (d.getDay() === ws) { o2 += `<text x="${x.toFixed(1)}" y="${y0 + 38}" fill="${T.muted}" font-size="11">${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}</text><line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${bodyTop}" y2="${bodyTop + bodyH}" stroke="${T.line}" stroke-opacity=".6"/>`; }
+      else if (d.getDay() === ws) { o2 += `<text x="${x.toFixed(1)}" y="${y0 + 38}" fill="${T.muted}" font-size="11">${MONTHS[d.getMonth()].slice(0, 3)}${d.getDate()}日</text><line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${bodyTop}" y2="${bodyTop + bodyH}" stroke="${T.line}" stroke-opacity=".6"/>`; }
     }
   }
   rows.forEach((r, n) => {
@@ -359,16 +359,16 @@ function gtSvg(M, o, a = 0, b = M.rows.length, first = true, last = true) {
     if (g.mode !== 'plan' && d.pe && lateTo && lateTo > d.pe) o2 += `<rect x="${(X(d.pe) + ppd).toFixed(1)}" y="${M.lanes ? ay : by}" width="${(dayDiff(lateTo, d.pe) * ppd).toFixed(1)}" height="${bh}" rx="3" fill="${T.red}" fill-opacity=".8"/>`;
   });
   o2 += `<line x1="${x0}" x2="${x0}" y1="${y0}" y2="${bodyTop + bodyH}" stroke="${T.line}"/>`;
-  if (td >= M.min && dayDiff(td, M.min) < M.span) { const tx = X(td) + ppd / 2; o2 += `<line x1="${tx.toFixed(1)}" x2="${tx.toFixed(1)}" y1="${y0}" y2="${bodyTop + bodyH}" stroke="${T.red}" stroke-width="1.5"/><text x="${(tx + 4).toFixed(1)}" y="${y0 + 12}" font-size="10" fill="${T.red}">Today</text>`; }
+  if (td >= M.min && dayDiff(td, M.min) < M.span) { const tx = X(td) + ppd / 2; o2 += `<line x1="${tx.toFixed(1)}" x2="${tx.toFixed(1)}" y1="${y0}" y2="${bodyTop + bodyH}" stroke="${T.red}" stroke-width="1.5"/><text x="${(tx + 4).toFixed(1)}" y="${y0 + 12}" font-size="10" fill="${T.red}">今天</text>`; }
   if (legH) {
     const ly = bodyTop + bodyH + 22; let lx = PAD; const it = (kind, label) => { let sw = '';
       if (kind === 'plan') sw = `<rect x="${lx}" y="${ly - 9}" width="20" height="10" rx="3" fill="#7c8cff"/>`; else if (kind === 'ms') sw = `<polygon points="${lx + 8},${ly - 10} ${lx + 15},${ly - 4} ${lx + 8},${ly + 2} ${lx + 1},${ly - 4}" fill="#7c8cff"/>`;
       else if (kind === 'act') sw = `<rect x="${lx}" y="${ly - 9}" width="20" height="10" rx="3" fill="#7c8cff"/><rect x="${lx}" y="${ly - 9}" width="20" height="10" rx="3" fill="url(#hx)"/>`; else if (kind === 'prog') sw = `<rect x="${lx}" y="${ly - 9}" width="20" height="10" rx="3" fill="#7c8cff" fill-opacity=".22" stroke="#7c8cff" stroke-dasharray="3 2"/>`;
       else if (kind === 'ov') sw = `<rect x="${lx}" y="${ly - 9}" width="20" height="10" rx="3" fill="${T.red}" fill-opacity=".8"/>`; else sw = `<line x1="${lx + 4}" x2="${lx + 4}" y1="${ly - 11}" y2="${ly + 3}" stroke="${T.red}" stroke-width="1.5"/>`;
       o2 += sw + `<text x="${lx + 26}" y="${ly}" fill="${T.muted}" font-size="11">${label}</text>`; lx += 26 + label.length * 6.2 + 18; };
-    if (g.mode !== 'actual') { it('plan', 'Planned'); it('ms', 'Milestone'); }
-    if (g.mode !== 'plan') { it('act', 'Actual'); it('prog', 'In progress'); it('ov', 'Over plan'); }
-    it('today', 'Today');
+    if (g.mode !== 'actual') { it('plan', '计划'); it('ms', '里程碑'); }
+    if (g.mode !== 'plan') { it('act', '实际'); it('prog', '进行中'); it('ov', '超出计划'); }
+    it('today', '今天');
   }
   return { svg: o2 + '</svg>', w: W, h: H };
 }
@@ -382,27 +382,27 @@ function gtPages(M, o) {
 }
 const gtFileBase = () => (U.gList === 'all' ? 'gantt' : (listOf(U.gList).name.replace(/[^\w\- ]+/g, '').trim() || 'gantt'));
 function gtPrint() {
-  const M = gtModel(); if (!M) { toast('Nothing to print yet'); return; }
+  const M = gtModel(); if (!M) { toast('暂无可打印的内容'); return; }
   const o = { ...gtOut(), paged: true }; o.dark = o.dark === true;
   const pages = gtPages(M, o), bg = GT_THEME[o.dark ? 'dark' : 'light'].bg;
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>${gtX(M.title)}</title><style>@page{size:A4 ${o.orient};margin:8mm}html,body{margin:0;background:${bg};-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}.pg svg{width:100%;height:auto;display:block}</style></head><body>${pages.map(p => `<div class="pg">${p.svg}</div>`).join('')}</body></html>`;
   const f = document.createElement('iframe'); f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(f);
   const w = f.contentWindow, d = f.contentDocument || w.document; d.open(); d.write(html); d.close();
-  setTimeout(() => { try { w.focus(); w.print(); } catch (e) { toast('Printing is not available here. Export a PNG or SVG instead.'); } setTimeout(() => f.remove(), 60000); }, 300);
+  setTimeout(() => { try { w.focus(); w.print(); } catch (e) { toast('此处无法打印。请改为导出 PNG 或 SVG。'); } setTimeout(() => f.remove(), 60000); }, 300);
 }
 async function gtPng() {
-  const M = gtModel(); if (!M) { toast('Nothing to export yet'); return; }
+  const M = gtModel(); if (!M) { toast('暂无可导出的内容'); return; }
   const o = gtOut(), r = gtSvg(M, o), sc = Math.min(2, 15000 / Math.max(r.w, r.h)) || 1;
   try {
     const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(r.svg); await img.decode();
     const c = document.createElement('canvas'); c.width = Math.round(r.w * sc); c.height = Math.round(r.h * sc); const x = c.getContext('2d'); x.scale(sc, sc); x.drawImage(img, 0, 0, r.w, r.h);
-    const blob = await new Promise(res => c.toBlob(res, 'image/png')); if (!blob) throw new Error('the image is too large');
-    if (await saveBlob(gtFileBase() + '.png', blob)) toast('PNG saved');
-  } catch (e) { toast('Could not make the image: ' + (e.message || e)); }
+    const blob = await new Promise(res => c.toBlob(res, 'image/png')); if (!blob) throw new Error('图片过大');
+    if (await saveBlob(gtFileBase() + '.png', blob)) toast('PNG 已保存');
+  } catch (e) { toast('无法生成图片：' + (e.message || e)); }
 }
 async function gtSvgFile() {
-  const M = gtModel(); if (!M) { toast('Nothing to export yet'); return; }
-  try { if (await saveBlob(gtFileBase() + '.svg', new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n` + gtSvg(M, gtOut()).svg], { type: 'image/svg+xml' }))) toast('SVG saved'); } catch (e) { toast('Could not save: ' + (e.message || e)); }
+  const M = gtModel(); if (!M) { toast('暂无可导出的内容'); return; }
+  try { if (await saveBlob(gtFileBase() + '.svg', new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n` + gtSvg(M, gtOut()).svg], { type: 'image/svg+xml' }))) toast('SVG 已保存'); } catch (e) { toast('无法保存：' + (e.message || e)); }
 }
 // values for the table file: real dates and numbers, not the short labels of the screen
 function gtRaw(k, d, x) {
@@ -418,16 +418,16 @@ function gtRaw(k, d, x) {
   }
 }
 async function gtCsv() {
-  const M = gtModel(); if (!M) { toast('Nothing to export yet'); return; }
+  const M = gtModel(); if (!M) { toast('暂无可导出的内容'); return; }
   const cols = M.cols.length ? M.cols : ['planStart', 'planEnd', 'actualStart', 'actualEnd', 'progress', 'status', 'notes'], q = v => { v = String(v ?? ''); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-  const lines = [['Task', 'Level', ...cols.map(k => gtCol(k)[0])].map(q).join(',')];
+  const lines = [['任务', '层级', ...cols.map(k => gtCol(k)[0])].map(q).join(',')];
   M.rows.forEach((r, i) => { if (r.k === 'list') return; const x = r.k === 'task' ? r.t : r.s; lines.push([mdPlain(x.title), r.lv || 0, ...cols.map(k => gtRaw(k, M.D[i], x))].map(q).join(',')); });
-  try { if (await saveBlob(gtFileBase() + '.csv', new Blob(['\uFEFF' + lines.join('\r\n') + '\r\n'], { type: 'text/csv' }))) toast('CSV saved'); } catch (e) { toast('Could not save: ' + (e.message || e)); }
+  try { if (await saveBlob(gtFileBase() + '.csv', new Blob(['\uFEFF' + lines.join('\r\n') + '\r\n'], { type: 'text/csv' }))) toast('CSV 已保存'); } catch (e) { toast('无法保存：' + (e.message || e)); }
 }
 function openGtExport() {
   const o = gtOut(), seg = (k, arr) => `<div class="seg" data-ok="${k}">${arr.map(([v, n]) => `<button type="button" data-ov="${v}" class="${String(o[k]) === String(v) ? 'on' : ''}">${n}</button>`).join('')}</div>`;
-  openModal(`<h3>Print or export</h3><p class="hint">Exports the chart as it is on screen: scale, zoom, columns and collapsed rows.</p><div class="form one"><div class="lbl">Page${seg('orient', [['landscape', 'Landscape'], ['portrait', 'Portrait']])}</div><div class="lbl">Image colours${seg('dark', [[false, 'Light'], [true, 'Dark']])}</div><div class="mrow"><label class="chkl"><input type="checkbox" data-oc="title"${o.title ? ' checked' : ''}> Title</label><label class="chkl"><input type="checkbox" data-oc="legend"${o.legend ? ' checked' : ''}> Legend</label></div></div>
-<div class="gx-btns"><button class="btn pri" data-gx="print">${ic('file-text', 16)} Print…</button><button class="btn" data-gx="png">${ic('camera', 16)} PNG image</button><button class="btn" data-gx="svg">${ic('download', 16)} SVG file</button><button class="btn" data-gx="csv">${ic('table', 16)} CSV table</button></div><div class="mact"><button data-m="no">Close</button></div>`, m => {
+  openModal(`<h3>打印或导出</h3><p class="hint">按屏幕上显示的样子导出图表：刻度、缩放、列和折叠的行。</p><div class="form one"><div class="lbl">页面${seg('orient', [['landscape', '横向'], ['portrait', '纵向']])}</div><div class="lbl">图片配色${seg('dark', [[false, '浅色'], [true, '深色']])}</div><div class="mrow"><label class="chkl"><input type="checkbox" data-oc="title"${o.title ? ' checked' : ''}> 标题</label><label class="chkl"><input type="checkbox" data-oc="legend"${o.legend ? ' checked' : ''}> 图例</label></div></div>
+<div class="gx-btns"><button class="btn pri" data-gx="print">${ic('file-text', 16)} 打印…</button><button class="btn" data-gx="png">${ic('camera', 16)} PNG 图片</button><button class="btn" data-gx="svg">${ic('download', 16)} SVG 文件</button><button class="btn" data-gx="csv">${ic('table', 16)} CSV 表格</button></div><div class="mact"><button data-m="no">关闭</button></div>`, m => {
     m.onchange = e => { const c = e.target.dataset.oc; if (c) { S.settings.gantt.out = { ...gtOut(), [c]: e.target.checked }; save(); } };
     m.onclick = async e => {
       const ov = e.target.closest('[data-ov]'); if (ov) { const k = ov.parentElement.dataset.ok, v = ov.dataset.ov; S.settings.gantt.out = { ...gtOut(), [k]: v === 'true' ? true : v === 'false' ? false : v }; save(); $$('button', ov.parentElement).forEach(b => b.classList.toggle('on', b === ov)); return; }
@@ -448,7 +448,7 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 /* ---------- menus ---------- */
 async function gtColMenu(k) {
   const on = gtCols(), i = on.indexOf(k); if (i < 0) return;
-  const it = [{ label: 'Move left' }, { label: 'Move right' }, { label: 'Hide this column' }, { label: 'Choose columns…' }];
+  const it = [{ label: '左移' }, { label: '右移' }, { label: '隐藏此列' }, { label: '选择列…' }];
   const r = await askMenu(gtCol(k)[0], it); if (r == null) return;
   if (r === 0 && i > 0) { [on[i], on[i - 1]] = [on[i - 1], on[i]]; gtSetCols(on); } else if (r === 1 && i < on.length - 1) { [on[i], on[i + 1]] = [on[i + 1], on[i]]; gtSetCols(on); }
   else if (r === 2) gtSetCols(on.filter(x => x !== k)); else if (r === 3) { openGtCols(); return; }
@@ -456,10 +456,10 @@ async function gtColMenu(k) {
 }
 async function gtMore() {
   const g = S.settings.gantt;
-  const items = [{ label: g.legend === false ? 'Show the legend' : 'Hide the legend' }, { label: 'Reset the view' }];
-  const r = await askMenu('Timeline', items); if (r == null) return;
+  const items = [{ label: g.legend === false ? '显示图例' : '隐藏图例' }, { label: '重置视图' }];
+  const r = await askMenu('时间线', items); if (r == null) return;
   if (r === 0) { g.legend = g.legend === false; save(); renderMain(); }
-  else if (r === 1) { Object.assign(g, { scale: 'week', zoom: 1, mode: 'both', cols: ['plan', 'actual'], table: true, legend: true, hatch: true, progress: true, lanes: true }); U.gcol.clear(); save(); U.gScrollReset = true; renderMain(); toast('View reset'); }
+  else if (r === 1) { Object.assign(g, { scale: 'week', zoom: 1, mode: 'both', cols: ['plan', 'actual'], table: true, legend: true, hatch: true, progress: true, lanes: true }); U.gcol.clear(); save(); U.gScrollReset = true; renderMain(); toast('视图已重置'); }
 }
 
 /* ---------- hover card (mouse only; on touch a tap opens the task) ---------- */
@@ -470,7 +470,7 @@ async function gtMore() {
     const r = U.gRows[i], d = U.gD && U.gD[i]; if (!r || !d || r.k === 'list') return '';
     const x = r.k === 'task' ? r.t : r.s, st = gtStatus(d), pct = gtPct(d), vr = GT_COLS.variance[2](d), gx = x.gx ? Object.entries(x.gx) : [];
     const row = (k, v) => (v === '' || v == null ? '' : `<div><span>${esc(k)}</span><b>${esc(String(v))}</b></div>`);
-    return `<div class="gtp-t">${mdInline(x.title, true)}</div>${row('Plan', d.ps ? (d.single ? gtMD(d.pe) : `${gtMD(d.ps)} → ${gtMD(d.pe)} (${dayDiff(d.pe, d.ps) + 1} d)`) : '')}${row('Actual', d.as ? `${gtMD(d.as)} → ${d.ae ? gtMD(d.ae) : 'ongoing'} (${dayDiff(d.ae || d.today, d.as) + 1} d)` : '')}${row('Status', st[0])}${row('Progress', pct == null ? '' : pct + '%')}${row('Variance', vr)}${r.k === 'task' ? row('Priority', x.priority ? PRIO[x.priority] : '') + row('Tags', (x.tags || []).map(g => '#' + g).join(' ')) : ''}${gx.map(([k, v]) => row(gtHuman(k), gtShow(v))).join('')}${x.notes && x.notes.trim() ? `<p>${esc(mdPlain(x.notes.replace(/\n+/g, ' ')).slice(0, 220))}</p>` : ''}`;
+    return `<div class="gtp-t">${mdInline(x.title, true)}</div>${row('计划', d.ps ? (d.single ? gtMD(d.pe) : `${gtMD(d.ps)} → ${gtMD(d.pe)}（${dayDiff(d.pe, d.ps) + 1} 天）`) : '')}${row('实际', d.as ? `${gtMD(d.as)} → ${d.ae ? gtMD(d.ae) : '进行中'}（${dayDiff(d.ae || d.today, d.as) + 1} 天）` : '')}${row('状态', st[0])}${row('进度', pct == null ? '' : pct + '%')}${row('偏差', vr)}${r.k === 'task' ? row('优先级', x.priority ? PRIO[x.priority] : '') + row('标签', (x.tags || []).map(g => '#' + g).join(' ')) : ''}${gx.map(([k, v]) => row(gtHuman(k), gtShow(v))).join('')}${x.notes && x.notes.trim() ? `<p>${esc(mdPlain(x.notes.replace(/\n+/g, ' ')).slice(0, 220))}</p>` : ''}`;
   };
   document.addEventListener('pointermove', e => {
     if (U.page !== 'gantt' || e.pointerType === 'touch' || e.buttons) { hide(); return; }
