@@ -37,14 +37,14 @@ function pkuPlan(pack) {
   const from = pkuHave(pack.id), to = pack.version, changes = [], used = new Set();
   const mode = from && to && updNewer(from, to) ? 'older' : from && to && !updNewer(to, from) ? 'same' : 'update';
   for (const ps of pack.sections) {
-    const cur = pkuSecMatch(have, used, ps); if (!cur) { changes.push(`New section “${ps.name}”`); continue; } used.add(cur.id);
+    const cur = pkuSecMatch(have, used, ps); if (!cur) { changes.push(`新分区“${ps.name}”`); continue; } used.add(cur.id);
     const fu = new Set(), nf = ps.fields.filter(f => { const m = pkuFieldMatch(cur.fields, fu, f); if (m) fu.add(m.id); return !m; }).length;
     const have2 = new Set(xsEntries(cur).map(e => e.pk).filter(Boolean)), ne = ps.entries.filter(e => e.key && !have2.has(e.key)).length;
-    const bits = [nf ? plural(nf, 'new field') : '', ne ? plural(ne, 'new entry').replace('entrys', 'entries') : '', ps.ui ? 'its look and layout' : ''].filter(Boolean);
-    changes.push(`“${cur.name}”: ${bits.length ? bits.join(', ') : 'definitions refreshed'}`);
+    const bits = [nf ? nf + ' 个新字段' : '', ne ? ne + ' 个新条目' : '', ps.ui ? '其外观和布局' : ''].filter(Boolean);
+    changes.push(`“${cur.name}”：${bits.length ? bits.join('、') : '定义已刷新'}`);
   }
-  for (const s of have) if (!used.has(s.id)) changes.push(`“${s.name}” is not in this version; you keep it as it is`);
-  for (const t of pack.themes) changes.push(`${customTheme('custom:' + themeSlug(t.name)) ? 'Updated' : 'New'} theme “${t.name}”`);
+  for (const s of have) if (!used.has(s.id)) changes.push(`“${s.name}”已不在此版本中；你保留其原样`);
+  for (const t of pack.themes) changes.push(`${customTheme('custom:' + themeSlug(t.name)) ? '已更新' : '新'}主题“${t.name}”`);
   if (typeof pkxPlan === 'function') changes.push(...pkxPlan(pack)); // extra fields and buttons (their own files)
   if (typeof qbPlan === 'function') changes.push(...qbPlan(pack));
   if (typeof icoPlan === 'function') changes.push(...icoPlan(pack));
@@ -130,7 +130,7 @@ function packUpdate(pack, src = {}) {
   pksRecordInstall(pack, made, src); if (typeof icoSync === 'function') icoSync(true); save();
   if (typeof nfEmit === 'function') nfEmit('pack-updated', { key: pack.id + '@' + (pack.version || '') });
   logI('packs', 'pack updated', { pack: pkLogId(pack, src), version: pack.version, source: src.kind || 'file', added: made.length, updated: updated.length });
-  histNote('import', `Pack “${pack.name}” updated${pack.version ? ' to v' + pack.version : ''}: ` + [updated.length && plural(updated.length, 'section') + ' updated', made.length && plural(made.length, 'section') + ' added'].filter(Boolean).join(', '), 'pack');
+  histNote('import', `已更新扩展包“${pack.name}”${pack.version ? '至 v' + pack.version : ''}：` + [updated.length && '已更新 ' + updated.length + ' 个分区', made.length && '已添加 ' + made.length + ' 个分区'].filter(Boolean).join('、'), 'pack');
   if (typeof lacctChanged === 'function') lacctChanged();
   return { sections: made, updated, entries, themes, ...extra };
 }
@@ -151,44 +151,44 @@ function pkuSilentOk(pack, warnings) {
   const plan = pkuPlan(pack), rec = pksRec(pack.id); if (plan.mode !== 'update' || plan.otherAuthor || !rec || rec.state !== 'installed') return false;
   const d = pkpDiff(pack); return d.rows.every(r => r.tag === 'same' || r.was === 'denied' || r.was === 'revoked'); // (something they already said no to stays a no)
 }
-async function pkuFetch(id) { const e = (await pkIndex()).packs.find(p => p.id === id); if (!e) throw pkErr('That pack is not in the library any more.'); return pkFetchPack(e); }
+async function pkuFetch(id) { const e = (await pkIndex()).packs.find(p => p.id === id); if (!e) throw pkErr('该扩展包已不在扩展包库中。'); return pkFetchPack(e); }
 function pkuApply(r) { // what the "Update" button does, when nothing needs a decision
   pkpApplyDecisions(r.pack, {}); const out = packInstall(r.pack, { kind: 'library', code: r.entry.code, sha256: r.entry.sha, size: r.entry.size }); delete pkuSettings().found[r.pack.id]; return out;
 }
 async function pkuRun(manual) { // check, and (only when allowed) install the quiet ones; says what it did
   const found = await pkuCheck(), u = pkuSettings(), done = [];
   if (found.length && u.auto) for (const id of found) { try { const r = await pkuFetch(id); if (pkuSilentOk(r.pack, r.warnings)) { pkuApply(r); done.push(r.pack.name); } else logI('packs', 'an update needs the person to look at it', { pack: id }); } catch (e) { logW('packs', 'an automatic update could not be applied', { pack: id, err: e && e.pk ? null : e }); /* the next check tries again */ } }
-  if (done.length) { save(); render(); toast(`Updated ${done.slice(0, 3).join(', ')}${done.length > 3 ? ' and more' : ''}`); }
+  if (done.length) { save(); render(); toast(`已更新 ${done.slice(0, 3).join('、')}${done.length > 3 ? '等' : ''}`); }
   const left = Object.keys(u.found).length;
-  if (left && !manual) toast(`${plural(left, 'pack update')} available`, { label: 'Review', fn: () => openSettings('sections') });
+  if (left && !manual) toast(`有 ${left} 个扩展包更新可用`, { label: '查看', fn: () => openSettings('sections') });
   return { found: found.length, done: done.length, left };
 }
 
 // ---------- Settings → Sections & packs ----------
 function pkuSettingsHtml() {
-  const u = pkuSettings(), rows = Object.keys(u.found).map(id => { const r = pksRec(id); return r ? `<div class="pk-r pks-r"><span class="pk-ic">${ic('refresh', 18)}</span><span class="pk-n"><b>${esc(r.name)}</b><small>v${esc(pkuHave(id) || '?')} → v${esc(u.found[id])}</small></span><button type="button" class="btn sm pri" data-m="pkuone" data-id="${esc(id)}">Update…</button></div>` : ''; }).join('');
-  return `<h4 class="mh">Pack updates</h4><p class="hint" style="margin-top:0">${ic('shield', 13)} OpenTick does not look for updates unless you ask. A check downloads the library’s list (one file, like opening its website) and compares version numbers on your device. Nothing about you or your packs is sent, and there is no tracking.</p>`
-    + `<div class="mrow tight"><label class="chkl"><input type="checkbox" data-pku="check"${u.check ? ' checked' : ''}> Check for pack updates automatically (about once a day)</label></div>`
-    + `<div class="mrow tight"><label class="chkl"><input type="checkbox" data-pku="auto"${u.auto ? ' checked' : ''}${u.check ? '' : ' disabled'}> Install updates without asking, only when they need no new permission</label></div>`
-    + `<div class="ct-acts"><button type="button" class="btn" data-m="pkucheck">${ic('refresh', 14)} Check now</button>${rows ? '<button type="button" class="btn pri" data-m="pkuall">Update all…</button>' : ''}</div>`
-    + `<p class="hint" id="pku-msg" role="status">${u.last ? 'Last checked ' + esc(fmtStamp(u.last, { year: true })) + (rows ? '' : ' · everything is up to date') : 'Not checked yet.'}</p>${rows ? `<div class="pk-rows">${rows}</div>` : ''}`;
+  const u = pkuSettings(), rows = Object.keys(u.found).map(id => { const r = pksRec(id); return r ? `<div class="pk-r pks-r"><span class="pk-ic">${ic('refresh', 18)}</span><span class="pk-n"><b>${esc(r.name)}</b><small>v${esc(pkuHave(id) || '?')} → v${esc(u.found[id])}</small></span><button type="button" class="btn sm pri" data-m="pkuone" data-id="${esc(id)}">更新…</button></div>` : ''; }).join('');
+  return `<h4 class="mh">扩展包更新</h4><p class="hint" style="margin-top:0">${ic('shield', 13)} 除非你要求，否则 OpenTick 不会查找更新。检查会下载扩展包库的列表（一个文件，就像打开其网站）并在你的设备上比较版本号。不会发送任何关于你或你的扩展包的信息，也没有跟踪。</p>`
+    + `<div class="mrow tight"><label class="chkl"><input type="checkbox" data-pku="check"${u.check ? ' checked' : ''}> 自动检查扩展包更新（约每天一次）</label></div>`
+    + `<div class="mrow tight"><label class="chkl"><input type="checkbox" data-pku="auto"${u.auto ? ' checked' : ''}${u.check ? '' : ' disabled'}> 无需询问即安装更新，仅当它们不需要新权限时</label></div>`
+    + `<div class="ct-acts"><button type="button" class="btn" data-m="pkucheck">${ic('refresh', 14)} 立即检查</button>${rows ? '<button type="button" class="btn pri" data-m="pkuall">全部更新…</button>' : ''}</div>`
+    + `<p class="hint" id="pku-msg" role="status">${u.last ? '上次检查于 ' + esc(fmtStamp(u.last, { year: true })) + (rows ? '' : ' · 全部已是最新') : '尚未检查。'}</p>${rows ? `<div class="pk-rows">${rows}</div>` : ''}`;
 }
 function pkuSettingsAct(a, b, m, back) { // returns true at once when the click is ours; the work then goes on by itself
   if (a === 'pkucheck') {
-    const msg = $('#pku-msg', m); if (msg) msg.textContent = 'Asking the library…'; b.disabled = true;
-    pkuRun(true).then(r => { if (m.isConnected) { closeModal(); openSettings('sections'); toast(r.left ? `${plural(r.left, 'pack update')} available` : 'Your library packs are up to date'); } })
-      .catch(e => { b.disabled = false; if (msg) msg.textContent = e && e.pk ? e.message : 'Could not reach the library. Are you online?'; });
+    const msg = $('#pku-msg', m); if (msg) msg.textContent = '正在请求扩展包库…'; b.disabled = true;
+    pkuRun(true).then(r => { if (m.isConnected) { closeModal(); openSettings('sections'); toast(r.left ? `有 ${r.left} 个扩展包更新可用` : '你的扩展包库扩展包已是最新'); } })
+      .catch(e => { b.disabled = false; if (msg) msg.textContent = e && e.pk ? e.message : '无法连接扩展包库。你在线吗？'; });
     return true;
   }
-  if (a === 'pkuone') { const id = b.dataset.id; closeModal(); pkuFetch(id).then(r => packPreview(r.pack, r.warnings, back, r.entry, { done: () => { delete pkuSettings().found[id]; save(); } })).catch(e => { toast(e && e.pk ? e.message : 'Could not get the update'); back(); }); return true; }
+  if (a === 'pkuone') { const id = b.dataset.id; closeModal(); pkuFetch(id).then(r => packPreview(r.pack, r.warnings, back, r.entry, { done: () => { delete pkuSettings().found[id]; save(); } })).catch(e => { toast(e && e.pk ? e.message : '无法获取更新'); back(); }); return true; }
   if (a === 'pkuall') { closeModal(); pkuAll(back); return true; }
   return false;
 }
 async function pkuAll(back) { // one after the other: the quiet ones go in, the rest open their preview and wait for the person
   for (const id of Object.keys(pkuSettings().found)) {
-    let r; try { r = await pkuFetch(id); } catch (e) { toast(e && e.pk ? e.message : 'Could not get an update'); continue; }
+    let r; try { r = await pkuFetch(id); } catch (e) { toast(e && e.pk ? e.message : '无法获取更新'); continue; }
     if (pkuSilentOk(r.pack, r.warnings)) { pkuApply(r); save(); continue; }
-    const went = await new Promise(res => packPreview(r.pack, r.warnings, () => res(false), r.entry, { done: () => res(true), label: `Update ${Object.keys(pkuSettings().found).indexOf(id) + 1} of ${Object.keys(pkuSettings().found).length}` }));
+    const went = await new Promise(res => packPreview(r.pack, r.warnings, () => res(false), r.entry, { done: () => res(true), label: `更新 ${Object.keys(pkuSettings().found).indexOf(id) + 1} / ${Object.keys(pkuSettings().found).length}` }));
     if (went) delete pkuSettings().found[id]; else break; // Cancel stops the rest
   }
   save(); render(); back();
