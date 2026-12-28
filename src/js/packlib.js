@@ -36,9 +36,9 @@ function pkTyping(raw) {
 
 // ---------- the index ----------
 function pkIndexClean(raw) {
-  if (!raw || typeof raw !== 'object' || raw.opentick !== 'pack-index') throw pkErr('The library sent something that is not a pack index.');
+  if (!raw || typeof raw !== 'object' || raw.opentick !== 'pack-index') throw pkErr('扩展包库返回的内容不是扩展包索引。');
   const fmt = Number(raw.format);
-  if (!(fmt >= 1)) throw pkErr('The library sent something that is not a pack index.');
+  if (!(fmt >= 1)) throw pkErr('扩展包库返回的内容不是扩展包索引。');
   const newer = fmt > PKL.format; // a library that has moved on is read as far as this OpenTick understands it: what it can read is shown, with a note (0.10; it used to refuse)
   const out = [], bundles = [], seen = new Set(); let skipped = 0;
   const tags = e => (Array.isArray(e.tags) ? e.tags : []).map(t => pkLine(t, 24).toLowerCase()).filter(Boolean).slice(0, 6), day = e => typeof e.updated === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.updated) ? e.updated : '', sha = e => typeof e.sha256 === 'string' && /^[0-9a-f]{64}$/.test(e.sha256) ? e.sha256 : '';
@@ -68,18 +68,18 @@ async function pkGet(path, max) {
   let timer;
   try {
     const r = await Promise.race([httpx('GET', PKL.base + path, { Accept: 'application/json' }), new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('timed out')), PKL.timeout); })]);
-    if (r.status === 404) { logD('packs', 'the library has no such file', { status: 404 }); throw pkErr('That is not in the library (it may have been removed).'); }
-    if (r.status === 403 || r.status === 429) { logW('packs', 'the library is limiting requests', { status: r.status }); throw pkErr('The library is limiting requests right now. Try again in a little while.'); }
-    if (!r.ok) { logW('packs', 'the library answered with an error', { status: r.status }); throw pkErr(`The library answered ${r.status}. Try again later.`); }
+    if (r.status === 404) { logD('packs', 'the library has no such file', { status: 404 }); throw pkErr('扩展包库中没有该内容（可能已被移除）。'); }
+    if (r.status === 403 || r.status === 429) { logW('packs', 'the library is limiting requests', { status: r.status }); throw pkErr('扩展包库当前正在限制请求。请稍后再试。'); }
+    if (!r.ok) { logW('packs', 'the library answered with an error', { status: r.status }); throw pkErr(`扩展包库返回了 ${r.status}。请稍后再试。`); }
     const text = await r.text();
-    if (text.length > max) throw pkErr('That file is larger than a pack is allowed to be, so it was not opened.');
+    if (text.length > max) throw pkErr('该文件超过扩展包允许的大小，因此未打开。');
     return text;
-  } catch (e) { if (!(e && e.pk)) logW('packs', 'could not reach the library', { reason: e && e.message === 'timed out' ? 'timeout' : 'network' }); throw e && e.pk ? e : pkErr('Could not reach the pack library. Are you online?'); } finally { clearTimeout(timer); }
+  } catch (e) { if (!(e && e.pk)) logW('packs', 'could not reach the library', { reason: e && e.message === 'timed out' ? 'timeout' : 'network' }); throw e && e.pk ? e : pkErr('无法连接扩展包库。你在线吗？'); } finally { clearTimeout(timer); }
 }
 async function pkSha(text) { try { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join(''); } catch (e) { return ''; } }
 async function pkIndex(force) {
   if (!force && PKL.idx && Date.now() - PKL.at < PKL.ttl) return PKL.idx;
-  const text = await pkGet('index.json', PKL.indexMax); let j; try { j = JSON.parse(text); } catch (e) { throw pkErr('The library sent something that is not a pack index.'); }
+  const text = await pkGet('index.json', PKL.indexMax); let j; try { j = JSON.parse(text); } catch (e) { throw pkErr('扩展包库返回的内容不是扩展包索引。'); }
   PKL.idx = pkIndexClean(j); PKL.at = Date.now();
   if (typeof pkstLearn === 'function') pkstLearn(PKL.idx.service || PKL.idx.usage); // (only does anything while the person has usage counting on)
   return PKL.idx;
@@ -98,11 +98,11 @@ async function pkFetchPack(entry, retried) {
     if (h && h !== entry.sha) {
       if (!retried) { const fresh = (await pkIndex(true)).packs.find(p => p.id === entry.id); if (fresh && fresh.sha !== entry.sha) return pkFetchPack(fresh, true); }
       logW('packs', 'a library file did not match the index and was refused', { pack: String(entry.id).slice(0, 40) });
-      throw pkErr('The file does not match the library’s index, so it was not opened. Try again in a few minutes.');
+      throw pkErr('该文件与扩展包库索引不匹配，因此未打开。请几分钟后再试。');
     }
   }
-  let r; try { r = packParse(text); } catch (e) { logW('packs', 'a library pack could not be read', { pack: String(entry.id).slice(0, 40) }); throw pkErr('The pack could not be read: ' + (e && e.message || e)); }
-  if (r.pack.id !== entry.id) { logW('packs', 'a library file is not the pack listed under its code', { pack: String(entry.id).slice(0, 40) }); throw pkErr('The file is not the pack the library lists under that code, so it was not opened.'); }
+  let r; try { r = packParse(text); } catch (e) { logW('packs', 'a library pack could not be read', { pack: String(entry.id).slice(0, 40) }); throw pkErr('无法读取扩展包：' + (e && e.message || e)); }
+  if (r.pack.id !== entry.id) { logW('packs', 'a library file is not the pack listed under its code', { pack: String(entry.id).slice(0, 40) }); throw pkErr('该文件不是扩展包库中该代码对应的扩展包，因此未打开。'); }
   return { ...r, entry };
 }
 
@@ -119,38 +119,38 @@ function pkInstalled(e) {
 
 // ---------- looking at one pack, and getting it ----------
 function pkProblem(message, retry, again) {
-  openModal(`<h3>${ic('alert', 18)} Could not open the pack</h3><p>${esc(message)}</p><div class="mact"><span class="sp"></span><button type="button" data-m="no">Close</button>${retry ? '<button type="button" class="pri" data-m="retry">Try again</button>' : ''}</div>`, m => {
+  openModal(`<h3>${ic('alert', 18)} 无法打开扩展包</h3><p>${esc(message)}</p><div class="mact"><span class="sp"></span><button type="button" data-m="no">关闭</button>${retry ? '<button type="button" class="pri" data-m="retry">重试</button>' : ''}</div>`, m => {
     m.onclick = e => { const b = e.target.closest('[data-m]'); if (!b) { if (e.target.classList.contains('mback')) { closeModal(); if (again) again(); } return; } if (b.dataset.m === 'retry' && retry) retry(); else { closeModal(); if (again) again(); } };
   }, 'wide');
 }
 async function packOpenEntry(entry, again) {
   const tok = ++PKL.tok;
-  openModal(`<h3>${esc(entry.name)}</h3><p class="hint pkl-wait">${ic('package', 14)} Getting it from the library…</p><div class="mact"><span class="sp"></span><button type="button" data-m="no">Cancel</button></div>`, m => {
+  openModal(`<h3>${esc(entry.name)}</h3><p class="hint pkl-wait">${ic('package', 14)} 正在从扩展包库获取…</p><div class="mact"><span class="sp"></span><button type="button" data-m="no">取消</button></div>`, m => {
     m.onclick = e => { const b = e.target.closest('[data-m]'); if (b || e.target.classList.contains('mback')) { PKL.tok++; closeModal(); if (again) again(); } };
   }, 'wide');
   try {
     const r = await pkFetchPack(entry); if (tok !== PKL.tok) return;
     packPreview(r.pack, r.warnings, again, entry);
-  } catch (e) { if (tok !== PKL.tok) return; pkProblem(e && e.pk ? e.message : 'Something went wrong while opening the pack.', () => packOpenEntry(entry, again), again); }
+  } catch (e) { if (tok !== PKL.tok) return; pkProblem(e && e.pk ? e.message : '打开扩展包时出错。', () => packOpenEntry(entry, again), again); }
 }
 
-// ---------- "Add a pack by code" ----------
+// ---------- "通过代码添加扩展包" ----------
 function packCodeOpen(prefill, again) {
-  openModal(`<h3>${ic('hash', 18)} Add a pack by code</h3><p class="hint">Every pack in the library has a code, like <b class="pkl-cc">K7QM-3XRD</b>. Type or paste one and OpenTick finds the pack. You look it over before anything is added.</p>`
-    + `<input id="pkl-c" class="pkl-in" value="${esc(pkTyping(prefill))}" placeholder="XXXX-XXXX" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Pack code">`
+  openModal(`<h3>${ic('hash', 18)} 通过代码添加扩展包</h3><p class="hint">扩展包库中的每个扩展包都有一个代码，例如 <b class="pkl-cc">K7QM-3XRD</b>. 输入或粘贴代码，OpenTick 会找到该扩展包。添加任何内容前，你可以先查看它。</p>`
+    + `<input id="pkl-c" class="pkl-in" value="${esc(pkTyping(prefill))}" placeholder="XXXX-XXXX" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="扩展包代码">`
     + `<p class="pkl-msg" id="pkl-e" role="status"></p>`
-    + `<div class="mact"><button type="button" data-m="pklib">${ic('search', 14)} Browse instead</button><span class="sp"></span><button type="button" data-m="no">Cancel</button><button type="button" class="pri" data-m="ok" id="pkl-ok">Find pack</button></div>`, m => {
+    + `<div class="mact"><button type="button" data-m="pklib">${ic('search', 14)} 改为浏览</button><span class="sp"></span><button type="button" data-m="no">取消</button><button type="button" class="pri" data-m="ok" id="pkl-ok">查找扩展包</button></div>`, m => {
     const inp = $('#pkl-c', m), msg = $('#pkl-e', m), ok = $('#pkl-ok', m); let busy = false;
     const say = (t, bad) => { msg.textContent = t; msg.classList.toggle('bad', !!bad); if (bad) msg.setAttribute('role', 'alert'); else msg.setAttribute('role', 'status'); };
     const go = async given => {
       if (busy) return; const code = given || pkCode(inp.value);
-      if (!code) { say(inp.value.trim() ? 'A code is 8 letters and digits, like K7QM-3XRD.' : 'Type the pack’s code first.', true); inp.focus(); return; }
-      busy = true; ok.disabled = true; say('Looking in the library…');
+      if (!code) { say(inp.value.trim() ? '代码由 8 个字母和数字组成，例如 K7QM-3XRD。' : '请先输入扩展包代码。', true); inp.focus(); return; }
+      busy = true; ok.disabled = true; say('正在扩展包库中查找…');
       try {
         const hit = await pkFind(code); if (!m.isConnected && !$('#pkl-c')) return;
-        if (!hit) { say('No pack has the code ' + code + '. Check it and try again.', true); return; }
+        if (!hit) { say('没有代码为 ' + code + ' 的扩展包。请检查后重试。', true); return; }
         closeModal(); (hit.kind === 'bundle' ? bundleOpenEntry : packOpenEntry)(hit, again); // (cancelling the preview goes back to whatever opened the code box, never to the code box itself: with the code filled in it looks it up at once and the preview came straight back)
-      } catch (e) { say(e && e.pk ? e.message : 'Something went wrong. Try again.', true); }
+      } catch (e) { say(e && e.pk ? e.message : '出错了。请重试。', true); }
       finally { busy = false; ok.disabled = false; }
     };
     m.onclick = e => {
@@ -170,27 +170,27 @@ function pkMatches(p, ui) {
   return q.split(/\s+/).every(w => hay.includes(w) || (pkCode(w) && p.code === pkCode(w)));
 }
 function pkRowHtml(p) {
-  const have = pkInstalled(p), counts = p.kind === 'bundle' ? ['Bundle', plural(p.packs.length, 'pack')].join(' · ') : [p.sections ? plural(p.sections, 'section') : '', p.themes ? plural(p.themes, 'theme') : '', p.icons ? plural(p.icons, 'icon set') : '', p.extras ? 'task fields' : '', p.buttons ? plural(p.buttons, 'button') : '', p.entries ? plural(p.entries, 'entry').replace('entrys', 'entries') : ''].filter(Boolean).join(' · ');
-  return `<button type="button" class="pkl-row" data-code="${esc(p.code)}"><span class="pkl-ic">${ic(p.kind === 'bundle' ? 'package' : p.themes && !p.sections ? 'palette' : p.icons && !p.sections ? 'star' : 'layers', 18)}</span><span class="pkl-n"><span class="pkl-t"><b>${esc(p.name)}</b>${p.version ? ` <em>v${esc(p.version)}</em>` : ''}${have ? `<span class="pkl-badge">${have.newer ? 'Update ' + esc(p.version) : 'Installed'}</span>` : ''}</span>${p.description ? `<small class="pkl-d">${esc(p.description)}</small>` : ''}<small class="pkl-m">${[p.author ? 'by ' + esc(p.author) : '', esc(counts)].filter(Boolean).join(' · ')}</small></span><code class="pkl-cc">${esc(p.code)}</code></button>`;
+  const have = pkInstalled(p), counts = p.kind === 'bundle' ? ['组合包', p.packs.length + ' 个扩展包'].join(' · ') : [p.sections ? p.sections + ' 个分区' : '', p.themes ? p.themes + ' 个主题' : '', p.icons ? p.icons + ' 个图标集' : '', p.extras ? '任务字段' : '', p.buttons ? p.buttons + ' 个按钮' : '', p.entries ? p.entries + ' 个条目' : ''].filter(Boolean).join(' · ');
+  return `<button type="button" class="pkl-row" data-code="${esc(p.code)}"><span class="pkl-ic">${ic(p.kind === 'bundle' ? 'package' : p.themes && !p.sections ? 'palette' : p.icons && !p.sections ? 'star' : 'layers', 18)}</span><span class="pkl-n"><span class="pkl-t"><b>${esc(p.name)}</b>${p.version ? ` <em>v${esc(p.version)}</em>` : ''}${have ? `<span class="pkl-badge">${have.newer ? '更新 ' + esc(p.version) : '已安装'}</span>` : ''}</span>${p.description ? `<small class="pkl-d">${esc(p.description)}</small>` : ''}<small class="pkl-m">${[p.author ? '作者：' + esc(p.author) : '', esc(counts)].filter(Boolean).join(' · ')}</small></span><code class="pkl-cc">${esc(p.code)}</code></button>`;
 }
 function packLibraryOpen(again) {
   const ui = PKL.ui; let state = 'loading', err = '';
-  openModal(`<h3>${ic('package', 18)} Pack library</h3><input id="pkl-q" class="pkl-q" type="search" placeholder="Search by name, author, topic or code" autocomplete="off" aria-label="Search the library" value="${esc(ui.q)}">`
-    + `<div class="pkl-chips" id="pkl-chips" role="group" aria-label="Filter"></div><div class="pkl-list" id="pkl-list" aria-live="polite"></div>`
-    + `<div class="mact"><button type="button" data-m="pkcode">${ic('hash', 14)} Enter a code</button><button type="button" data-m="pkref" title="Ask the library again">${ic('refresh', 14)}</button><span class="sp"></span><button type="button" data-m="no">Close</button></div>`, m => {
+  openModal(`<h3>${ic('package', 18)} 扩展包库</h3><input id="pkl-q" class="pkl-q" type="search" placeholder="按名称、作者、主题或代码搜索" autocomplete="off" aria-label="搜索扩展包库" value="${esc(ui.q)}">`
+    + `<div class="pkl-chips" id="pkl-chips" role="group" aria-label="筛选"></div><div class="pkl-list" id="pkl-list" aria-live="polite"></div>`
+    + `<div class="mact"><button type="button" data-m="pkcode">${ic('hash', 14)} 输入代码</button><button type="button" data-m="pkref" title="再次请求扩展包库">${ic('refresh', 14)}</button><span class="sp"></span><button type="button" data-m="no">关闭</button></div>`, m => {
     const list = $('#pkl-list', m), chips = $('#pkl-chips', m), q = $('#pkl-q', m);
     const paint = () => {
       if (state !== 'ok') {
-        chips.innerHTML = ''; list.innerHTML = state === 'loading' ? `<p class="hint pkl-wait">${ic('package', 14)} Asking the library…</p>` : `<p class="pkl-msg bad" role="alert">${esc(err)}</p><button type="button" class="btn" data-m="pkref">Try again</button>`; return;
+        chips.innerHTML = ''; list.innerHTML = state === 'loading' ? `<p class="hint pkl-wait">${ic('package', 14)} 正在请求扩展包库…</p>` : `<p class="pkl-msg bad" role="alert">${esc(err)}</p><button type="button" class="btn" data-m="pkref">重试</button>`; return;
       }
       const all = [...PKL.idx.bundles, ...PKL.idx.packs], tags = {}; for (const p of all) for (const t of p.tags) tags[t] = (tags[t] || 0) + 1;
       const top = Object.entries(tags).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 8).map(x => x[0]);
       const chip = (k, v, label) => `<button type="button" class="pkl-chip${(k === 'kind' ? ui.kind === v : ui.tag === v) ? ' on' : ''}" data-chip="${k}" data-v="${esc(v)}" aria-pressed="${k === 'kind' ? ui.kind === v : ui.tag === v}">${esc(label)}</button>`;
-      chips.innerHTML = chip('kind', 'all', 'All') + chip('kind', 'sections', 'Sections') + chip('kind', 'themes', 'Themes') + chip('kind', 'icons', 'Icons') + (PKL.idx.bundles.length ? chip('kind', 'bundles', 'Bundles') : '') + top.map(t => chip('tag', t, '#' + t)).join('');
+      chips.innerHTML = chip('kind', 'all', '全部') + chip('kind', 'sections', '分区') + chip('kind', 'themes', '主题') + chip('kind', 'icons', '图标') + (PKL.idx.bundles.length ? chip('kind', 'bundles', '组合包') : '') + top.map(t => chip('tag', t, '#' + t)).join('');
       const hits = all.filter(p => pkMatches(p, ui)).sort((a, b) => (b.updated || '').localeCompare(a.updated || '') || (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1));
-      list.innerHTML = (PKL.idx.newer ? `<p class="hint">${ic('alert', 13)} This library uses a newer format than this OpenTick knows, so some packs may be missing here. Updating OpenTick shows everything.</p>` : '') + (hits.length ? hits.map(pkRowHtml).join('') : `<p class="hint">${all.length ? 'Nothing matches. Try fewer words, or <b>All</b>.' : 'The library has no packs yet.'}</p>`);
+      list.innerHTML = (PKL.idx.newer ? `<p class="hint">${ic('alert', 13)} 此扩展包库使用的格式比此 OpenTick 所知的更新，因此此处可能缺少一些扩展包。更新 OpenTick 可显示全部内容。</p>` : '') + (hits.length ? hits.map(pkRowHtml).join('') : `<p class="hint">${all.length ? '没有匹配项。请减少关键词，或选择<b>全部</b>。' : '扩展包库中尚无扩展包。'}</p>`);
     };
-    const load = async force => { state = 'loading'; paint(); try { await pkIndex(force); state = 'ok'; } catch (e) { state = 'error'; err = e && e.pk ? e.message : 'Something went wrong. Try again.'; } if ($('#pkl-list')) paint(); };
+    const load = async force => { state = 'loading'; paint(); try { await pkIndex(force); state = 'ok'; } catch (e) { state = 'error'; err = e && e.pk ? e.message : '出错了。请重试。'; } if ($('#pkl-list')) paint(); };
     m.onclick = e => {
       const row = e.target.closest('.pkl-row'), chip = e.target.closest('[data-chip]'), b = e.target.closest('[data-m]');
       if (row) { const p = PKL.idx && (PKL.idx.packs.find(x => x.code === row.dataset.code) || PKL.idx.bundles.find(x => x.code === row.dataset.code)); if (p) { closeModal(); (p.kind === 'bundle' ? bundleOpenEntry : packOpenEntry)(p, () => packLibraryOpen(again)); } return; }
@@ -205,10 +205,10 @@ function packLibraryOpen(again) {
 
 // ---------- Settings → Sections & packs ----------
 function packLibHtml() {
-  return `<h4 class="mh">Pack library</h4><p class="hint" style="margin-top:0">Sections and colour themes made by other people. Every pack has a code, like K7QM-3XRD: type it in and OpenTick finds the pack, or browse the whole library.</p>`
-    + `<div class="pkl-code"><input id="pkl-code" class="pkl-in" placeholder="Pack code, e.g. K7QM-3XRD" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Pack code"><button type="button" class="btn pri" data-m="pkgo">Find</button></div>`
-    + `<div class="ct-acts"><button type="button" class="btn" data-m="pklib">${ic('search', 14)} Browse the library…</button><button type="button" class="btn" data-m="pksite">${ic('external-link', 14)} Open the website</button><button type="button" class="btn" data-m="pkmake">${ic('upload', 14)} Share your own</button></div>`
-    + `<p class="hint">${ic('shield', 13)} OpenTick only contacts the library when you press one of these, and sends nothing about you or your data. (The optional usage count below is off until you turn it on.) A pack is data (sections, colours, fields, drawings). The one kind of code a pack can carry is a panel, which stays off until you turn it on and runs in a sandbox with no internet. You look a pack over before anything is added.</p>`
+  return `<h4 class="mh">扩展包库</h4><p class="hint" style="margin-top:0">他人制作的分区和配色主题。每个扩展包都有一个代码，例如 K7QM-3XRD：输入代码，OpenTick 会找到该扩展包；也可以浏览整个扩展包库。</p>`
+    + `<div class="pkl-code"><input id="pkl-code" class="pkl-in" placeholder="扩展包代码，例如 K7QM-3XRD" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="扩展包代码"><button type="button" class="btn pri" data-m="pkgo">查找</button></div>`
+    + `<div class="ct-acts"><button type="button" class="btn" data-m="pklib">${ic('search', 14)} 浏览扩展包库…</button><button type="button" class="btn" data-m="pksite">${ic('external-link', 14)} 打开网站</button><button type="button" class="btn" data-m="pkmake">${ic('upload', 14)} 分享你的扩展包</button></div>`
+    + `<p class="hint">${ic('shield', 13)} 仅当你按下其中一个按钮时，OpenTick 才会联系扩展包库，并且不会发送任何关于你或你的数据的信息。（下方的可选使用计数默认关闭，直到你开启。）扩展包是数据（分区、颜色、字段、绘图）。扩展包可携带的唯一代码是面板，它默认关闭，直到你开启；开启后在无网络的沙盒中运行。添加任何内容前，你可以先查看扩展包。</p>`
     + (typeof pkshotSettingsHtml === 'function' ? pkshotSettingsHtml() : '') + (typeof llSettingsHtml === 'function' ? llSettingsHtml() : '');
 }
 function packLibAct(a, b, m, back) {
