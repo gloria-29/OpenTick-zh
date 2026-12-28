@@ -27,28 +27,28 @@ function pkfExtras(rf, type, opts, label, warn) {
   const out = xfdExtras(raw, type, opts), lost = [];
   for (const [a, b] of PKF_PAIRS) if (pkfGiven(raw[a]) && !(a in out) && !(a === 'min' && raw.min === 0 && (type === 'multiselect' || type === 'tags'))) lost.push(b); // (a minimum of 0 choices means nothing, so nothing is lost)
   if (rf.format && typeof rf.format === 'object' && Object.values(rf.format).some(pkfGiven) && !out.fmt) lost.push('format');
-  if (lost.length) warn.push(`${label}: ${lost.join(', ')} did not fit this kind of field and ${lost.length === 1 ? 'was' : 'were'} left out.`);
-  const odd = Object.keys(rf).filter(k => !PKF_KNOWN.includes(k)); if (odd.length) warn.push(`${label} has ${odd.length === 1 ? 'a property' : 'properties'} this version of OpenTick does not know (${odd.slice(0, 4).map(k => pkS(k, 20)).join(', ')}); left out.`);
+  if (lost.length) warn.push(`${label}：${lost.join(', ')} 不符合此类字段，已略过。`);
+  const odd = Object.keys(rf).filter(k => !PKF_KNOWN.includes(k)); if (odd.length) warn.push(`${label} 包含此版本 OpenTick 不认识的属性（${odd.slice(0, 4).map(k => pkS(k, 20)).join(', ')}）；已略过。`);
   return out;
 }
 // the fields of a section (already cleaned one by one, keyed by `key`): conditions, formulas and groups, which need all the keys to be known. Returns { groups, templates }.
 function pkfSection(rs, name, fields, rawFields, warn) {
   const keys = fields.map(f => f.key); let lost = 0;
   const groups = xfdGroups((Array.isArray(rs.groups) ? rs.groups : []).map(g => (g && typeof g === 'object' ? { id: g.key, name: g.name, desc: g.description } : null)));
-  if (Array.isArray(rs.groups) && rs.groups.length > groups.length) warn.push(`Some groups of “${name}” were left out (a group needs a name, and a section can have 8).`);
+  if (Array.isArray(rs.groups) && rs.groups.length > groups.length) warn.push(`“${name}”的部分分组已略过（分组需要名称，且一个分区最多可有 8 个分组）。`);
   fields.forEach((f, i) => {
-    const rf = rawFields[i], label = `“${f.name}” in “${name}”`;
-    if (pkfGiven(rf.group)) { if (groups.some(g => g.id === rf.group)) f.fg = rf.group; else warn.push(`${label} is in the group “${pkS(rf.group, 24)}”, which the section does not have, so it is not grouped.`); }
-    if (rf.visibleWhen !== undefined && rf.visibleWhen !== null) { const w = xfdCond(rf.visibleWhen, keys.filter(k => k !== f.key), 0); if (w) f.when = w; else warn.push(`${label} has a visibleWhen condition that is not valid (it needs a field of this section and equals, notEquals, in, notIn or filled), so it is always shown.`); }
+    const rf = rawFields[i], label = `“${name}”中的“${f.name}”`;
+    if (pkfGiven(rf.group)) { if (groups.some(g => g.id === rf.group)) f.fg = rf.group; else warn.push(`${label} 位于分组“${pkS(rf.group, 24)}”中，但该分区没有此分组，因此不分组。`); }
+    if (rf.visibleWhen !== undefined && rf.visibleWhen !== null) { const w = xfdCond(rf.visibleWhen, keys.filter(k => k !== f.key), 0); if (w) f.when = w; else warn.push(`${label} 的 visibleWhen 条件无效（它需要此分区的一个字段，以及 equals、notEquals、in、notIn 或 filled 之一），因此始终显示。`); }
   });
   // (the loop check works on ids, which here are the keys)
-  const had = fields.filter(f => f.when).length, idf = fields.map(f => ({ id: f.key, when: f.when })); xfdBreakLoops(idf); fields.forEach((f, i) => { if (!idf[i].when) delete f.when; }); lost = had - fields.filter(f => f.when).length; if (lost) warn.push(`${lost === 1 ? 'A visibleWhen condition' : lost + ' visibleWhen conditions'} of “${name}” led back to ${lost === 1 ? 'itself' : 'themselves'} and ${lost === 1 ? 'was' : 'were'} left out.`);
+  const had = fields.filter(f => f.when).length, idf = fields.map(f => ({ id: f.key, when: f.when })); xfdBreakLoops(idf); fields.forEach((f, i) => { if (!idf[i].when) delete f.when; }); lost = had - fields.filter(f => f.when).length; if (lost) warn.push(`“${name}”的 ${lost} 个 visibleWhen 条件形成了自引用，已略过。`);
   const all = fields.map(f => ({ id: f.key, name: f.name, type: f.type, formula: f.formula }));
-  for (const f of fields) if (f.type === 'calculated') { const r = xfCheck(f.formula || '', all, f.key, {}, f.name); if (!r.ok) warn.push(`The formula of “${f.name}” in “${name}” does not work (${r.err}); the field will show a warning until it is fixed.`); }
+  for (const f of fields) if (f.type === 'calculated') { const r = xfCheck(f.formula || '', all, f.key, {}, f.name); if (!r.ok) warn.push(`“${name}”中“${f.name}”的公式无法工作（${r.err}）；修复前该字段会显示警告。`); }
   const tpl = xfdTemplates((Array.isArray(rs.templates) ? rs.templates : []).map(t => (t && typeof t === 'object' ? { id: t.key, name: t.name, desc: t.description, title: t.title, notes: t.notes, vals: t.values } : null)), fields.map(f => ({ ...f, id: f.key })));
-  if (Array.isArray(rs.templates) && rs.templates.length > tpl.length) warn.push(`Some templates of “${name}” were left out (a template needs a name, and a section can have 8).`);
+  if (Array.isArray(rs.templates) && rs.templates.length > tpl.length) warn.push(`“${name}”的部分模板已略过（模板需要名称，且一个分区最多可有 8 个模板）。`);
   const rawT = (Array.isArray(rs.templates) ? rs.templates : []).filter(x => x && typeof x === 'object' && pkS(x.name, 40)), given = rawT.reduce((n, x) => n + (x.values && typeof x.values === 'object' && !Array.isArray(x.values) ? Math.min(40, Object.keys(x.values).length) : 0), 0), kept = tpl.reduce((n, x) => n + Object.keys(x.vals).length, 0);
-  if (given > kept) warn.push(`${given - kept} value${given - kept === 1 ? '' : 's'} in the templates of “${name}” did not fit their field and ${given - kept === 1 ? 'was' : 'were'} left out.`);
+  if (given > kept) warn.push(`“${name}”模板中有 ${given - kept} 个值不符合其字段，已略过。`);
   return { groups, templates: tpl };
 }
 /* ---------- installing and exporting ---------- */
