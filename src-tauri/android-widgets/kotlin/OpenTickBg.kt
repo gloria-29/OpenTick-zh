@@ -138,8 +138,8 @@ object OtBg {
     private fun ensureChannels(ctx: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.createNotificationChannel(NotificationChannel(CH_REM, "Reminders", NotificationManager.IMPORTANCE_HIGH).apply { description = "Task, lesson and timetable reminders" })
-        nm.createNotificationChannel(NotificationChannel(CH_TT, "Timetable", NotificationManager.IMPORTANCE_LOW).apply { description = "Your current and next lesson"; setShowBadge(false) })
+        nm.createNotificationChannel(NotificationChannel(CH_REM, "提醒", NotificationManager.IMPORTANCE_HIGH).apply { description = "任务、课程与课程表提醒" })
+        nm.createNotificationChannel(NotificationChannel(CH_TT, "课程表", NotificationManager.IMPORTANCE_LOW).apply { description = "当前与下一节课程"; setShowBadge(false) })
     }
 
     private fun smallIconRes(ctx: Context): Int {
@@ -215,8 +215,8 @@ object OtBg {
     private fun whenText(ctx: Context, at: Long, now: Long): String {
         val day = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val time = android.text.format.DateFormat.getTimeFormat(ctx).format(Date(at))
-        return if (day.format(Date(at)) == day.format(Date(now))) "Today · $time"
-        else SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(Date(at)) + " · " + time
+        return if (day.format(Date(at)) == day.format(Date(now))) "今日 · $time"
+        else SimpleDateFormat("M月d日 EEE", Locale.CHINA).format(Date(at)) + " · " + time
     }
 
     /** Draws the room (up to four characters) as a white-on-transparent icon, which is what Android wants for the status bar. */
@@ -234,7 +234,7 @@ object OtBg {
     fun plainNotification(ctx: Context): Notification {
         ensureChannels(ctx)
         val b = builder(ctx, CH_TT).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false).setSmallIcon(smallIconRes(ctx))
-            .setContentTitle("OpenTick is running").setContentText("Your reminders are on")
+            .setContentTitle("OpenTick 正在运行").setContentText("提醒已开启")
         launchPi(ctx)?.let { b.setContentIntent(it) }
         return b.build()
     }
@@ -255,26 +255,26 @@ object OtBg {
         if (icon != null && Build.VERSION.SDK_INT >= 23) b.setSmallIcon(icon) else b.setSmallIcon(smallIconRes(ctx))
         fun line(l: Lsn) = l.tm + "  " + l.n + (if (l.r.isNotEmpty()) " · " + l.r else "") + (if (l.te.isNotEmpty()) " · " + l.te else "")
         if (cur != null) {
-            b.setContentTitle(cur.n + (if (cur.r.isNotEmpty()) " · " + cur.r else "")).setContentText("Now · " + cur.tm + (if (cur.te.isNotEmpty()) " · " + cur.te else ""))
+            b.setContentTitle(cur.n + (if (cur.r.isNotEmpty()) " · " + cur.r else "")).setContentText("现在 · " + cur.tm + (if (cur.te.isNotEmpty()) " · " + cur.te else ""))
             if (Build.VERSION.SDK_INT >= 24) b.setUsesChronometer(true).setChronometerCountDown(true).setWhen(cur.b).setShowWhen(true)
         } else if (nxt != null) {
             val tomorrow = nxt.day != today
-            b.setContentTitle("Next: " + nxt.n + (if (nxt.r.isNotEmpty()) " · " + nxt.r else ""))
-                .setContentText((if (tomorrow) "Tomorrow · " else "") + nxt.tm + (if (nxt.te.isNotEmpty()) " · " + nxt.te else ""))
+            b.setContentTitle("下一节：" + nxt.n + (if (nxt.r.isNotEmpty()) " · " + nxt.r else ""))
+                .setContentText((if (tomorrow) "明天 · " else "") + nxt.tm + (if (nxt.te.isNotEmpty()) " · " + nxt.te else ""))
             if (!tomorrow && Build.VERSION.SDK_INT >= 24) b.setUsesChronometer(true).setChronometerCountDown(true).setWhen(nxt.a).setShowWhen(true)
         } else if (later.isNotEmpty()) {
-            b.setContentTitle("Next reminder: " + later[0].title).setContentText(whenText(ctx, later[0].at, now))
-        } else b.setContentTitle("OpenTick is running").setContentText("Your reminders are on")
+            b.setContentTitle("下一条提醒：" + later[0].title).setContentText(whenText(ctx, later[0].at, now))
+        } else b.setContentTitle("OpenTick 正在运行").setContentText("提醒已开启")
         val txt = StringBuilder()
         if (all.isNotEmpty()) {
-            if (todays.isEmpty()) txt.append("No lessons today") else for (l in todays) txt.append(if (l === cur) "▶ " else if (l === nxt && cur == null) "› " else "   ").append(line(l)).append('\n')
+            if (todays.isEmpty()) txt.append("今日没有课程") else for (l in todays) txt.append(if (l === cur) "▶ " else if (l === nxt && cur == null) "› " else "   ").append(line(l)).append('\n')
         }
         if (later.isNotEmpty()) {
             if (txt.isNotEmpty()) txt.append("\n\n")
             for (r in later) txt.append(whenText(ctx, r.at, now)).append("  ").append(r.title).append('\n')
         }
-        if (txt.isBlank()) txt.append("OpenTick is keeping your reminders on time. Nothing is sent anywhere.")
-        b.setStyle(Notification.BigTextStyle().bigText(txt.toString().trimEnd()).setSummaryText(if (all.isNotEmpty()) "Today" else "Reminders"))
+        if (txt.isBlank()) txt.append("OpenTick 正在确保提醒准时送达。所有数据都不会外传。")
+        b.setStyle(Notification.BigTextStyle().bigText(txt.toString().trimEnd()).setSummaryText(if (all.isNotEmpty()) "今日" else "提醒"))
         launchPi(ctx)?.let { b.setContentIntent(it) }
         return b.build()
     }
